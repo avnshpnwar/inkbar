@@ -23,10 +23,10 @@ your own network.
 ---
 
 > [!IMPORTANT]
-> **The server works. The whiteboard page is under construction.** You can
-> create, find and open boards in your browser, but drawing is not connected to
-> the server yet: what you draw is not saved or shared. The [frontend plan](docs/frontend.md) shows
-> what comes next, and [help is very welcome](CONTRIBUTING.md#where-help-is-needed).
+> **Inkbar is an early version.** You can create boards, share the link and draw
+> together, and everything is saved. Cursors, presenting and images are still
+> missing. The [frontend plan](docs/frontend.md) shows what comes next, and
+> [help is very welcome](CONTRIBUTING.md#where-help-is-needed).
 
 > [!WARNING]
 > **There is no login, by design.** Anyone who can reach the server can create

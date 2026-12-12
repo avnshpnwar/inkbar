@@ -8,6 +8,8 @@ public interface IBoardBroadcaster
 
     Task SendElementsAsync(Guid boardId, ElementFrame elementFrame);
 
+    Task SendSavedAsync(Guid boardId, Guid epoch, long savedSeq);
+
     Task SendPresenceAsync(Guid boardId, PresenceFrame presenceFrame);
 
     void SendCurrentPresence(string connectionId, IReadOnlyList<MemberPayload> users);

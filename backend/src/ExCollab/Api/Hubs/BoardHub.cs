@@ -33,12 +33,12 @@ public sealed class BoardHub(CollabService collabService) : Hub
     }
 
     [HubMethodName(HUB_PUSH_ELEMENTS)]
-    public async Task PushElementsAsync(List<RawJson> elements)
+    public async Task<PushResponse?> PushElementsAsync(List<RawJson> elements)
     {
         var connection = await RequireConnectionAsync();
 
         if (connection == null)
-            return;
+            return null;
 
         var result = collabService.PushElements(connection, elements.Select(e => e.Data));
 
@@ -48,6 +48,8 @@ public sealed class BoardHub(CollabService collabService) : Hub
                 ERROR_ELEMENTS_REJECTED,
                 $"{result.RejectedCount} elements were rejected. First reason: {result.FirstRejection}.");
         }
+
+        return new PushResponse { Seq = result.Seq };
     }
 
     [HubMethodName(HUB_UPDATE_PRESENCE)]
@@ -100,6 +102,14 @@ public sealed class BoardHub(CollabService collabService) : Hub
         {
             await SendErrorAsync(ERROR_PAYLOAD_TOO_LARGE, "The viewport payload is too large.");
         }
+    }
+
+    [HubMethodName(HUB_SAVE_NOW)]
+    public async Task SaveNowAsync()
+    {
+        var connection = await RequireConnectionAsync();
+
+        connection?.Session.RequestSave();
     }
 
     public override async Task OnDisconnectedAsync(Exception? exception)

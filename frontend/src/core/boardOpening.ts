@@ -1,4 +1,4 @@
-import type { Board, SceneElements } from './board';
+import type { Board, BoardScene } from './board';
 import { type BoardError, toBoardError } from './boardError';
 import { Observable } from './observable';
 import type { BoardApi } from './ports';
@@ -6,7 +6,7 @@ import type { RecentBoards } from './recentBoards';
 
 export type BoardOpeningState =
   | { status: 'loading' }
-  | { status: 'open'; board: Board; elements: SceneElements }
+  | { status: 'open'; board: Board; scene: BoardScene }
   | { status: 'failed'; error: BoardError };
 
 // Loads a board and its saved drawing, once.
@@ -29,13 +29,13 @@ export class BoardOpening extends Observable<BoardOpeningState> {
     this.#isStarted = true;
 
     try {
-      const [board, elements] = await Promise.all([
+      const [board, scene] = await Promise.all([
         this.#api.getBoard(this.#boardId),
         this.#api.getScene(this.#boardId),
       ]);
 
       this.#recentBoards.add(board);
-      this.set({ status: 'open', board, elements });
+      this.set({ status: 'open', board, scene });
     } catch (error) {
       this.set({ status: 'failed', error: toBoardError(error) });
     }

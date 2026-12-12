@@ -14,6 +14,11 @@ public sealed class BoardBroadcaster(
         return Board(boardId).SendAsync(EVENT_ELEMENTS, ElementsResponse.FromFrame(elementFrame));
     }
 
+    public Task SendSavedAsync(Guid boardId, Guid epoch, long savedSeq)
+    {
+        return Board(boardId).SendAsync(EVENT_SAVED, new SavedResponse { Epoch = epoch, Seq = savedSeq });
+    }
+
     public Task SendPresenceAsync(Guid boardId, PresenceFrame presenceFrame)
     {
         List<Task> sends = [];

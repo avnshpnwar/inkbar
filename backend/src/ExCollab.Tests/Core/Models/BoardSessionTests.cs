@@ -11,7 +11,7 @@ public sealed class BoardSessionTests
 
         var result = session.ApplyElements([Element("a", 1, 1)]);
 
-        Assert.Equal(new ApplyResult(1, 0, null), result);
+        Assert.Equal(new ApplyResult(1, 0, null, 1), result);
 
         Assert.Equal(T0, session.OldestUnsavedAt);
 
@@ -144,7 +144,7 @@ public sealed class BoardSessionTests
 
         var result = session.ApplyElements([Element("a", 1, 1), Element("b", 1, 1), Element("c", 1, 1)]);
 
-        Assert.Equal(new ApplyResult(2, 1, ElementRejection.ElementLimitReached), result);
+        Assert.Equal(new ApplyResult(2, 1, ElementRejection.ElementLimitReached, 1), result);
 
         Assert.Equal(1, session.ApplyElements([Element("a", 2, 1, isDeleted: true)]).ChangedCount);
 
@@ -322,6 +322,82 @@ public sealed class BoardSessionTests
         Assert.Null(session.OldestUnsavedAt);
 
         Assert.Null(session.TakeUnsaved());
+    }
+
+    [Fact]
+    public void SavedPositionStopsBeforeTheOldestUnsavedChange()
+    {
+        var session = NewSession();
+
+        session.ApplyElements([Element("a", 1, 1)]);
+
+        session.TakeFrame();
+
+        session.ApplyElements([Element("b", 1, 1)]);
+
+        session.TakeFrame();
+
+        var saveBatch = session.TakeUnsaved()!;
+
+        // "b" changes during the save, and "a" does not
+        session.ApplyElements([Element("b", 2, 1)]);
+
+        session.TakeFrame();
+
+        session.MarkSaved(saveBatch);
+
+        Assert.Equal(2, session.TakeSavedSeq());
+
+        session.MarkSaved(session.TakeUnsaved()!);
+
+        Assert.Equal(3, session.TakeSavedSeq());
+
+        Assert.Null(session.TakeSavedSeq());
+    }
+
+    [Fact]
+    public void SaveBeforeTheFrameCountsOnlyWhatTheFrameCarriesUnchanged()
+    {
+        var session = NewSession();
+
+        var pushed = session.ApplyElements([Element("a", 1, 1)]);
+
+        session.MarkSaved(session.TakeUnsaved()!);
+
+        Assert.Null(session.TakeSavedSeq());
+
+        session.TakeFrame();
+
+        Assert.Equal(pushed.Seq, session.TakeSavedSeq());
+
+        // saved before its frame, but the same frame also carries a later edit
+        session.ApplyElements([Element("b", 1, 1)]);
+
+        session.MarkSaved(session.TakeUnsaved()!);
+
+        session.ApplyElements([Element("c", 1, 1)]);
+
+        session.TakeFrame();
+
+        Assert.Null(session.TakeSavedSeq());
+    }
+
+    [Fact]
+    public void ElementPushedAgainKeepsThePositionOfItsFirstPush()
+    {
+        var session = NewSession(Element("s", 1, 1));
+
+        Assert.Equal(0, session.ApplyElements([Element("s", 1, 1)]).Seq);
+
+        session.ApplyElements([Element("a", 1, 1)]);
+
+        session.TakeFrame();
+
+        session.ApplyElements([Element("b", 1, 1)]);
+
+        session.TakeFrame();
+
+        Assert.Equal(1, session.ApplyElements([Element("a", 1, 1)]).Seq);
     }
 
     [Fact]

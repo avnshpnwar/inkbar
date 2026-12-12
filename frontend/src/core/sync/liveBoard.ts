@@ -1,0 +1,381 @@
+import type { BoardScene } from '../board';
+import { type BoardError, toBoardError } from '../boardError';
+import { Observable } from '../observable';
+import type {
+  BoardApi,
+  BoardConnection,
+  BoardConnector,
+  Clock,
+  SavedPosition,
+  SceneEditor,
+  SceneFrame,
+} from '../ports';
+import type { UserName } from '../userName';
+import { ElementSync } from './elementSync';
+import { getReconnectDelay } from './reconnectDelay';
+
+const PUSH_INTERVAL_MS = 50;
+
+export type SaveStatus = 'saved' | 'saving' | 'offline';
+
+export interface LiveBoardState {
+  // the whole board, including what others drew
+  saveStatus: SaveStatus;
+  // what was drawn in this browser and is not in the database yet
+  hasUnsavedWork: boolean;
+  // the server refused a change, because a shape or the board is too large
+  hasRefusedChanges: boolean;
+  // the board could not be joined at all
+  error: BoardError | null;
+}
+
+export interface LiveBoardServices {
+  boardApi: BoardApi;
+  boardConnector: BoardConnector;
+  userName: UserName;
+  clock: Clock;
+}
+
+// Keeps the editor and the server the same: sends, receives, reconnects, and knows
+// what is saved (docs/frontend.md section 7).
+export class LiveBoard extends Observable<LiveBoardState> {
+  readonly #boardId: string;
+  readonly #services: LiveBoardServices;
+  readonly #openedScene: BoardScene;
+
+  #sync: ElementSync | null = null;
+  #connection: BoardConnection | null = null;
+  #cancelReconnect: (() => void) | null = null;
+  #cancelUpdate: (() => void) | null = null;
+
+  // changes with every connection and with stop, so late answers are recognised
+  #attempt = 0;
+  #failedAttempts = 0;
+  #hasJoinedBefore = false;
+  #isOffline = false;
+  #isJoined = false;
+  #isPushing = false;
+  #isLoadingScene = false;
+  #isSaveWanted = false;
+
+  // events that arrived before the answer to a join
+  #waitingEvents: (() => void)[] = [];
+
+  #epoch: string;
+  #lastSeq: number;
+  #savedSeq = 0;
+  // where the server put the newest change of this browser
+  #ownSeq = 0;
+
+  constructor(boardId: string, openedScene: BoardScene, services: LiveBoardServices) {
+    super({ saveStatus: 'saved', hasUnsavedWork: false, hasRefusedChanges: false, error: null });
+    this.#boardId = boardId;
+    this.#services = services;
+    this.#openedScene = openedScene;
+    this.#epoch = openedScene.epoch;
+    this.#lastSeq = openedScene.seq;
+  }
+
+  // the editor must already show the opened scene
+  start(editor: SceneEditor) {
+    this.#sync = new ElementSync(editor, this.#openedScene.elements);
+    this.#epoch = this.#openedScene.epoch;
+    this.#lastSeq = this.#openedScene.seq;
+    void this.#connect();
+  }
+
+  stop() {
+    this.#dropConnection();
+    this.#cancelReconnect?.();
+    this.#cancelUpdate?.();
+    this.#cancelReconnect = null;
+    this.#cancelUpdate = null;
+    this.#sync = null;
+  }
+
+  // cheap, because the editor calls this very often
+  editorChanged() {
+    if (this.#sync === null) return;
+
+    this.#cancelUpdate ??= this.#services.clock.schedule(() => {
+      this.#cancelUpdate = null;
+      void this.#update();
+    }, PUSH_INTERVAL_MS);
+  }
+
+  // also right after a change, before the next update
+  hasUnsavedWork(): boolean {
+    return (this.#sync?.hasChanges() ?? false) || this.#ownSeq > this.#savedSeq;
+  }
+
+  saveNow() {
+    this.#isSaveWanted = true;
+
+    if (this.#isOffline) {
+      this.#reconnectIn(0);
+    } else {
+      void this.#update();
+    }
+  }
+
+  networkLost() {
+    if (this.#sync !== null && !this.#isOffline) this.#connectionLost();
+  }
+
+  networkReturned() {
+    if (!this.#isOffline) return;
+
+    this.#failedAttempts = 0;
+    this.#reconnectIn(getReconnectDelay(0, Math.random()));
+  }
+
+  dismissRefusedChanges() {
+    this.#setState({ hasRefusedChanges: false });
+  }
+
+  async #connect() {
+    this.#dropConnection();
+
+    const attempt = this.#attempt;
+    const whenCurrent = (handle: () => void) => {
+      if (attempt === this.#attempt) handle();
+    };
+
+    try {
+      const connection = await this.#services.boardConnector.connect(this.#boardId, {
+        onFrame: (frame) => whenCurrent(() => this.#whenJoined(() => this.#receiveFrame(frame))),
+        onSaved: (saved) => whenCurrent(() => this.#whenJoined(() => this.#receiveSaved(saved))),
+        onChangesRefused: () => whenCurrent(() => this.#setState({ hasRefusedChanges: true })),
+        onClosed: () => whenCurrent(() => this.#connectionLost()),
+      });
+
+      if (attempt !== this.#attempt) {
+        connection.close();
+
+        return;
+      }
+
+      this.#connection = connection;
+      await this.#join(connection);
+    } catch (error) {
+      if (attempt === this.#attempt) this.#connectionFailed(toBoardError(error));
+    }
+  }
+
+  // Also called on an open connection that missed a frame.
+  async #join(connection: BoardConnection) {
+    this.#isJoined = false;
+
+    const answer = await connection.join({
+      name: this.#services.userName.getSnapshot(),
+      epoch: this.#epoch,
+      lastSeq: this.#lastSeq,
+    });
+    const scene = answer.elements === null ? await this.#loadScene() : null;
+
+    if (connection !== this.#connection || this.#sync === null) return;
+
+    if (scene === null) {
+      this.#sync.receive(answer.elements ?? []);
+      this.#lastSeq = answer.seq;
+    } else {
+      this.#sync.forgetServerVersions();
+      this.#sync.receiveScene(scene.elements);
+      this.#epoch = scene.epoch;
+      this.#lastSeq = scene.seq;
+      // what the server lost is sent again and gets a new position
+      this.#ownSeq = 0;
+    }
+
+    this.#savedSeq = answer.savedSeq;
+    this.#isJoined = true;
+    this.#hasJoinedBefore = true;
+    this.#isOffline = false;
+    this.#failedAttempts = 0;
+
+    const waitingEvents = this.#waitingEvents;
+    this.#waitingEvents = [];
+
+    // one of them may show a gap, which joins again
+    for (const handle of waitingEvents) this.#whenJoined(handle);
+
+    void this.#update();
+  }
+
+  #loadScene(): Promise<BoardScene> {
+    return this.#services.boardApi.getScene(this.#boardId);
+  }
+
+  #whenJoined(handle: () => void) {
+    if (this.#isJoined) handle();
+    else this.#waitingEvents.push(handle);
+  }
+
+  #receiveFrame(frame: SceneFrame) {
+    const isMissingFrame = frame.epoch !== this.#epoch || frame.seq > this.#lastSeq + 1;
+
+    this.#sync?.receive(frame.elements);
+
+    if (isMissingFrame) {
+      this.#joinAgain();
+
+      return;
+    }
+
+    this.#lastSeq = Math.max(this.#lastSeq, frame.seq);
+    this.#updateStatus();
+  }
+
+  #receiveSaved(saved: SavedPosition) {
+    if (saved.epoch !== this.#epoch) return;
+
+    this.#savedSeq = Math.max(this.#savedSeq, saved.seq);
+    this.#updateStatus();
+  }
+
+  #joinAgain() {
+    const connection = this.#connection;
+
+    if (connection === null) return;
+
+    this.#join(connection).catch(() => {
+      if (connection === this.#connection) this.#connectionLost();
+    });
+  }
+
+  // Sends what is new here, one message at a time.
+  async #update() {
+    const sync = this.#sync;
+    const connection = this.#connection;
+
+    if (sync === null) return;
+
+    sync.applyPostponed();
+    this.#updateStatus();
+
+    if (connection === null || !this.#isJoined || this.#isPushing) return;
+
+    if (sync.isBehindServer()) void this.#catchUp(sync);
+
+    const changes = sync.takeChanges();
+
+    if (changes.hasTooLarge) this.#setState({ hasRefusedChanges: true });
+
+    const isSaveWanted = this.#isSaveWanted;
+
+    try {
+      if (changes.elements.length > 0) {
+        this.#isPushing = true;
+
+        const seq = await connection.pushElements(changes.elements);
+
+        if (connection !== this.#connection) return;
+
+        this.#isPushing = false;
+        this.#ownSeq = Math.max(this.#ownSeq, seq);
+        sync.confirm(changes);
+        this.editorChanged();
+      }
+
+      if (isSaveWanted && changes.isComplete) {
+        this.#isSaveWanted = false;
+        await connection.saveNow();
+      }
+    } catch {
+      if (connection === this.#connection) this.#connectionLost();
+
+      return;
+    }
+
+    this.#updateStatus();
+  }
+
+  async #catchUp(sync: ElementSync) {
+    if (this.#isLoadingScene) return;
+
+    this.#isLoadingScene = true;
+
+    try {
+      const scene = await this.#loadScene();
+
+      if (sync === this.#sync && scene.epoch === this.#epoch) {
+        sync.receiveScene(scene.elements);
+        this.editorChanged();
+      }
+    } catch {
+      // the next change in the editor tries again
+    } finally {
+      this.#isLoadingScene = false;
+    }
+  }
+
+  #connectionFailed(error: BoardError) {
+    const isRefused = error.reason !== 'unreachable' && error.reason !== 'unknown';
+
+    if (isRefused && !this.#hasJoinedBefore) {
+      this.stop();
+      this.#setState({ error });
+
+      return;
+    }
+
+    this.#connectionLost();
+  }
+
+  #connectionLost() {
+    this.#dropConnection();
+    this.#isOffline = true;
+    this.#reconnectIn(getReconnectDelay(this.#failedAttempts, Math.random()));
+    this.#failedAttempts++;
+    this.#updateStatus();
+  }
+
+  #reconnectIn(delayMs: number) {
+    this.#cancelReconnect?.();
+    this.#cancelReconnect = this.#services.clock.schedule(() => {
+      this.#cancelReconnect = null;
+      void this.#connect();
+    }, delayMs);
+  }
+
+  #dropConnection() {
+    const connection = this.#connection;
+
+    this.#attempt++;
+    this.#connection = null;
+    this.#isJoined = false;
+    this.#isPushing = false;
+    this.#waitingEvents = [];
+    connection?.close();
+  }
+
+  #updateStatus() {
+    const hasUnsavedWork = this.hasUnsavedWork();
+
+    this.#setState({ saveStatus: this.#getSaveStatus(hasUnsavedWork), hasUnsavedWork });
+  }
+
+  #getSaveStatus(hasUnsavedWork: boolean): SaveStatus {
+    if (this.#isOffline) return 'offline';
+
+    // the first join tells what is saved
+    const hasUnsavedFrames = this.#hasJoinedBefore && this.#lastSeq > this.#savedSeq;
+
+    return hasUnsavedWork || hasUnsavedFrames ? 'saving' : 'saved';
+  }
+
+  #setState(change: Partial<LiveBoardState>) {
+    const current = this.getSnapshot();
+    const next = { ...current, ...change };
+
+    // components should not render again for every shape that arrives
+    if (
+      next.saveStatus !== current.saveStatus ||
+      next.hasUnsavedWork !== current.hasUnsavedWork ||
+      next.hasRefusedChanges !== current.hasRefusedChanges ||
+      next.error !== current.error
+    ) {
+      this.set(next);
+    }
+  }
+}

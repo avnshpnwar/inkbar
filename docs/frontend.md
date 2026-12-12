@@ -250,8 +250,8 @@ frontend/src/
 - **Small interfaces.** The presence code gets `sendPresence`, not the whole
   connection.
 - **One place for each fact.** Server types, limits and event names are written
-  once. The merge rule is not written at all: we call Excalidraw's
-  `reconcileElements`, which uses the same rule as the server.
+  once. Merging is left to Excalidraw's `reconcileElements`. `core` only compares two
+  versions, to know what to send.
 - **Not too much.** Two similar lines are fine. We share code when the same
   *reason to change* appears twice.
 
@@ -274,16 +274,24 @@ flowchart LR
 
 1. **Sending.** When something changes, `ElementSync` compares each shape's
    version with the last one the server confirmed and sends only the newer ones,
-   at most every 50 ms. A shape counts as sent when the server has **answered**,
+   at most every 50 ms and one message at a time. A shape counts as sent when the server has **answered**,
    not when we called send. That is what makes FN-1 possible.
 2. **Receiving.** Updates are merged with `reconcileElements` and applied with
-   `CaptureUpdateAction.NEVER`, so they never enter my undo history.
+   `CaptureUpdateAction.NEVER`, so they never enter my undo history. Excalidraw
+   ignores an update to the shape I am editing, so it is tried again afterwards.
+   When two people change the same shape at once, one version wins as a whole.
 3. **A gap** in the sequence numbers means we missed something, so we join again
    and get only the difference.
 4. **Reconnecting** waits a random 0–5 s first, then longer each time, so a
    restarted server isn't hit by everyone at once. After joining we send every
    shape that is newer here than on the server.
-5. **Images** are uploaded before the shape that uses them is sent, so nobody
+5. **Shapes that disappear without being deleted**, for example when someone opens a
+   file, come back from the server. Nothing is ever deleted for everyone unless
+   someone deletes it. Until F5, opening a file therefore adds to the board.
+6. **Order.** Two people who add a shape at the same moment get the same place in the
+   order, and Excalidraw then moves one. Only the browser that last changed that shape
+   sends the move.
+7. **Images** are uploaded before the shape that uses them is sent, so nobody
    gets a shape without its image.
 
 **Saving and leaving.** The server writes changes to the database within **10
@@ -297,6 +305,9 @@ that moment. We still warn, as follows:
 - At the same moment we ask the server to save now, and show our own message on the
   page: "Your latest changes are still being saved. Please keep this page open for
   a moment." It disappears when saving is done, usually after a second or two.
+- **Going to the home page** waits for the save and then continues by itself. When
+  offline, it asks first.
+- Only my own unsaved work causes a warning, not what others drew.
 
 **Presenting.** Viewers see the presenter's view, fitted to their own screen, and
 cannot move, zoom or draw until it ends. There is no login, so this is a courtesy

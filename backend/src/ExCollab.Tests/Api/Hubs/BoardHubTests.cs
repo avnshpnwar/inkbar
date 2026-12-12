@@ -118,6 +118,37 @@ public sealed class BoardHubTests(ApiFactory factory) : IClassFixture<ApiFactory
     }
 
     [Fact]
+    public async Task EveryMemberLearnsWhenAChangeIsInTheDatabaseAsync()
+    {
+        var boardId = await CreateBoardAsync(factory);
+
+        await using var ann = await HubClient.JoinAsync(factory, boardId, "Ann");
+
+        await using var bob = await HubClient.JoinAsync(factory, boardId, "Bob");
+
+        var pushed = await ann.PushAsync("""{"id":"a","version":1,"versionNonce":1}""");
+
+        await bob.Connection.InvokeAsync("SaveNow");
+
+        var epoch = (await ann.NextAsync("Elements")).GetProperty("epoch").GetGuid();
+
+        foreach (var client in new[] { ann, bob })
+        {
+            var saved = await client.NextAsync("Saved");
+
+            Assert.Equal(epoch, saved.GetProperty("epoch").GetGuid());
+
+            Assert.Equal(pushed.GetProperty("seq").GetInt64(), saved.GetProperty("seq").GetInt64());
+        }
+
+        await using var cid = await HubClient.ConnectAsync(factory, $"?boardId={boardId}");
+
+        var joined = await cid.JoinAsync(new { name = "Cid" });
+
+        Assert.Equal(1, joined.GetProperty("savedSeq").GetInt64());
+    }
+
+    [Fact]
     public async Task PresenceIsRelayedAndSentToNewcomersAsync()
     {
         var boardId = await CreateBoardAsync(factory);

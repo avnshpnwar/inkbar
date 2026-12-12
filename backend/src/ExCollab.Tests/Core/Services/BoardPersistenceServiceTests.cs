@@ -66,6 +66,58 @@ public sealed class BoardPersistenceServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task RequestedSaveDoesNotWaitForTheAutosaveDelayAsync()
+    {
+        var boardSession = await JoinBoardAsync();
+
+        // nothing to save, so the request must not count for the next change
+        boardSession.RequestSave();
+
+        boardSession.ApplyElements([Element("a", 1, 1)]);
+
+        await persistence.RunOnceAsync(CancellationToken.None);
+
+        Assert.Empty(repository.SavedBatches);
+
+        boardSession.RequestSave();
+
+        boardSession.RequestSave();
+
+        await persistence.RunOnceAsync(CancellationToken.None);
+
+        boardSession.ApplyElements([Element("a", 2, 1)]);
+
+        await persistence.RunOnceAsync(CancellationToken.None);
+
+        Assert.Single(repository.SavedBatches);
+    }
+
+    [Fact]
+    public async Task RequestedSavesDoNotSkipTheRetryDelayAsync()
+    {
+        var boardSession = await JoinBoardAsync();
+
+        boardSession.ApplyElements([Element("a", 1, 1)]);
+
+        repository.FailingSaves = 1;
+
+        boardSession.RequestSave();
+
+        await persistence.RunOnceAsync(CancellationToken.None);
+
+        boardSession.RequestSave();
+
+        await RunAtAsync(0.5);
+
+        Assert.Equal(1, repository.SaveAttempts);
+
+        // long before the autosave delay
+        await RunAtAsync(1);
+
+        Assert.Single(repository.SavedBatches);
+    }
+
+    [Fact]
     public async Task OnlyChangedElementsAreWrittenAsync()
     {
         var boardSession = await JoinBoardAsync(Element("s1", 1, 1), Element("s2", 1, 1));

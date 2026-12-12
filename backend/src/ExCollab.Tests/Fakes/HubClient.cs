@@ -8,6 +8,7 @@ public sealed class HubClient : IAsyncDisposable
     private static readonly string[] eventNames =
     [
         "Elements",
+        "Saved",
         "Presence",
         "MemberJoined",
         "MemberLeft",
@@ -91,11 +92,11 @@ public sealed class HubClient : IAsyncDisposable
         return joined;
     }
 
-    public Task PushAsync(params string[] elements)
+    public Task<JsonElement> PushAsync(params string[] elements)
     {
         JsonElement[] parsed = [.. elements.Select(e => JsonSerializer.Deserialize<JsonElement>(e))];
 
-        return Connection.InvokeAsync("PushElements", parsed);
+        return Connection.InvokeAsync<JsonElement>("PushElements", parsed);
     }
 
     public async Task<JsonElement> NextAsync(string eventName)

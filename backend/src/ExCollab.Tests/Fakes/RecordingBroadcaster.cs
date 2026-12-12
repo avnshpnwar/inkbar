@@ -10,6 +10,8 @@ public sealed class RecordingBroadcaster : IBoardBroadcaster
 
     public List<ElementFrame> ElementFrames { get; } = [];
 
+    public List<long> SavedSeqs { get; } = [];
+
     public List<PresenceFrame> PresenceFrames { get; } = [];
 
     public List<MemberPayload> CurrentPresence { get; } = [];
@@ -24,6 +26,13 @@ public sealed class RecordingBroadcaster : IBoardBroadcaster
     public Task SendElementsAsync(Guid boardId, ElementFrame elementFrame)
     {
         ElementFrames.Add(elementFrame);
+
+        return SendGate?.Task ?? Task.CompletedTask;
+    }
+
+    public Task SendSavedAsync(Guid boardId, Guid epoch, long savedSeq)
+    {
+        SavedSeqs.Add(savedSeq);
 
         return SendGate?.Task ?? Task.CompletedTask;
     }

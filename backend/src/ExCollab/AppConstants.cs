@@ -15,9 +15,11 @@ public static class AppConstant
     public const string HUB_UNFOLLOW = "Unfollow";
     public const string HUB_UPDATE_VIEWPORT = "UpdateViewport";
     public const string HUB_SUMMON = "Summon";
+    public const string HUB_SAVE_NOW = "SaveNow";
 
     // events the client receives
     public static readonly string EVENT_ELEMENTS = "Elements";
+    public static readonly string EVENT_SAVED = "Saved";
     public static readonly string EVENT_PRESENCE = "Presence";
     public static readonly string EVENT_MEMBER_JOINED = "MemberJoined";
     public static readonly string EVENT_MEMBER_LEFT = "MemberLeft";

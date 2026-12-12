@@ -1,4 +1,4 @@
-import type { Board, BoardSearchItem, SceneElements } from '@/core/board';
+import type { Board, BoardScene, BoardSearchItem } from '@/core/board';
 import { BoardError, type BoardErrorReason } from '@/core/boardError';
 import type { BoardApi } from '@/core/ports';
 
@@ -25,12 +25,8 @@ export class HttpBoardApi implements BoardApi {
     return send<Board>(`/boards/${encodeURIComponent(boardId)}`);
   }
 
-  async getScene(boardId: string): Promise<SceneElements> {
-    const scene = await send<{ elements: SceneElements }>(
-      `/boards/${encodeURIComponent(boardId)}/scene`,
-    );
-
-    return scene.elements;
+  getScene(boardId: string): Promise<BoardScene> {
+    return send<BoardScene>(`/boards/${encodeURIComponent(boardId)}/scene`);
   }
 
   async searchBoards(query: string, signal: AbortSignal): Promise<BoardSearchItem[]> {

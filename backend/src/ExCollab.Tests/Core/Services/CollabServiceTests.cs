@@ -140,7 +140,7 @@ public sealed class CollabServiceTests : IDisposable
             $$"""{"id":"big","version":1,"versionNonce":1,"x":"{{new string('x', 200)}}"}""",
             "[]");
 
-        Assert.Equal(new ApplyResult(1, 3, ElementRejection.InvalidId), result);
+        Assert.Equal(new ApplyResult(1, 3, ElementRejection.InvalidId, 1), result);
 
         Assert.Equal(1, joined.Connection.Session.ElementCount);
     }
@@ -201,6 +201,30 @@ public sealed class CollabServiceTests : IDisposable
         broadcast.BroadcastPresence();
 
         Assert.Empty(broadcaster.PresenceFrames);
+    }
+
+    [Fact]
+    public async Task SavedPositionIsAnnouncedOnceAfterItsFrameAsync()
+    {
+        var boardId = repository.AddBoard();
+
+        var outcome = await collab.JoinAsync(boardId, "c1", "Ann", null, null, CancellationToken.None);
+
+        var session = Assert.IsType<Joined>(outcome.Value).Connection.Session;
+
+        session.ApplyElements([Element("a", 1, 1)]);
+
+        broadcast.BroadcastElements();
+
+        Assert.Empty(broadcaster.SavedSeqs);
+
+        session.MarkSaved(session.TakeUnsaved()!);
+
+        broadcast.BroadcastElements();
+
+        broadcast.BroadcastElements();
+
+        Assert.Equal([1], broadcaster.SavedSeqs);
     }
 
     [Fact]

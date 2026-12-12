@@ -18,6 +18,10 @@ public class JoinResponse
     [JsonPropertyName("seq")]
     public required long Seq { get; init; }
 
+    // every change up to this seq is in the database
+    [JsonPropertyName("savedSeq")]
+    public required long SavedSeq { get; init; }
+
     // only in delta mode; in full mode the client loads the scene over HTTP
     [JsonPropertyName("elements")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -40,6 +44,7 @@ public class JoinResponse
                 Mode = MODE_DELTA,
                 Epoch = delta.Epoch,
                 Seq = delta.Seq,
+                SavedSeq = delta.SavedSeq,
                 Elements = [.. delta.Elements.Select(e => new RawJson(e.Data))],
                 Members = members
             },
@@ -49,6 +54,7 @@ public class JoinResponse
                 Mode = MODE_FULL,
                 Epoch = full.Epoch,
                 Seq = full.Seq,
+                SavedSeq = full.SavedSeq,
                 Members = members
             }
         };

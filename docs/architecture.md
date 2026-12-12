@@ -194,6 +194,7 @@ and reconnect flows rely on this instead of strict ordering.
 ```
 BoardSession
   BoardId, Epoch (Guid, new on every load), Seq (long)
+  SavedSeq        every change up to this Seq is in the database
   Elements        Dictionary<string, ElementEntry> (ordinal)
   Unsaved         set of ElementIds changed since the last save, with the
                   time of the oldest unsaved change
@@ -216,6 +217,9 @@ BoardSession
   write to the DB, then take the lock again and clear the unsaved mark only on
   elements whose `Version`/`VersionNonce` haven't changed since. An edit that
   arrives during a save is never lost.
+- **Saved position**: after a save, `SavedSeq` becomes the seq just before the
+  oldest change that is still unsaved, or `Seq` when nothing is. A change that
+  was saved before its frame went out counts once the frame is sent.
 
 ### 5.4 Board registry
 
@@ -366,12 +370,13 @@ or unknown (`404`). One connection belongs to exactly one board.
 | Method | Payload | Notes |
 |---|---|---|
 | `Join` | `{ name, epoch?, lastSeq? }` → returns `JoinResult` | Must be the first call. Calling it again on the same connection (7.4) keeps the `userId` and the name and is not announced. |
-| `PushElements` | `[ raw element, ... ]` | Fire-and-forget. Total message ≤ `MaxReceiveMessageBytes`. |
+| `PushElements` | `[ raw element, ... ]` → returns `{ seq }` | The answer means the server has merged the elements. They are in the database once the saved seq reaches `seq`. Total message ≤ `MaxReceiveMessageBytes`. |
 | `UpdatePresence` | opaque JSON ≤ `MaxPresenceBytes` | Only the latest value per user is kept. |
 | `Follow` | `{ userId }` | Must be a member of the same board, and not the caller. A user follows one member at a time; a new `Follow` replaces the old one. |
 | `Unfollow` | none | |
 | `UpdateViewport` | opaque JSON ≤ 1 KB | Forwarded only if the caller has followers. |
 | `Summon` | opaque JSON ≤ 1 KB (viewport) | Sent once to all other members. |
+| `SaveNow` | none | Saves the board at the next check of the PersistenceWorker, at most 1 s later, instead of after `AutosaveSeconds`. Any number of calls costs one save per check, and the retry delay after a failed save still applies. |
 
 `JoinResult`:
 
@@ -380,6 +385,7 @@ or unknown (`404`). One connection belongs to exactly one board.
   userId,                      server-assigned, stable for this connection
   mode: "delta" | "full",
   epoch, seq,
+  savedSeq,                    every change up to this seq is in the database
   elements: [ ... ],           only when mode = "delta": changed after lastSeq
   members: [ { userId, name } ]   everyone on the board, the caller included
 }
@@ -403,6 +409,7 @@ A message over `MaxReceiveMessageBytes` closes the connection without an
 | Event | Payload | When |
 |---|---|---|
 | `Elements` | `{ epoch, seq, elements: [...] }` | Every element tick that has changes. Includes the sender's own changes (echo). |
+| `Saved` | `{ epoch, seq }` | On the element tick after a save: every change up to `seq` is in the database. |
 | `Presence` | `{ users: [ { userId, payload } ] }` | Every presence tick, only for users whose presence changed. Also once to a new member, with everyone's latest presence |
 | `MemberJoined` / `MemberLeft` | `{ userId, name }` / `{ userId }` | Immediately |
 | `Followers` | `{ userIds: [...] }` | To a leader, on the next presence tick after its follower set changed |
@@ -631,7 +638,7 @@ any future multi-instance setup).
 | Worker | Cadence | Work (logic in Core services) |
 |---|---|---|
 | BroadcastWorker | `ElementTickMs` 100 / `PresenceTickMs` 50 | For each active board with pending changes, build one frame under the lock and send it to the group outside the lock. Viewport frames go to followers. A tick never waits for slow clients: a send runs on by itself, and SignalR drops a client that takes nothing for 10 s. A board with 300 unfinished sends is skipped, and its changes go out combined later. |
-| PersistenceWorker | Checks every 1 s | Flush boards whose oldest unsaved change is ≥ `AutosaveSeconds` (10) old, or that have 0 members. At most `MaxConcurrentFlushes` (4) boards at a time, and one flush at a time. On failure: keep the changes unsaved and retry with exponential backoff up to 60 s. `/health/ready` reports degraded meanwhile. Also evicts idle boards (5.4). On shutdown: flush everything, with up to 3 attempts 1 s apart, and log an error if any board is still unsaved. |
+| PersistenceWorker | Checks every 1 s | Flush boards whose oldest unsaved change is ≥ `AutosaveSeconds` (10) old, or that have 0 members, or whose save was requested with `SaveNow`. At most `MaxConcurrentFlushes` (4) boards at a time, and one flush at a time. On failure: keep the changes unsaved and retry with exponential backoff up to 60 s. `/health/ready` reports degraded meanwhile. Also evicts idle boards (5.4). On shutdown: flush everything, with up to 3 attempts 1 s apart, and log an error if any board is still unsaved. |
 | NightlyMaintenanceWorker | Daily at `Maintenance:RunAtUtc` (03:00) | The steps below, in order. If the app is down at that time, the run is skipped until the next day. |
 
 Nightly steps. Tombstones and files are deleted in batches of
@@ -766,6 +773,8 @@ Edge cases that **must** have tests:
 - An edit made during a save stays unsaved after the save completes.
 - A failed save keeps changes unsaved, retries with backoff, and finally
   succeeds.
+- The saved position never passes a change that is still unsaved, also when a
+  save is faster than its frame. `SaveNow` doesn't skip the retry delay.
 - Only changed elements are written. Shutdown flushes every board.
 - A delta join returns exactly the elements with `ChangedSeq > lastSeq`,
   tombstones included.

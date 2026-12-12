@@ -30,6 +30,13 @@ public sealed class BoardSession(
 
     private long seq;
 
+    // every change up to this frame is in the database
+    private long savedSeq;
+
+    private long announcedSavedSeq;
+
+    private bool isSaveRequested;
+
     private long dataBytes = storedElements.Sum(e => (long)e.Data.Length);
 
     private DateTimeOffset? oldestUnsavedAt;
@@ -81,6 +88,17 @@ public sealed class BoardSession(
             lock (sync)
             {
                 return oldestUnsavedAt;
+            }
+        }
+    }
+
+    public bool IsSaveRequested
+    {
+        get
+        {
+            lock (sync)
+            {
+                return isSaveRequested;
             }
         }
     }
@@ -304,12 +322,16 @@ public sealed class BoardSession(
         var changedCount = 0;
         var rejectedCount = 0;
         ElementRejection? firstRejection = null;
+        var newestSeq = 0L;
 
         lock (sync)
         {
             foreach (var entry in incoming)
             {
                 var current = elements.TryGetValue(entry.ElementId, out var slot) ? slot.Entry : null;
+
+                // an element sent twice may still wait for its save
+                newestSeq = Math.Max(newestSeq, slot.ChangedSeq);
 
                 if (!ElementMerge.Replaces(entry, current))
                     continue;
@@ -342,10 +364,12 @@ public sealed class BoardSession(
                 oldestUnsavedAt ??= now;
 
                 lastActivityAt = now;
+
+                newestSeq = seq + 1;
             }
         }
 
-        return new ApplyResult(changedCount, rejectedCount, firstRejection);
+        return new ApplyResult(changedCount, rejectedCount, firstRejection, newestSeq);
     }
 
     // null when nothing changed since the last frame, so idle ticks send nothing
@@ -362,7 +386,27 @@ public sealed class BoardSession(
 
             pendingFrame.Clear();
 
+            // the save was faster than this frame
+            if (unsaved.Count == 0)
+            {
+                savedSeq = seq;
+            }
+
             return new ElementFrame(Epoch, seq, frameElements);
+        }
+    }
+
+    // null when nothing was saved since the last call
+    public long? TakeSavedSeq()
+    {
+        lock (sync)
+        {
+            if (savedSeq == announcedSavedSeq)
+                return null;
+
+            announcedSavedSeq = savedSeq;
+
+            return savedSeq;
         }
     }
 
@@ -371,7 +415,7 @@ public sealed class BoardSession(
         lock (sync)
         {
             if (epoch != Epoch || lastSeq < 0 || lastSeq > seq)
-                return new FullLoadRequired(Epoch, seq);
+                return new FullLoadRequired(Epoch, seq, savedSeq);
 
             // also returns changes not yet broadcast; the next frame repeats
             // them, which the merge rule makes harmless
@@ -379,7 +423,7 @@ public sealed class BoardSession(
                 .Where(e => e.ChangedSeq > lastSeq)
                 .Select(e => e.Entry)];
 
-            return new ElementDelta(Epoch, seq, changes);
+            return new ElementDelta(Epoch, seq, savedSeq, changes);
         }
     }
 
@@ -393,6 +437,16 @@ public sealed class BoardSession(
         }
     }
 
+    // the next check of the persistence worker saves, so any number of requests
+    // costs at most one save per check
+    public void RequestSave()
+    {
+        lock (sync)
+        {
+            isSaveRequested = unsaved.Count > 0;
+        }
+    }
+
     // step 1 of the save handshake: take references, then write without the lock
     public SaveBatch? TakeUnsaved()
     {
@@ -400,6 +454,8 @@ public sealed class BoardSession(
         {
             if (unsaved.Count == 0)
                 return null;
+
+            isSaveRequested = false;
 
             List<ElementEntry> unsavedElements = [.. unsaved.Select(id => elements[id].Entry)];
 
@@ -425,6 +481,8 @@ public sealed class BoardSession(
 
             // what is left changed after the batch was taken
             oldestUnsavedAt = unsaved.Count == 0 ? null : saveBatch.TakenAt;
+
+            savedSeq = unsaved.Count == 0 ? seq : unsaved.Min(id => elements[id].ChangedSeq) - 1;
         }
     }
 

@@ -98,11 +98,11 @@ public sealed class BoardPersistenceService(
         if (oldestUnsavedAt == null)
             return false;
 
-        if (failures.TryGetValue(boardSession.BoardId, out var failure) && failure.RetryAt > now)
-            return false;
+        if (failures.TryGetValue(boardSession.BoardId, out var failure))
+            return failure.RetryAt <= now;
 
         // a board nobody is on is saved at once, so it can be evicted
-        return oldestUnsavedAt <= autosaveBefore || boardSession.MemberCount == 0;
+        return oldestUnsavedAt <= autosaveBefore || boardSession.IsSaveRequested || boardSession.MemberCount == 0;
     }
 
     private async Task FlushAsync(List<BoardSession> boardSessions, CancellationToken cancellationToken)

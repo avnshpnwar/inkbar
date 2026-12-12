@@ -89,7 +89,8 @@ public sealed class CollabService(
         return new ApplyResult(
             applied.ChangedCount,
             applied.RejectedCount + unreadableCount,
-            firstUnreadable ?? applied.FirstRejection);
+            firstUnreadable ?? applied.FirstRejection,
+            applied.Seq);
     }
 
     // false when the payload is too large

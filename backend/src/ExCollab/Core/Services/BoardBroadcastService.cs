@@ -24,6 +24,15 @@ public sealed class BoardBroadcastService(
             {
                 _ = TrackAsync(boardSession, boardBroadcaster.SendElementsAsync(boardSession.BoardId, elementFrame));
             }
+
+            var savedSeq = boardSession.TakeSavedSeq();
+
+            if (savedSeq != null)
+            {
+                var send = boardBroadcaster.SendSavedAsync(boardSession.BoardId, boardSession.Epoch, savedSeq.Value);
+
+                _ = TrackAsync(boardSession, send);
+            }
         }
     }
 
