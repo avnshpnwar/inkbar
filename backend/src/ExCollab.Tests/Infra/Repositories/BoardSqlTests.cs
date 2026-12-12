@@ -32,6 +32,18 @@ public sealed partial class BoardSqlTests
     }
 
     [Fact]
+    public void EveryDatabaseUsesTheSameSnapshotParameters()
+    {
+        var mySql = GetStatements(new MySqlBoardSnapshotSql()).Select(GetParameters);
+
+        var sqlite = GetStatements(new SqliteBoardSnapshotSql()).Select(GetParameters);
+
+        Assert.All(sqlite, parameters => Assert.NotEmpty(parameters));
+
+        Assert.Equal(sqlite, mySql);
+    }
+
+    [Fact]
     public void MySqlUpsertAssignsVersionLast()
     {
         var upsert = new MySqlBoardSql().UpsertElement;
@@ -76,15 +88,32 @@ public sealed partial class BoardSqlTests
         sql.UpdateContentTime,
         sql.SelectSearch,
         sql.SelectElements,
-        sql.UpsertElement
+        sql.UpsertElement,
+        sql.SelectBoardIds,
+        sql.SelectStaleBoardIds,
+        sql.DeleteTombstones,
+        sql.DeleteStaleBoard
     ];
 
     private static string[] GetStatements(IBoardFileSql sql) =>
     [
         sql.InsertFile,
-        sql.CountFile,
+        sql.RenewFile,
+        sql.DeleteOrphanFiles,
         sql.SelectTotalFileBytes,
         sql.SelectFile
+    ];
+
+    private static string[] GetStatements(IBoardSnapshotSql sql) =>
+    [
+        sql.SelectBoardIdsToSnapshot,
+        sql.SelectBoardIdsWithMoreSnapshots,
+        sql.InsertSnapshot,
+        sql.InsertSnapshotFile,
+        sql.SelectSnapshots,
+        sql.SelectSnapshot,
+        sql.DeleteSnapshot,
+        sql.CopySnapshotFiles
     ];
 
     private static string[] GetParameters(string sql)

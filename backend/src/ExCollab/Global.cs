@@ -4,6 +4,7 @@ global using System.Data;
 global using System.Data.Common;
 global using System.Diagnostics;
 global using System.Diagnostics.CodeAnalysis;
+global using System.IO.Compression;
 global using System.Net;
 global using System.Runtime.InteropServices;
 global using System.Text;

@@ -32,4 +32,30 @@ public interface IBoardRepository
         IReadOnlyList<ElementEntry> elements,
         DateTimeOffset now,
         CancellationToken cancellationToken);
+
+    // pages go by id, starting after afterId
+    Task<IReadOnlyList<Guid>> GetBoardIdsAsync(
+        Guid? afterId,
+        int limit,
+        CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<Guid>> GetStaleBoardIdsAsync(
+        DateTimeOffset cutoff,
+        Guid? afterId,
+        int limit,
+        CancellationToken cancellationToken);
+
+    // returns how many were deleted, at most limit
+    Task<int> DeleteTombstonesAsync(
+        Guid boardId,
+        DateTimeOffset cutoff,
+        int limit,
+        CancellationToken cancellationToken);
+
+    // deletes the board and everything that belongs to it; false when it was
+    // used after the cutoff
+    Task<bool> DeleteStaleBoardAsync(
+        Guid boardId,
+        DateTimeOffset cutoff,
+        CancellationToken cancellationToken);
 }

@@ -17,4 +17,12 @@ public interface IBoardSql
     string SelectElements { get; }
 
     string UpsertElement { get; }
+
+    string SelectBoardIds { get; }
+
+    string SelectStaleBoardIds { get; }
+
+    string DeleteTombstones { get; }
+
+    string DeleteStaleBoard { get; }
 }

@@ -38,18 +38,33 @@ public class BoardFileRepository(
         }
     }
 
-    public async Task<bool> FileExistsAsync(
+    public async Task<bool> RenewFileAsync(
         Guid boardId,
         string fileId,
+        DateTimeOffset now,
         CancellationToken cancellationToken)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
 
-        var count = await connection.ExecuteScalarAsync<long>(
-            boardFileSql.CountFile,
-            new { boardId = boardId.ToString(), fileId });
+        var updated = await connection.ExecuteAsync(
+            boardFileSql.RenewFile,
+            new { boardId = boardId.ToString(), fileId, now = now.UtcDateTime });
 
-        return count > 0;
+        return updated > 0;
+    }
+
+    // not timed: the nightly cleanup calls it for every board
+    public async Task<int> DeleteOrphanFilesAsync(
+        Guid boardId,
+        DateTimeOffset cutoff,
+        int limit,
+        CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+
+        return await connection.ExecuteAsync(
+            boardFileSql.DeleteOrphanFiles,
+            new { boardId = boardId.ToString(), cutoff = cutoff.UtcDateTime, limit });
     }
 
     public async Task<long> GetTotalFileBytesAsync(Guid boardId, CancellationToken cancellationToken)

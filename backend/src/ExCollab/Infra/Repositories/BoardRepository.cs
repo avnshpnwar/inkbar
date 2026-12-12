@@ -20,22 +20,7 @@ public class BoardRepository(
 
         try
         {
-            var boardId = board.Id.ToString();
-
-            await connection.ExecuteAsync(
-                boardSql.InsertBoard,
-                new
-                {
-                    boardId,
-                    name = board.Name,
-                    isSearchable = board.IsSearchable,
-                    createdAt = board.CreatedAt.UtcDateTime,
-                    updatedAt = board.UpdatedAt.UtcDateTime,
-                    lastActivityAt = board.LastActivityAt.UtcDateTime
-                },
-                transaction);
-
-            await searchDialect.SyncNameAsync(connection, transaction, boardId, board.Name);
+            await BoardCommands.InsertBoardAsync(connection, transaction, boardSql, searchDialect, board);
 
             await transaction.CommitAsync(cancellationToken);
         }
@@ -176,6 +161,88 @@ public class BoardRepository(
         }
     }
 
+    public async Task<IReadOnlyList<Guid>> GetBoardIdsAsync(
+        Guid? afterId,
+        int limit,
+        CancellationToken cancellationToken)
+    {
+        using TimeIt timeIt = new("BoardRepository:GetBoardIds", logger);
+
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+
+        var ids = await connection.QueryAsync<string>(
+            boardSql.SelectBoardIds,
+            new { afterId = afterId?.ToString() ?? "", limit });
+
+        return [.. ids.Select(Guid.Parse)];
+    }
+
+    public async Task<IReadOnlyList<Guid>> GetStaleBoardIdsAsync(
+        DateTimeOffset cutoff,
+        Guid? afterId,
+        int limit,
+        CancellationToken cancellationToken)
+    {
+        using TimeIt timeIt = new("BoardRepository:GetStaleBoardIds", logger);
+
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+
+        var ids = await connection.QueryAsync<string>(
+            boardSql.SelectStaleBoardIds,
+            new { cutoff = cutoff.UtcDateTime, afterId = afterId?.ToString() ?? "", limit });
+
+        return [.. ids.Select(Guid.Parse)];
+    }
+
+    // not timed: the nightly cleanup calls it for every board
+    public async Task<int> DeleteTombstonesAsync(
+        Guid boardId,
+        DateTimeOffset cutoff,
+        int limit,
+        CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+
+        return await connection.ExecuteAsync(
+            boardSql.DeleteTombstones,
+            new { boardId = boardId.ToString(), cutoff = cutoff.UtcDateTime, limit });
+    }
+
+    public async Task<bool> DeleteStaleBoardAsync(
+        Guid boardId,
+        DateTimeOffset cutoff,
+        CancellationToken cancellationToken)
+    {
+        using TimeIt timeIt = new("BoardRepository:DeleteStaleBoard", logger);
+
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+
+        try
+        {
+            var id = boardId.ToString();
+
+            var deleted = await connection.ExecuteAsync(
+                boardSql.DeleteStaleBoard,
+                new { boardId = id, cutoff = cutoff.UtcDateTime },
+                transaction);
+
+            if (deleted > 0)
+            {
+                await searchDialect.RemoveNameAsync(connection, transaction, id);
+            }
+
+            await transaction.CommitAsync(cancellationToken);
+
+            return deleted > 0;
+        }
+        catch
+        {
+            await transaction.RollbackAsync(CancellationToken.None);
+            throw;
+        }
+    }
+
     private async Task UpsertElementsAsync(
         Guid boardId,
         IReadOnlyList<ElementEntry> elements,
@@ -192,33 +259,11 @@ public class BoardRepository(
 
         try
         {
-            var id = boardId.ToString();
-
-            var updatedAt = now.UtcDateTime;
-
-            // the SQL applies the merge rule, so a stale element never overwrites a newer row
-            foreach (var element in elements)
-            {
-                await connection.ExecuteAsync(
-                    boardSql.UpsertElement,
-                    new
-                    {
-                        boardId = id,
-                        elementId = element.ElementId,
-                        version = element.Version,
-                        versionNonce = element.VersionNonce,
-                        isDeleted = element.IsDeleted,
-                        fileId = element.FileId,
-                        // typed as object: Dapper.AOT expands a byte[] parameter like a list
-                        data = (object)element.Data,
-                        updatedAt
-                    },
-                    transaction);
-            }
+            await BoardCommands.UpsertElementsAsync(connection, transaction, boardSql, boardId, elements, now);
 
             await connection.ExecuteAsync(
                 boardSql.UpdateContentTime,
-                new { boardId = id, now = updatedAt },
+                new { boardId = boardId.ToString(), now = now.UtcDateTime },
                 transaction);
 
             await transaction.CommitAsync(cancellationToken);

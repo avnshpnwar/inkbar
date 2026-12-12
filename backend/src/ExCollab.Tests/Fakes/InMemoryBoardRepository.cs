@@ -167,4 +167,39 @@ public sealed class InMemoryBoardRepository : IBoardRepository
 
         return Task.CompletedTask;
     }
+
+    // maintenance is tested on SQLite
+    public Task<IReadOnlyList<Guid>> GetBoardIdsAsync(
+        Guid? afterId,
+        int limit,
+        CancellationToken cancellationToken)
+    {
+        throw new NotSupportedException();
+    }
+
+    public Task<IReadOnlyList<Guid>> GetStaleBoardIdsAsync(
+        DateTimeOffset cutoff,
+        Guid? afterId,
+        int limit,
+        CancellationToken cancellationToken)
+    {
+        throw new NotSupportedException();
+    }
+
+    public Task<int> DeleteTombstonesAsync(
+        Guid boardId,
+        DateTimeOffset cutoff,
+        int limit,
+        CancellationToken cancellationToken)
+    {
+        throw new NotSupportedException();
+    }
+
+    public Task<bool> DeleteStaleBoardAsync(
+        Guid boardId,
+        DateTimeOffset cutoff,
+        CancellationToken cancellationToken)
+    {
+        throw new NotSupportedException();
+    }
 }

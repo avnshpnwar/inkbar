@@ -50,6 +50,25 @@ public class PersistenceOptions
     public int MaxConcurrentFlushes { get; set; } = 4;
 }
 
+public class MaintenanceOptions
+{
+    public const string NAME = "Maintenance";
+
+    // time of day, UTC
+    public TimeOnly RunAtUtc { get; set; } = new(3, 0);
+
+    public int SnapshotsToKeep { get; set; } = 3;
+
+    public int TombstoneRetentionDays { get; set; } = 30;
+
+    public int OrphanFileGraceHours { get; set; } = 24;
+
+    // 0 keeps boards forever
+    public int BoardRetentionDays { get; set; } = 730;
+
+    public int DeleteBatchSize { get; set; } = 1000;
+}
+
 public class FilesOptions
 {
     public const string NAME = "Files";

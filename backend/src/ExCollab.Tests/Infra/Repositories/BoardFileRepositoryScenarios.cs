@@ -65,9 +65,9 @@ public static class BoardFileRepositoryScenarios
 
         await fileRepository.InsertFileAsync(NewFile(board.Id, "abc"), CancellationToken.None);
 
-        Assert.True(await fileRepository.FileExistsAsync(board.Id, "abc", CancellationToken.None));
+        Assert.True(await fileRepository.RenewFileAsync(board.Id, "abc", T0, CancellationToken.None));
 
-        Assert.False(await fileRepository.FileExistsAsync(board.Id, "ABC", CancellationToken.None));
+        Assert.False(await fileRepository.RenewFileAsync(board.Id, "ABC", T0, CancellationToken.None));
 
         Assert.True(await fileRepository.InsertFileAsync(NewFile(board.Id, "ABC"), CancellationToken.None));
 

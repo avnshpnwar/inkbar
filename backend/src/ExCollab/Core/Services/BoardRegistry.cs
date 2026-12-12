@@ -38,6 +38,10 @@ public sealed class BoardRegistry(
                 throw;
             }
 
+            // the board was held, and the hold has removed its entry
+            if (outcome.Value is null)
+                continue;
+
             if (outcome.Value is BoardSession { IsEvicted: false })
                 return outcome;
 
@@ -77,6 +81,25 @@ public sealed class BoardRegistry(
                     break;
             }
         }
+    }
+
+    // null when the board is in memory or being loaded; while it is held, opening
+    // it waits, so nobody joins a board that maintenance is cleaning or deleting
+    public BoardHold? TryHold(Guid boardId)
+    {
+        TaskCompletionSource<OpenOutcome> released = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        Lazy<Task<OpenOutcome>> entry = new(released.Task);
+
+        if (!entries.TryAdd(boardId, entry))
+            return null;
+
+        return new BoardHold(() =>
+        {
+            entries.TryRemove(new(boardId, entry));
+
+            released.TrySetResult(default);
+        });
     }
 
     public bool IsInMemory(Guid boardId)

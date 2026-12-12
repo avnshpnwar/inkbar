@@ -30,6 +30,8 @@ builder.Services.AddCollab();
 
 builder.Services.AddRealtime();
 
+builder.Services.AddMaintenance();
+
 builder.Services.AddScoped<BoardService>();
 
 builder.Services.AddScoped<BoardFileService>();
@@ -69,6 +71,8 @@ api.MapVersionApis();
 api.MapBoardApis();
 
 api.MapBoardFileApis();
+
+api.MapSnapshotApis();
 
 app.MapBoardHub();
 

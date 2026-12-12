@@ -26,14 +26,23 @@ public sealed class SqliteBoardSearchDialect : IBoardSearchDialect
         string boardId,
         string name)
     {
-        await connection.ExecuteAsync(
-            "DELETE FROM BoardNameSearch WHERE BoardId = @boardId;",
-            new { boardId },
-            transaction);
+        await RemoveNameAsync(connection, transaction, boardId);
 
         await connection.ExecuteAsync(
             "INSERT INTO BoardNameSearch (BoardId, Name) VALUES (@boardId, @name);",
             new { boardId, name },
+            transaction);
+    }
+
+    // a virtual table has no foreign keys, so no cascade reaches it
+    public async Task RemoveNameAsync(
+        DbConnection connection,
+        DbTransaction transaction,
+        string boardId)
+    {
+        await connection.ExecuteAsync(
+            "DELETE FROM BoardNameSearch WHERE BoardId = @boardId;",
+            new { boardId },
             transaction);
     }
 }

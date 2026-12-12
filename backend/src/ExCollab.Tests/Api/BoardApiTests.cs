@@ -56,6 +56,8 @@ public sealed class BoardApiTests(ApiFactory factory) : IClassFixture<ApiFactory
     [InlineData("GET", "/scene")]
     [InlineData("GET", "/files/file-1")]
     [InlineData("PUT", "/files/file-1")]
+    [InlineData("GET", "/snapshots")]
+    [InlineData("POST", "/snapshots/019b0000-0000-7000-8000-000000000000/restore")]
     public async Task UnknownBoardIsNotFoundOnEveryEndpointAsync(string method, string path)
     {
         using HttpRequestMessage request = new(new HttpMethod(method), $"/api/boards/{Guid.CreateVersion7()}{path}");
@@ -264,7 +266,7 @@ public sealed class BoardApiTests(ApiFactory factory) : IClassFixture<ApiFactory
         Assert.True(problem.GetProperty("errors").TryGetProperty(key, out _), $"no error for '{key}'");
     }
 
-    private static async Task SaveElementsAsync(
+    internal static async Task SaveElementsAsync(
         WebApplicationFactory<Program> host,
         Guid boardId,
         IEnumerable<string> elements)

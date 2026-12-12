@@ -14,4 +14,9 @@ public interface IBoardSearchDialect
         DbTransaction transaction,
         string boardId,
         string name);
+
+    Task RemoveNameAsync(
+        DbConnection connection,
+        DbTransaction transaction,
+        string boardId);
 }

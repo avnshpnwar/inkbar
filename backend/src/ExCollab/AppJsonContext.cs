@@ -10,6 +10,7 @@ namespace ExCollab;
 [JsonSerializable(typeof(CreateBoardResponse))]
 [JsonSerializable(typeof(SearchBoardsResponse))]
 [JsonSerializable(typeof(SceneResponse))]
+[JsonSerializable(typeof(List<SnapshotResponse>))]
 [JsonSerializable(typeof(RawJson))]
 [JsonSerializable(typeof(List<RawJson>))]
 [JsonSerializable(typeof(JoinRequest))]

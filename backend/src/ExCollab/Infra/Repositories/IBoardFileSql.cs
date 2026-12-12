@@ -4,7 +4,9 @@ public interface IBoardFileSql
 {
     string InsertFile { get; }
 
-    string CountFile { get; }
+    string RenewFile { get; }
+
+    string DeleteOrphanFiles { get; }
 
     string SelectTotalFileBytes { get; }
 

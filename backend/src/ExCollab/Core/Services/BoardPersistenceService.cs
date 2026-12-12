@@ -76,6 +76,14 @@ public sealed class BoardPersistenceService(
         }
     }
 
+    // returns once every save that had already started is in the database
+    public async Task WaitForRunningSavesAsync(CancellationToken cancellationToken)
+    {
+        await flushSlot.Writer.WriteAsync(true, cancellationToken);
+
+        flushSlot.Reader.TryRead(out _);
+    }
+
     private List<BoardSession> GetUnsavedSessions()
     {
         return [.. boardRegistry

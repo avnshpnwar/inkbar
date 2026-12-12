@@ -29,6 +29,13 @@ public sealed class SqliteTestDatabase : IDisposable
         new SqliteBoardFileSql(),
         new SqliteDbErrorClassifier());
 
+    public BoardSnapshotRepository CreateSnapshotRepository() => new(
+        NullLogger<BoardSnapshotRepository>.Instance,
+        DataSource,
+        new SqliteBoardSnapshotSql(),
+        new SqliteBoardSql(),
+        new SqliteBoardSearchDialect());
+
     public async Task MigrateAsync()
     {
         var migrator = new DatabaseMigrator(

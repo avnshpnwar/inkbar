@@ -14,6 +14,8 @@ public static class AppOptionsExtension
 
             services.Configure<PersistenceOptions>(config.GetSection(PersistenceOptions.NAME));
 
+            services.Configure<MaintenanceOptions>(config.GetSection(MaintenanceOptions.NAME));
+
             services.Configure<FilesOptions>(config.GetSection(FilesOptions.NAME));
 
             services.Configure<DatabaseOptions>(config.GetSection(DatabaseOptions.NAME));

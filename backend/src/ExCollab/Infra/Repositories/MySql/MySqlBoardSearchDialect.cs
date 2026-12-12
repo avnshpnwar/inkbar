@@ -44,6 +44,14 @@ public sealed class MySqlBoardSearchDialect : IBoardSearchDialect
         return Task.CompletedTask;
     }
 
+    public Task RemoveNameAsync(
+        DbConnection connection,
+        DbTransaction transaction,
+        string boardId)
+    {
+        return Task.CompletedTask;
+    }
+
     private static async Task<FullTextSettings> LoadSettingsAsync(DbConnection connection)
     {
         var row = await connection.QuerySingleAsync<FullTextSettingsRow>("""

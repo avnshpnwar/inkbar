@@ -196,6 +196,47 @@ public sealed class BoardRegistryTests
         Assert.True(busyBoard.IsEvicted);
     }
 
+    [Fact]
+    public async Task BoardInMemoryCannotBeHeldAsync()
+    {
+        using var registry = NewRegistry();
+
+        var boardSession = await OpenBoardAsync(registry);
+
+        Assert.Null(registry.TryHold(boardSession.BoardId));
+    }
+
+    [Fact]
+    public async Task OpeningAHeldBoardWaitsAndThenLoadsItAsync()
+    {
+        var boardId = repository.AddBoard(Element("a", 1, 1));
+
+        using var registry = NewRegistry();
+
+        var boardHold = registry.TryHold(boardId);
+
+        Assert.NotNull(boardHold);
+
+        Assert.Null(registry.TryHold(boardId));
+
+        var opening = registry.OpenAsync(boardId, CancellationToken.None);
+
+        Assert.False(opening.IsCompleted);
+
+        Assert.Equal(0, repository.LoadCount);
+
+        boardHold.Dispose();
+
+        Assert.IsType<BoardSession>((await opening).Value);
+
+        Assert.Equal(1, repository.LoadCount);
+
+        // releasing again must not drop the board that is now in memory
+        boardHold.Dispose();
+
+        Assert.True(registry.IsInMemory(boardId));
+    }
+
     private BoardRegistry NewRegistry(
         CollabOptions? collabOptions = null,
         ResidencyOptions? residencyOptions = null)

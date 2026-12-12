@@ -59,4 +59,35 @@ public sealed class SqliteBoardSql : IBoardSql
         WHERE excluded.Version > BoardElements.Version
             OR (excluded.Version = BoardElements.Version AND excluded.VersionNonce < BoardElements.VersionNonce);
         """;
+
+    public string SelectBoardIds => """
+        SELECT Id
+        FROM Boards
+        WHERE Id > @afterId
+        ORDER BY Id
+        LIMIT @limit;
+        """;
+
+    public string SelectStaleBoardIds => """
+        SELECT Id
+        FROM Boards
+        WHERE LastActivityAt < @cutoff AND Id > @afterId
+        ORDER BY Id
+        LIMIT @limit;
+        """;
+
+    // SQLite is built without DELETE ... LIMIT
+    public string DeleteTombstones => """
+        DELETE FROM BoardElements
+        WHERE rowid IN (
+            SELECT rowid
+            FROM BoardElements
+            WHERE BoardId = @boardId AND IsDeleted = 1 AND UpdatedAt < @cutoff
+            LIMIT @limit);
+        """;
+
+    public string DeleteStaleBoard => """
+        DELETE FROM Boards
+        WHERE Id = @boardId AND LastActivityAt < @cutoff;
+        """;
 }

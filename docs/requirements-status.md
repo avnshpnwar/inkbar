@@ -20,7 +20,7 @@ and `aot-check` and `style-check` are clean.
 | M3 | Memory management and saving: registry, eviction, autosave, shutdown flush | ✅ |
 | M4 | HTTP API: boards, search, scene, files | ✅ |
 | M5 | Realtime: hub, broadcaster, ticks, presence, follow, summon | ✅ |
-| M6 | Nightly maintenance: snapshots, restore, cleanup | 🟡 |
+| M6 | Nightly maintenance: snapshots, restore, cleanup | ✅ |
 | M7 | Hardening: load test, tuning, operations docs | 🟡 |
 
 ## Functional requirements
@@ -39,8 +39,8 @@ and `aot-check` and `style-check` are clean.
 | FR8 | Upload and download files (idempotent, size and mime limits, immutable caching) | M4 | ✅ |
 | FR9 | Autosave changed elements; flush on last leave and on graceful shutdown | M3 | ✅ |
 | FR10 | Evict idle boards; memory budget with admission control (`ServerBusy`) | M3 | ✅ |
-| FR11 | Nightly snapshots (03:00 UTC, newest 3 kept); list them; restore into a new board | M6 | 🟡 |
-| FR12 | Nightly cleanup: tombstones (30 d), orphan files, extra snapshots, stale boards (730 d) | M6 | 🟡 |
+| FR11 | Nightly snapshots (configurable time, 03:00 UTC by default; newest 3 kept); list them; restore into a new board | M6 | ✅ |
+| FR12 | Nightly cleanup: tombstones (30 d), orphan files, extra snapshots, stale boards (730 d) | M6 | ✅ |
 | FR13 | Health (`/health/live`, `/health/ready`) and version endpoints | M0 | ✅ |
 | FR13a | Runtime metrics (`ExCollab` meter) | M7 | 🟡 |
 

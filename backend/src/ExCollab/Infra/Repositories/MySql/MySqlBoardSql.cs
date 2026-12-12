@@ -58,4 +58,31 @@ public sealed class MySqlBoardSql : IBoardSql
             VersionNonce = IF(VALUES(Version) > Version OR (VALUES(Version) = Version AND VALUES(VersionNonce) < VersionNonce), VALUES(VersionNonce), VersionNonce),
             Version = IF(VALUES(Version) > Version, VALUES(Version), Version);
         """;
+
+    public string SelectBoardIds => """
+        SELECT Id
+        FROM Boards
+        WHERE Id > @afterId
+        ORDER BY Id
+        LIMIT @limit;
+        """;
+
+    public string SelectStaleBoardIds => """
+        SELECT Id
+        FROM Boards
+        WHERE LastActivityAt < @cutoff AND Id > @afterId
+        ORDER BY Id
+        LIMIT @limit;
+        """;
+
+    public string DeleteTombstones => """
+        DELETE FROM BoardElements
+        WHERE BoardId = @boardId AND IsDeleted = 1 AND UpdatedAt < @cutoff
+        LIMIT @limit;
+        """;
+
+    public string DeleteStaleBoard => """
+        DELETE FROM Boards
+        WHERE Id = @boardId AND LastActivityAt < @cutoff;
+        """;
 }

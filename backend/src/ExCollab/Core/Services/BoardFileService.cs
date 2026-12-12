@@ -33,8 +33,11 @@ public class BoardFileService(
         _ = await boardRepository.GetBoardAsync(boardId, cancellationToken)
             ?? throw new ProblemException(HttpStatusCode.NotFound, "Unable to find the board.");
 
-        // an upload is idempotent: a known file is accepted even on a full board
-        if (await boardFileRepository.FileExistsAsync(boardId, fileId, cancellationToken))
+        var now = timeProvider.GetUtcNow();
+
+        // an upload is idempotent: a known file is accepted even on a full board.
+        // Renewing it keeps the nightly cleanup away until its element is saved
+        if (await boardFileRepository.RenewFileAsync(boardId, fileId, now, cancellationToken))
             return false;
 
         var totalFileBytes = await boardFileRepository.GetTotalFileBytesAsync(boardId, cancellationToken);
@@ -54,7 +57,7 @@ public class BoardFileService(
             FileId = fileId,
             MimeType = mimeType,
             Data = data,
-            CreatedAt = timeProvider.GetUtcNow()
+            CreatedAt = now
         };
 
         return await boardFileRepository.InsertFileAsync(boardFile, cancellationToken);

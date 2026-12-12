@@ -231,6 +231,10 @@ ends in a session, `BoardNotFound` or `ServerBusy` (a `readonly union`).
   and `EvictAfterSeconds` (60) have passed since its last activity. A
   page refresh therefore doesn't trigger a reload. `PersistenceWorker` runs
   the check after each save pass.
+- **Hold**: nightly cleanup holds a board that is not in memory while it
+  deletes from it (`TryHold`). Opening a held board waits until the cleanup
+  of that board is done, so nobody joins a board that is being deleted. A
+  board that is in memory cannot be held, and cleanup skips it.
 - **Budget**: when loading a board would exceed `MaxResidentBytes`, idle saved
   boards are evicted first, least recently active, ignoring the grace period.
   If that isn't enough, the load is refused: HTTP **503** and hub error
@@ -330,7 +334,7 @@ Dependency rules (in addition to `AGENTS.md`):
 | GET | `/boards/{id}/scene` | `200 { epoch, seq, elements: [ ...raw ] }` (gzip by nginx), `404`, or `503` (busy) |
 | PUT | `/boards/{id}/files/{fileId}` | Raw bytes, `Content-Type` = mime. `201` new, `200` already present (even on a full board), `400` empty body or invalid `fileId`, `404`, `413` too large (file or board total), `415` mime type not allowed |
 | GET | `/boards/{id}/files/{fileId}` | Bytes with `Cache-Control: public, max-age=31536000, immutable`, `ETag`, `404` |
-| GET | `/boards/{id}/snapshots` | `200 [ { id, takenAt, elementCount } ]` |
+| GET | `/boards/{id}/snapshots` | `200 [ { id, takenAt, elementCount } ]`, newest first, or `404` |
 | POST | `/boards/{id}/snapshots/{snapshotId}/restore` | `201 { id: newBoardId }`, or `404` |
 | GET | `/version` | Build version |
 | GET | `/health/live`, `/health/ready` | Liveness; readiness (DB reachable; degraded while saves fail or boards exceed the memory budget) |
@@ -520,7 +524,9 @@ loading a board is a range scan.
 | UpdatedAt | DATETIME(3) | Tombstone age |
 
 **BoardFiles**: primary key `(BoardId, FileId)`. Columns: `MimeType`
-VARCHAR(100), `Size` INT, `Data` MEDIUMBLOB, `CreatedAt`.
+VARCHAR(100), `Size` INT, `Data` MEDIUMBLOB, `CreatedAt`. Uploading a file the
+board already has renews `CreatedAt`, so its grace period (section 9) starts
+again.
 
 **BoardSnapshots**: columns `Id` CHAR(36) PK, `BoardId` (FK, cascade),
 `TakenAt`, `ElementCount`, `Data` LONGBLOB (gzip of a JSON array of the board's
@@ -587,7 +593,7 @@ default `unicode61` tokenizer: no stopwords, case-insensitive. The query
 quotes each word and joins them with `AND`: `"revenge" AND "sith"`.
 
 - The repository updates `BoardNameSearch` in the same transaction as
-  `Boards` on create and rename. There are no triggers, because the migrator
+  `Boards` on create, rename and delete. There are no triggers, because the migrator
   splits scripts on `;`.
 - Results differ slightly from MySQL (no stopwords, no minimum length).
   That's an accepted consequence of using each engine's defaults.
@@ -620,29 +626,35 @@ any future multi-instance setup).
 |---|---|---|
 | BroadcastWorker | `ElementTickMs` 100 / `PresenceTickMs` 50 | For each active board with pending changes, build one frame under the lock and send it to the group outside the lock. Viewport frames go to followers. A tick never waits for slow clients: a send runs on by itself, and SignalR drops a client that takes nothing for 10 s. A board with 300 unfinished sends is skipped, and its changes go out combined later. |
 | PersistenceWorker | Checks every 1 s | Flush boards whose oldest unsaved change is ≥ `AutosaveSeconds` (10) old, or that have 0 members. At most `MaxConcurrentFlushes` (4) boards at a time, and one flush at a time. On failure: keep the changes unsaved and retry with exponential backoff up to 60 s. `/health/ready` reports degraded meanwhile. Also evicts idle boards (5.4). On shutdown: flush everything, with up to 3 attempts 1 s apart, and log an error if any board is still unsaved. |
-| NightlyMaintenanceWorker | `RunAtUtc` 03:00 | The steps below, in order. |
+| NightlyMaintenanceWorker | Daily at `Maintenance:RunAtUtc` (03:00) | The steps below, in order. If the app is down at that time, the run is skipped until the next day. |
 
-Nightly steps. Every delete runs in batches of `DeleteBatchSize` so it never
-holds long locks.
+Nightly steps. Tombstones and files are deleted in batches of
+`DeleteBatchSize`, so no delete holds locks for long. Steps 4 to 6 skip boards
+in memory and hold the others (5.4). A board that fails is logged and tried
+again the next night; the other boards continue.
 
 1. Flush all unsaved changes of boards in memory.
 2. **Snapshot** every board whose `UpdatedAt` is later than its latest
-   snapshot, or that has none and has elements. Process one board at a time,
-   streaming rows into gzip, so memory stays flat.
+   snapshot, or that has none and has elements. One board at a time, so at
+   most one board's elements (`MaxBoardBytes`) are in memory. A snapshot first
+   waits for saves that are already running, so it never misses a change that
+   is older than its `TakenAt`.
 3. **Prune snapshots**: keep the newest `SnapshotsToKeep` (3) per board.
 4. **Purge tombstones**: delete elements marked deleted whose `UpdatedAt` is
-   older than `TombstoneRetentionDays` (30), skipping boards in memory.
+   older than `TombstoneRetentionDays` (30).
 5. **Purge orphan files**: delete files not referenced by any element row
    (tombstones included) nor by any retained snapshot, and older than
    `OrphanFileGraceHours` (24). The grace period covers a file uploaded just
    before its element is first saved.
 6. **Purge stale boards**: delete boards whose `LastActivityAt` is older than
-   `BoardRetentionDays` (730) and that are not in memory. Their elements,
-   files and snapshots cascade.
+   `BoardRetentionDays` (730), one board per transaction. Their elements,
+   files and snapshots cascade. With 0, boards are never deleted.
 
 Restoring a snapshot creates a new board. It inserts the snapshot's elements
 (versions preserved) and copies the referenced `BoardFiles` rows with
-`INSERT ... SELECT`, all in one transaction.
+`INSERT ... SELECT`, all in one transaction. The new board is named
+"<name> (restored)", shortened to 100 characters if needed, and keeps the
+original's `IsSearchable`.
 
 ---
 
@@ -656,7 +668,7 @@ holds the logic, and each database contributes small parts:
 | `I<Thing>Sql` implementations | SQL text only (upserts, batch deletes, paging) |
 | `IDbErrorClassifier` | Which `DbException`s are retryable (deadlock, lock timeout), and which are a duplicate key (an upload of a file the board already has) |
 | `IMigrationDialect` | Migrations table, migration lock (`GET_LOCK` on MySQL, none on SQLite) |
-| `IBoardSearchDialect` | Builds the full-text query string from the words (MySQL `+a +b` without unindexed words, FTS5 `"a" AND "b"`), or none when no word can match |
+| `IBoardSearchDialect` | Builds the full-text query string from the words (MySQL `+a +b` without unindexed words, FTS5 `"a" AND "b"`), or none when no word can match. Keeps a separate search table in sync on create, rename and delete (SQLite) |
 | `Infra/Migrations/<Db>/` | Migration scripts. The migrator fails fast if folders differ. |
 
 `Extensions/DatabaseExtension.cs` holds the **only** provider `switch`. The
@@ -699,11 +711,11 @@ Development and from environment variables in production.
 | `Files:MaxFileBytes` | 5 MB | |
 | `Files:MaxBoardFileBytes` | 200 MB | |
 | `Files:AllowedMimeTypes` | `image/png,image/jpeg,image/gif,image/webp,image/svg+xml` | Comma-separated: the configuration binder appends to a default list, so a list could never drop a type |
-| `Maintenance:RunAtUtc` | `03:00` | |
+| `Maintenance:RunAtUtc` | `03:00` | Time of day in UTC, `HH:mm`. India is UTC+5:30, so `03:00` runs at 08:30 India time; for 03:00 India time, set `21:30`. As an environment variable: `Maintenance__RunAtUtc`. A change needs a restart; an invalid time stops the app at startup |
 | `Maintenance:SnapshotsToKeep` | 3 | |
 | `Maintenance:TombstoneRetentionDays` | 30 | |
 | `Maintenance:OrphanFileGraceHours` | 24 | |
-| `Maintenance:BoardRetentionDays` | 730 | |
+| `Maintenance:BoardRetentionDays` | 730 | 0 or less: boards are never deleted |
 | `Maintenance:DeleteBatchSize` | 1000 | |
 
 Runtime settings:
