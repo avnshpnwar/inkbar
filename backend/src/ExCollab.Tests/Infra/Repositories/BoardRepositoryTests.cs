@@ -45,8 +45,8 @@ public sealed class BoardRepositoryTests : IAsyncLifetime, IDisposable
         BoardRepositoryScenarios.ElementIdsAreCaseSensitiveAsync(repository);
 
     [Fact]
-    public Task SearchRequiresEveryWholeWordAsync() =>
-        BoardRepositoryScenarios.SearchRequiresEveryWholeWordAsync(repository);
+    public Task SearchRequiresTheStartOfEveryWordAsync() =>
+        BoardRepositoryScenarios.SearchRequiresTheStartOfEveryWordAsync(repository);
 
     [Fact]
     public async Task UnknownBoardIsNullAndCannotBeUpdatedAsync()

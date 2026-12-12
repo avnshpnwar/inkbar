@@ -1,4 +1,4 @@
-# Contributing to ExCollab
+# Contributing to Inkbar
 
 Thank you for being here. You don't need to be an expert: a clear bug report or
 a fixed typo helps too.

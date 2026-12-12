@@ -1,8 +1,8 @@
 <div align="center">
 
-# ExCollab
+# Inkbar
 
-**A self-hosted, real-time whiteboard server for your team.**
+**A self-hosted, real-time whiteboard for your team.**
 
 Open a link, type your name, draw together. Built for
 [Excalidraw](https://github.com/excalidraw/excalidraw), and it all stays on
@@ -23,17 +23,17 @@ your own network.
 ---
 
 > [!IMPORTANT]
-> **The server works. The whiteboard page is only starting.** You can open an
-> empty board in your browser and draw, but it is not connected to the server
-> yet: nothing is saved or shared. The [frontend plan](docs/frontend.md) shows
+> **The server works. The whiteboard page is under construction.** You can
+> create, find and open boards in your browser, but drawing is not connected to
+> the server yet: what you draw is not saved or shared. The [frontend plan](docs/frontend.md) shows
 > what comes next, and [help is very welcome](CONTRIBUTING.md#where-help-is-needed).
 
 > [!WARNING]
 > **There is no login, by design.** Anyone who can reach the server can create
-> and search boards, and anyone with a board's link can edit it. Run ExCollab on
+> and search boards, and anyone with a board's link can edit it. Run Inkbar on
 > a private network or behind a VPN, not on the open internet.
 
-## Why ExCollab
+## Why Inkbar
 
 - **Your drawings stay with you.** One container on your own machine. No
   accounts, no cloud service.
@@ -94,7 +94,7 @@ flowchart LR
     B["Browsers"] -->|"HTTP + WebSocket"| N
 
     subgraph C["One container"]
-        N["nginx"] --> K["ExCollab<br/>(.NET, native)"]
+        N["nginx"] --> K["Inkbar<br/>(.NET, native)"]
         K --- M["Open boards<br/>in memory"]
     end
 
@@ -144,5 +144,5 @@ where help is needed most. Please report security problems
 
 ## License
 
-[MIT](LICENSE). ExCollab is an independent project. It is not affiliated with or
+[MIT](LICENSE). Inkbar is an independent project. It is not affiliated with or
 endorsed by Excalidraw.

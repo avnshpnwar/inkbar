@@ -16,8 +16,8 @@ organization with limited public network access, running on a secure LAN.
 
 - **No authentication, by design.** Anyone with a board link
   (`https://<frontend>/board/<uuid>`) can join with a display name.
-- Every board has a name. Searchable boards can be found by whole-word
-  search on their name.
+- Every board has a name. Searchable boards can be found by the
+  words of their name, while typing.
 - **All times are UTC**, in code, in the database and on the wire.
 - Backend: ASP.NET Core 11 minimal API + SignalR, Native AOT, C# 15.
 - Database: MySQL/MariaDB first (MySqlConnector). SQLite is also shipped, for
@@ -60,7 +60,7 @@ organization with limited public network access, running on a secure LAN.
 | D12 | Boards are purged after **730 days** without activity. Activity means an edit or a join. | Boards that are read often but rarely edited must survive. |
 | D13 | Native AOT, plain `Hub` (no `Hub<T>`), JSON hub protocol, source-generated JSON. | `Hub<T>` and MessagePack are not supported under Native AOT. |
 | D14 | Kubernetes deployment strategy `Recreate`, 1 replica. | A rolling update briefly runs two pods. Users of the same board would split between them. |
-| D15 | Board-name search uses each **database's own full-text search with its default settings** (MySQL `FULLTEXT` in boolean mode, SQLite FTS5). Every query word must match as a whole word. | No home-made search engine. Defaults apply: MySQL ignores stopwords ("of", "the") and words shorter than 3 characters (`innodb_ft_min_token_size`). |
+| D15 | Board-name search uses each **database's own full-text search with its default settings** (MySQL `FULLTEXT` in boolean mode, SQLite FTS5). Every query word must match the start of a word. | No home-made search engine. Defaults apply: MySQL ignores stopwords ("of", "the") and words shorter than 3 characters (`innodb_ft_min_token_size`). |
 | D16 | **UTC everywhere.** The code reads time only from `TimeProvider.GetUtcNow()`. The app writes every timestamp itself; DB defaults are UTC as a safety net. The API returns ISO 8601 with `Z`. | One clock, testable with a fake clock, and no time-zone conversion anywhere. |
 | D17 | One Alpine image: built frontend + nginx + AOT backend, with `tini` as the container's first process and a small entrypoint script. | One artifact to deploy, same origin (no CORS). It stays small without a fixed limit: ~68 MB today, plus the frontend with all of Excalidraw's fonts. The supervisor makes SIGTERM reach Kestrel, so the shutdown flush runs, and stops the container when either process dies. |
 
@@ -75,7 +75,7 @@ Implementation status for each requirement is tracked in
 |---|---|
 | FR1 | Create a board (`POST /api/boards`) with a **name** (1–100 characters, not unique) and an **isSearchable** flag (default `true`). It returns a new UUIDv7 id. |
 | FR1a | Rename a board and change `isSearchable` at any time (`PATCH`). Members on the board receive a `BoardUpdated` event. Either change counts as activity. |
-| FR1b | Search searchable boards by name. Every query word must match a whole word of the name ("revenge sith" finds "Revenge of the Sith"; "si" does not). Results are ordered by relevance, then latest activity, and paged. An empty query returns `400`. |
+| FR1b | Search searchable boards by name. Every query word must match the start of a word of the name ("rev si" finds "Revenge of the Sith"; "ith" does not), so results appear while typing. Results are ordered by relevance, then latest activity, and paged. An empty query returns `400`. |
 | FR2 | Check that a board exists, and fetch its scene. An unknown id returns **404**; a board is never created implicitly. |
 | FR3 | Join a board over SignalR with a display name (1–50 characters, duplicates allowed). The server assigns a `userId` per connection. |
 | FR4 | Sync elements in real time between all members of a board. |
@@ -559,7 +559,8 @@ database. A small **per-database search dialect** (`IBoardSearchDialect`)
 turns the words into that database's full-text query:
 
 **MySQL / MariaDB.** A `FULLTEXT` index on `Boards.Name`, queried in boolean
-mode with `+` on every word, so all words are required:
+mode with `+` before and `*` after every word, so all words are required and
+each one matches the start of a word:
 
 ```sql
 SELECT Id, Name, UpdatedAt, MATCH(Name) AGAINST(@query IN BOOLEAN MODE) AS Score
@@ -573,7 +574,8 @@ LIMIT @pageSize OFFSET @offset;
 Server defaults are kept as they are:
 - The built-in stopword list applies ("of", "the", …).
 - `innodb_ft_min_token_size = 3`: words of 1–2 characters such as "AI" or "UI"
-  are not indexed, and a search for them finds nothing.
+  are not indexed, so a search for them finds only longer words that start
+  with them.
 - A DBA can change both (server setting plus `OPTIMIZE TABLE`), without any
   code change. This is documented in `docs/operations.md`.
 
@@ -585,16 +587,16 @@ the server's settings once: `innodb_ft_min_token_size`,
 `innodb_ft_enable_stopword`, and the stopword list in use (the table named by
 `innodb_ft_server_stopword_table`, otherwise
 `INFORMATION_SCHEMA.INNODB_FT_DEFAULT_STOPWORD`). Then:
-- "revenge of sith" becomes `+revenge +sith` and finds "Revenge of the Sith";
-- a query with no indexed word left ("of the", "AI") returns an empty list
-  without a database query.
+- "revenge of sith" becomes `+revenge* +sith*` and finds "Revenge of the Sith";
+- a query with no indexed word left uses its last word, which may still be
+  incomplete: "of" becomes `+of*` and finds "Office layout".
 
 The settings are read once per process because the index is built with them;
 after a DBA changes them, restart the app together with the `OPTIMIZE TABLE`.
 
 **SQLite.** An FTS5 table `BoardNameSearch(BoardId UNINDEXED, Name)` with the
 default `unicode61` tokenizer: no stopwords, case-insensitive. The query
-quotes each word and joins them with `AND`: `"revenge" AND "sith"`.
+quotes each word, adds `*` and joins them with `AND`: `"revenge"* AND "sith"*`.
 
 - The repository updates `BoardNameSearch` in the same transaction as
   `Boards` on create, rename and delete. There are no triggers, because the migrator

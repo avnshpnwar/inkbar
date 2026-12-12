@@ -3,8 +3,8 @@ namespace ExCollab.Infra.Repositories;
 public interface IBoardSearchDialect
 {
     // words arrive already split and stripped of full-text operator characters;
-    // null means no word can match, so the search returns nothing
-    Task<string?> BuildQueryAsync(
+    // each one matches the start of a word, so results appear while typing
+    Task<string> BuildQueryAsync(
         DbConnection connection,
         IReadOnlyList<string> words,
         CancellationToken cancellationToken);

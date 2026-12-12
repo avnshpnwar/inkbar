@@ -115,7 +115,7 @@ public sealed class BoardApiTests(ApiFactory factory) : IClassFixture<ApiFactory
     }
 
     [Fact]
-    public async Task SearchRequiresEveryWholeWordOfSearchableBoardsAsync()
+    public async Task SearchRequiresTheStartOfEveryWordOfSearchableBoardsAsync()
     {
         var sithId = await CreateBoardAsync($"Revenge of the Sith {tag}");
 
@@ -127,7 +127,9 @@ public sealed class BoardApiTests(ApiFactory factory) : IClassFixture<ApiFactory
 
         Assert.Equal([sithId], await SearchAsync($"+Revenge -SITH {tag}"));
 
-        Assert.Empty(await SearchAsync($"si {tag}"));
+        Assert.Equal([sithId], await SearchAsync($"si {tag}"));
+
+        Assert.Empty(await SearchAsync($"ith {tag}"));
 
         Assert.Empty(await SearchAsync($"revenge jedi {tag}"));
 

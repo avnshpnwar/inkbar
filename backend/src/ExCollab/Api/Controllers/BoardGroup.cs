@@ -35,7 +35,7 @@ public static class BoardGroup
                 .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)
                 .WithName("SearchBoards")
                 .WithSummary("Search boards")
-                .WithDescription("Find searchable boards whose name contains every word of q, best " +
+                .WithDescription("Find searchable boards whose name has a word starting with each word of q, best " +
                     "match first. page starts at 1; pageSize defaults to 20, at most 50.");
 
             boardApi

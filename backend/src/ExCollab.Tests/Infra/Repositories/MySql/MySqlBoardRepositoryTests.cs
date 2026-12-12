@@ -67,8 +67,8 @@ public sealed class MySqlBoardRepositoryTests : IAsyncLifetime
         BoardRepositoryScenarios.ElementIdsAreCaseSensitiveAsync(repository);
 
     [MySqlFact]
-    public Task SearchRequiresEveryWholeWordAsync() =>
-        BoardRepositoryScenarios.SearchRequiresEveryWholeWordAsync(repository);
+    public Task SearchRequiresTheStartOfEveryWordAsync() =>
+        BoardRepositoryScenarios.SearchRequiresTheStartOfEveryWordAsync(repository);
 
     // MySQL defaults: stopwords and words under 3 characters are not indexed
     [MySqlFact]
@@ -78,7 +78,15 @@ public sealed class MySqlBoardRepositoryTests : IAsyncLifetime
 
         await CreateBoardAsync(repository, "AI Roadmap");
 
+        await CreateBoardAsync(repository, "Office Layout");
+
         Assert.Equal(["Revenge of the Sith"], await SearchNamesAsync(repository, "revenge", "of", "sith"));
+
+        Assert.Equal(["Revenge of the Sith"], await SearchNamesAsync(repository, "revenge", "of", "the", "s"));
+
+        Assert.Equal(["Office Layout"], await SearchNamesAsync(repository, "of"));
+
+        Assert.Equal(["AI Roadmap"], await SearchNamesAsync(repository, "ai", "ro"));
 
         Assert.Empty(await SearchNamesAsync(repository, "of", "the"));
 

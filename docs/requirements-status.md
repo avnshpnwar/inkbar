@@ -30,7 +30,7 @@ Scope and requirements are in [frontend.md](frontend.md).
 | Milestone | Scope | Status |
 |---|---|---|
 | F0 | Foundation: project, folder rules, theme, Docker stage, CI | ✅ |
-| F1 | Home and boards: landing page, create, search, recent, open | 🟡 |
+| F1 | Home and boards: landing page, create, search, recent, open | ✅ |
 | F2 | Live drawing: sync, reconnect, save status | 🟡 |
 | F3 | People: presence, follow, present | 🟡 |
 | F4 | Images | 🟡 |
@@ -43,7 +43,7 @@ Scope and requirements are in [frontend.md](frontend.md).
 |---|---|---|---|
 | FR1 | Create a board with a name and an `isSearchable` flag; returns a UUIDv7 id | M4 | ✅ |
 | FR1a | Rename a board and change `isSearchable`; members receive a `BoardUpdated` event | M4, M5 | ✅ |
-| FR1b | Whole-word search on board names (MySQL `FULLTEXT`, all words required, searchable boards only) | M4 | ✅ |
+| FR1b | Search board names by the start of every word (MySQL `FULLTEXT`, searchable boards only) | M4, F1 | ✅ |
 | FR2 | Get a board and its scene; unknown id returns `404`, never created implicitly | M4 | ✅ |
 | FR3 | Join a board over SignalR with a display name; server-assigned `userId` | M5 | ✅ |
 | FR4 | Real-time element sync (merge rule, server tick, echo, delta reconnect) | M2, M5 | ✅ |

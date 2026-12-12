@@ -151,7 +151,7 @@ public static class BoardRepositoryScenarios
         Assert.Equal(["Ab3X", "aB3x"], stored.Select(e => e.ElementId).Order(StringComparer.Ordinal));
     }
 
-    public static async Task SearchRequiresEveryWholeWordAsync(IBoardRepository repository)
+    public static async Task SearchRequiresTheStartOfEveryWordAsync(IBoardRepository repository)
     {
         await CreateBoardAsync(repository, "Revenge of the Sith");
 
@@ -165,7 +165,11 @@ public static class BoardRepositoryScenarios
 
         Assert.Equal(["Revenge of the Sith", "Sith Lords"], await SearchNamesAsync(repository, "sith"));
 
-        Assert.Empty(await SearchNamesAsync(repository, "si"));
+        Assert.Equal(["Revenge of the Sith", "Sith Lords"], await SearchNamesAsync(repository, "s"));
+
+        Assert.Equal(["Revenge of the Sith"], await SearchNamesAsync(repository, "reve", "sit"));
+
+        Assert.Empty(await SearchNamesAsync(repository, "ith"));
 
         Assert.Empty(await SearchNamesAsync(repository, "revenge", "jedi"));
     }

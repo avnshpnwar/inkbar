@@ -40,8 +40,7 @@ When two goals conflict, the higher one wins:
 - Deleting boards, or listing all of them (architecture.md, non-goals).
 - Drawing on a board that was never opened online, or installing it as an app.
 - Editing on phones. Phones are view only; tablets and computers can edit.
-- A product name or logo. The pages just say "Whiteboard". ExCollab is the name of
-  the backend code.
+- A logo. The product is called **Inkbar**. ExCollab is the name of the backend code.
 - Automated tests. The code is structured so they can be added (section 6).
 
 ---
@@ -54,7 +53,7 @@ There are two pages. Everything else is a small dialog.
 
 ```
 +--------------------------------------------------------------+
-|  Whiteboard                              ( search )  ( theme ) |
+|  Inkbar                                  ( search )  ( theme ) |
 |                                                              |
 |   Draw together,                    +---------------------+  |
 |   in real time.                     |   animation:        |  |
@@ -62,15 +61,17 @@ There are two pages. Everything else is a small dialog.
 |   Create a board, share the link,   |   the link is sent, |  |
 |   and start. No account needed.     |   cursors join and  |  |
 |                                     |   draw together     |  |
-|   [ + Create board ]                +---------------------+  |
+|   [ + Create board ] [ Recent ]     +---------------------+  |
 |                                                              |
 |   1 Create            2 Share            3 Draw together     |
-|                                                              |
-|   Recent on this computer                                    |
-|   [ Sprint plan  : ]  [ Network map  : ]  [ Office layout  : ] |
 +--------------------------------------------------------------+
 ```
 
+- **One screen, no scrolling** on a computer (checked from 1024x700 to 1920x1080).
+  More content replaces the view by sliding in, it never makes the page longer.
+  Phones may scroll.
+- **Recent boards** is such a view. The button appears once a board was opened in this
+  browser. "Back" and the browser's back button slide back.
 - **Animation.** A short loop that shows the three steps. It is drawn with SVG and
   CSS, so there is no video to load and it follows the light or dark theme. It
   stands still for people who turned animations off on their computer.
@@ -83,7 +84,8 @@ There are two pages. Everything else is a small dialog.
   the browser.
 - **The `:` menu on a board** holds everything about managing it: copy link, rename,
   hide or show in search, snapshots, and remove from this list. Boards in the
-  search results have the same menu, without the last item. A hidden board is not
+  search results get the same menu in F5, without the last item. Until then a click
+  opens the board. A hidden board is not
   in the results, so it is shown again from the recent list. Opening its link puts
   it there.
 
@@ -146,7 +148,7 @@ something: where a field came from, or what just changed.
 | FE-1 | **Landing page** that explains create, share, draw together, with an animation | |
 | FE-2 | **Create a board** with a name and the choice to hide it from search | FR1 |
 | FE-3 | **Search as you type** from an icon that opens into a field. Hidden boards never appear | FR1b, **S1** |
-| FE-4 | **Recent boards** on this computer, up to 20, hidden ones included. Removing one from the list does not delete it | |
+| FE-4 | **Recent boards** in their own view: the last 20 opened in this browser, hidden ones included. They stay until the browser's data is cleared. Removing one from the list does not delete it | |
 | FE-5 | **Enter a name once.** It is remembered on this computer and can be changed on the home page | FR3 |
 | FE-6 | **Open a board by link.** A wrong link, a full board and a busy server each get their own clear message and a way forward | FR2 |
 | FE-7 | **Share from the home page**: right after creating a board, and from each board's menu. If the browser forbids copying, the link is shown selected | |
@@ -322,8 +324,8 @@ the code.
 ## 9. Milestones
 
 Each one ends with something you can open and try. "Done" means the list works in
-real browsers against the real server, the code checks are clean, and the Docker
-image builds.
+real browsers against the real server (run locally, without Docker) and the code
+checks are clean. The Docker image is built and checked again in F6, or when asked.
 
 | | Milestone | Done when |
 |---|---|---|

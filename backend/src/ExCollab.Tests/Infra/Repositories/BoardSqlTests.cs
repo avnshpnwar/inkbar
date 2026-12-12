@@ -62,13 +62,13 @@ public sealed partial class BoardSqlTests
     {
         var query = MySqlBoardSearchDialect.BuildQuery(["Revenge", "OF", "the", "sith", "ai"], mySqlDefaults);
 
-        Assert.Equal("+Revenge +sith", query);
+        Assert.Equal("+Revenge* +sith*", query);
     }
 
     [Fact]
-    public void MySqlSearchWithoutIndexedWordsHasNoQuery()
+    public void MySqlSearchWithoutIndexedWordsUsesTheLastWord()
     {
-        Assert.Null(MySqlBoardSearchDialect.BuildQuery(["of", "the", "ai"], mySqlDefaults));
+        Assert.Equal("+ro*", MySqlBoardSearchDialect.BuildQuery(["of", "the", "ro"], mySqlDefaults));
     }
 
     [Fact]
@@ -76,7 +76,7 @@ public sealed partial class BoardSqlTests
     {
         var query = SqliteBoardSearchDialect.BuildQuery(["rock", "and", "say\"hi"]);
 
-        Assert.Equal("\"rock\" AND \"and\" AND \"say\"\"hi\"", query);
+        Assert.Equal("\"rock\"* AND \"and\"* AND \"say\"\"hi\"*", query);
     }
 
     private static string[] GetStatements(IBoardSql sql) =>

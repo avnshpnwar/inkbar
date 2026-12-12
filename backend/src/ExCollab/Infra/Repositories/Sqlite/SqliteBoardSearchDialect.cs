@@ -3,19 +3,19 @@ namespace ExCollab.Infra.Repositories.Sqlite;
 [DapperAot]
 public sealed class SqliteBoardSearchDialect : IBoardSearchDialect
 {
-    public Task<string?> BuildQueryAsync(
+    public Task<string> BuildQueryAsync(
         DbConnection connection,
         IReadOnlyList<string> words,
         CancellationToken cancellationToken)
     {
-        return Task.FromResult<string?>(BuildQuery(words));
+        return Task.FromResult(BuildQuery(words));
     }
 
     // every word is quoted, so words such as "and", "or" or "near" are not
     // read as FTS5 operators
     public static string BuildQuery(IReadOnlyList<string> words)
     {
-        return string.Join(" AND ", words.Select(word => "\"" + word.Replace("\"", "\"\"") + "\""));
+        return string.Join(" AND ", words.Select(word => "\"" + word.Replace("\"", "\"\"") + "\"*"));
     }
 
     // FTS5 has no index on Boards itself; triggers are not possible because the

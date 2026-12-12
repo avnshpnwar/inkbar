@@ -412,7 +412,7 @@ run `OPTIMIZE TABLE Boards;`, and restart ExCollab. SQLite has no such limit.
 | The page loads, but live updates don't work | Your reverse proxy is not forwarding WebSockets. See [HTTPS](#https) |
 | An upload fails with `413` | The image is over `Files__MaxFileBytes`, or the board is over `Files__MaxBoardFileBytes` |
 | `ServerBusy` when opening a board | Open boards use all of `Residency__MaxResidentBytes`. Add memory and raise it |
-| A search finds nothing | Short and common words are ignored on MariaDB and MySQL, and only whole words match |
+| A search finds nothing | A word must match from its start ("print" does not find "Sprint"). MariaDB and MySQL do not index common words and words under 3 letters |
 
 Still stuck? Open an
 [issue](https://github.com/avnshpnwar/realtime-excalidraw-collab/issues) with

@@ -5,7 +5,7 @@ public sealed class MySqlBoardSearchDialect : IBoardSearchDialect
 {
     private FullTextSettings? settings;
 
-    public async Task<string?> BuildQueryAsync(
+    public async Task<string> BuildQueryAsync(
         DbConnection connection,
         IReadOnlyList<string> words,
         CancellationToken cancellationToken)
@@ -19,8 +19,9 @@ public sealed class MySqlBoardSearchDialect : IBoardSearchDialect
 
     // InnoDB matches nothing when a required word was never indexed, so the
     // server's own stopwords and too-short words are dropped first; boolean
-    // mode "+" makes every remaining word required
-    public static string? BuildQuery(
+    // mode "+" makes every remaining word required. With none left, the last word
+    // may be the start of a longer one: "of" finds "Office"
+    public static string BuildQuery(
         IReadOnlyList<string> words,
         FullTextSettings settings)
     {
@@ -29,9 +30,9 @@ public sealed class MySqlBoardSearchDialect : IBoardSearchDialect
             .ToList();
 
         if (indexedWords.Count == 0)
-            return null;
+            return "+" + words[^1] + "*";
 
-        return string.Join(' ', indexedWords.Select(word => "+" + word));
+        return string.Join(' ', indexedWords.Select(word => "+" + word + "*"));
     }
 
     // the FULLTEXT index on Boards.Name follows every write by itself

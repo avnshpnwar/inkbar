@@ -33,7 +33,7 @@ This is the only instruction file. `CLAUDE.md` just imports it
 
 ## Project
 
-ExCollab is the backend of a self-hosted, real-time collaborative whiteboard
+ExCollab is the backend of Inkbar, a self-hosted, real-time collaborative whiteboard
 built on the `@excalidraw/excalidraw` npm package. It is an ASP.NET Core 11
 minimal API plus a SignalR hub, published with **Native AOT**. There is no
 authentication: anyone with a board link joins with a display name.
@@ -607,8 +607,8 @@ frontend/
 - **Style**: Biome formats (2 spaces, single quotes, 100 columns). Named exports.
   One component per file, named like the file. Imports across folders use `@/`.
   No `any`, no `!`. Few comments, the same as in C#.
-- **Texts** are short, plain and professional English. No product name: the
-  pages say "Whiteboard".
+- **Texts** are short, plain and professional English. The product is
+  called **Inkbar** (`ui/appName.ts`); `ExCollab` is only the backend's code name.
 
 ## Skills (`.claude/skills/`)
 

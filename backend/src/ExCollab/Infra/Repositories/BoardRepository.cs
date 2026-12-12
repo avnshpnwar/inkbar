@@ -109,9 +109,6 @@ public class BoardRepository(
 
         var query = await searchDialect.BuildQueryAsync(connection, words, cancellationToken);
 
-        if (query == null)
-            return [];
-
         var rows = await connection.QueryAsync<BoardRow>(
             boardSql.SelectSearch,
             new { query, offset, limit });
