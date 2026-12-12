@@ -22,9 +22,11 @@ public sealed class BoardSession(
 
     private readonly HashSet<string> pendingFrame = [with(StringComparer.Ordinal)];
 
-    private readonly HashSet<string> members = [with(StringComparer.Ordinal)];
+    private readonly Dictionary<string, SessionMember> members = [with(StringComparer.Ordinal)];
 
     private bool isEvicted;
+
+    private int pendingSends;
 
     private long seq;
 
@@ -105,19 +107,26 @@ public sealed class BoardSession(
         }
     }
 
+    // broadcasts handed to the transport that not every client has taken yet
+    public int PendingSends => Volatile.Read(ref pendingSends);
+
+    public void BeginSend() => Interlocked.Increment(ref pendingSends);
+
+    public void EndSend() => Interlocked.Decrement(ref pendingSends);
+
     // checked under the same lock as eviction, so a member never joins a board
     // that is being dropped from memory
-    public MemberAdmission TryAddMember(string userId)
+    public MemberAdmission TryAddMember(BoardMember member)
     {
         lock (sync)
         {
             if (isEvicted)
                 return MemberAdmission.Evicted;
 
-            if (members.Count >= collabOptions.MaxMembersPerBoard && !members.Contains(userId))
+            if (members.Count >= collabOptions.MaxMembersPerBoard && !members.ContainsKey(member.UserId))
                 return MemberAdmission.BoardFull;
 
-            members.Add(userId);
+            members.TryAdd(member.UserId, new SessionMember(member));
 
             lastActivityAt = timeProvider.GetUtcNow();
 
@@ -126,15 +135,152 @@ public sealed class BoardSession(
     }
 
     // a leave restarts the eviction grace period, so a page refresh finds the
-    // board still in memory
-    public void RemoveMember(string userId)
+    // board still in memory; false when the member had already left
+    public bool RemoveMember(string userId)
     {
         lock (sync)
         {
-            if (members.Remove(userId))
+            if (!members.Remove(userId, out var removed))
+                return false;
+
+            MarkFollowersChanged(removed.LeaderUserId);
+
+            foreach (var follower in GetFollowers(userId))
             {
-                lastActivityAt = timeProvider.GetUtcNow();
+                follower.LeaderUserId = null;
             }
+
+            lastActivityAt = timeProvider.GetUtcNow();
+
+            return true;
+        }
+    }
+
+    public IReadOnlyList<BoardMember> GetMembers()
+    {
+        lock (sync)
+        {
+            return [.. members.Values.Select(m => m.Member)];
+        }
+    }
+
+    // only the latest presence of each member is kept
+    public void UpdatePresence(string userId, byte[] presence)
+    {
+        lock (sync)
+        {
+            if (members.TryGetValue(userId, out var member))
+            {
+                member.Presence = presence;
+                member.IsPresenceChanged = true;
+            }
+        }
+    }
+
+    public IReadOnlyList<MemberPayload> GetPresence()
+    {
+        lock (sync)
+        {
+            List<MemberPayload> presence = [];
+
+            foreach (var member in members.Values)
+            {
+                if (member.Presence != null)
+                {
+                    presence.Add(new MemberPayload(member.Member.UserId, member.Presence));
+                }
+            }
+
+            return presence;
+        }
+    }
+
+    // a member follows one leader at a time; false for oneself or someone who is
+    // not on this board
+    public bool TryFollow(string userId, string leaderUserId)
+    {
+        lock (sync)
+        {
+            if (userId == leaderUserId
+                || !members.TryGetValue(userId, out var follower)
+                || !members.ContainsKey(leaderUserId))
+            {
+                return false;
+            }
+
+            SetLeader(follower, leaderUserId);
+
+            return true;
+        }
+    }
+
+    public void Unfollow(string userId)
+    {
+        lock (sync)
+        {
+            if (members.TryGetValue(userId, out var follower))
+            {
+                SetLeader(follower, null);
+            }
+        }
+    }
+
+    // dropped when nobody follows the member
+    public void UpdateViewport(string userId, byte[] viewport)
+    {
+        lock (sync)
+        {
+            if (members.TryGetValue(userId, out var leader) && GetFollowers(userId).Any())
+            {
+                leader.PendingViewport = viewport;
+            }
+        }
+    }
+
+    // null when nothing changed since the last presence tick
+    public PresenceFrame? TakePresenceFrame()
+    {
+        lock (sync)
+        {
+            List<MemberPayload> users = [];
+            List<ViewportUpdate> viewports = [];
+            List<FollowersUpdate> followersUpdates = [];
+
+            foreach (var member in members.Values)
+            {
+                var userId = member.Member.UserId;
+
+                if (member.IsPresenceChanged && member.Presence != null)
+                {
+                    users.Add(new MemberPayload(userId, member.Presence));
+                }
+
+                if (member.PendingViewport != null)
+                {
+                    List<string> connectionIds = [.. GetFollowers(userId).Select(f => f.Member.ConnectionId)];
+
+                    if (connectionIds.Count > 0)
+                    {
+                        viewports.Add(new ViewportUpdate(new(userId, member.PendingViewport), connectionIds));
+                    }
+                }
+
+                if (member.AreFollowersChanged)
+                {
+                    List<string> userIds = [.. GetFollowers(userId).Select(f => f.Member.UserId)];
+
+                    followersUpdates.Add(new FollowersUpdate(member.Member.ConnectionId, userIds));
+                }
+
+                member.IsPresenceChanged = false;
+                member.PendingViewport = null;
+                member.AreFollowersChanged = false;
+            }
+
+            if (users.Count == 0 && viewports.Count == 0 && followersUpdates.Count == 0)
+                return null;
+
+            return new PresenceFrame(users, viewports, followersUpdates);
         }
     }
 
@@ -295,6 +441,31 @@ public sealed class BoardSession(
         return null;
     }
 
+    private void SetLeader(SessionMember follower, string? leaderUserId)
+    {
+        if (follower.LeaderUserId == leaderUserId)
+            return;
+
+        MarkFollowersChanged(follower.LeaderUserId);
+
+        follower.LeaderUserId = leaderUserId;
+
+        MarkFollowersChanged(leaderUserId);
+    }
+
+    private void MarkFollowersChanged(string? leaderUserId)
+    {
+        if (leaderUserId != null && members.TryGetValue(leaderUserId, out var leader))
+        {
+            leader.AreFollowersChanged = true;
+        }
+    }
+
+    private IEnumerable<SessionMember> GetFollowers(string leaderUserId)
+    {
+        return members.Values.Where(m => m.LeaderUserId == leaderUserId);
+    }
+
     private static Dictionary<string, SessionElement> Index(IReadOnlyList<ElementEntry> storedElements)
     {
         Dictionary<string, SessionElement> index = [with(StringComparer.Ordinal)];
@@ -309,4 +480,19 @@ public sealed class BoardSession(
 
     // ChangedSeq: the frame that broadcasts this version (0 for stored elements)
     private readonly record struct SessionElement(ElementEntry Entry, long ChangedSeq);
+
+    private sealed class SessionMember(BoardMember member)
+    {
+        public BoardMember Member => member;
+
+        public byte[]? Presence { get; set; }
+
+        public bool IsPresenceChanged { get; set; }
+
+        public byte[]? PendingViewport { get; set; }
+
+        public string? LeaderUserId { get; set; }
+
+        public bool AreFollowersChanged { get; set; }
+    }
 }

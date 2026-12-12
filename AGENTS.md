@@ -219,8 +219,10 @@ every `dotnet build` because `PublishAot=true`.
    default.
 2. **SignalR under AOT**: use a plain `Hub` and `IHubContext.SendAsync`.
    Strongly typed hubs (`Hub<T>`) are not supported under Native AOT. Client
-   method names are `static readonly` constants in `AppConstant`. Only the
-   JSON protocol is supported (no MessagePack). The hub protocol gets
+   method names are `static readonly` constants in `AppConstant`. Hub methods
+   end in `Async` and get their wire name from `[HubMethodName(HUB_...)]`, a
+   `const` in `AppConstant`. Payloads the backend must not change are
+   `RawJson`. Only the JSON protocol is supported (no MessagePack). The hub protocol gets
    `AppJsonContext` through `JsonHubProtocolOptions`. No streaming hub
    methods with value-type `IAsyncEnumerable<T>` or `ChannelReader<T>`. Hub
    methods return `Task`, `Task<T>`, `ValueTask` or `ValueTask<T>`.

@@ -12,7 +12,13 @@ public class CollabOptions
 {
     public const string NAME = "Collab";
 
+    public int ElementTickMs { get; set; } = 100;
+
+    public int PresenceTickMs { get; set; } = 50;
+
     public int MaxMembersPerBoard { get; set; } = 50;
+
+    public int MaxReceiveMessageBytes { get; set; } = 1024 * 1024;
 
     public int MaxElementBytes { get; set; } = 512 * 1024;
 
@@ -20,6 +26,8 @@ public class CollabOptions
     public int MaxElementsPerBoard { get; set; } = 20_000;
 
     public long MaxBoardBytes { get; set; } = 50L * 1024 * 1024;
+
+    public int MaxPresenceBytes { get; set; } = 2 * 1024;
 }
 
 public class ResidencyOptions

@@ -51,7 +51,7 @@ public sealed class BoardRegistry(
 
     public async Task<JoinBoardOutcome> JoinAsync(
         Guid boardId,
-        string userId,
+        BoardMember member,
         CancellationToken cancellationToken)
     {
         while (true)
@@ -65,7 +65,7 @@ public sealed class BoardRegistry(
                 case ServerBusy serverBusy:
                     return serverBusy;
                 case BoardSession boardSession:
-                    var admission = boardSession.TryAddMember(userId);
+                    var admission = boardSession.TryAddMember(member);
 
                     if (admission == MemberAdmission.Added)
                         return boardSession;
@@ -77,6 +77,14 @@ public sealed class BoardRegistry(
                     break;
             }
         }
+    }
+
+    public bool IsInMemory(Guid boardId)
+    {
+        return entries.TryGetValue(boardId, out var entry)
+            && entry.IsValueCreated
+            && entry.Value.IsCompletedSuccessfully
+            && entry.Value.Result.Value is BoardSession { IsEvicted: false };
     }
 
     public IReadOnlyList<BoardSession> GetSessions()

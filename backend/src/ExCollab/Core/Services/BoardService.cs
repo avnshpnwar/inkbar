@@ -3,6 +3,7 @@ namespace ExCollab.Core.Services;
 public class BoardService(
     IBoardRepository repository,
     BoardRegistry boardRegistry,
+    IBoardBroadcaster boardBroadcaster,
     TimeProvider timeProvider)
 {
     public const int MAX_NAME_LENGTH = 100;
@@ -51,6 +52,15 @@ public class BoardService(
             ?? throw new ProblemException(HttpStatusCode.NotFound, "Unable to find the board.");
     }
 
+    // a board in memory needs no query, which keeps reconnect storms off the database
+    public async Task EnsureBoardExistsAsync(Guid boardId, CancellationToken cancellationToken)
+    {
+        if (boardRegistry.IsInMemory(boardId))
+            return;
+
+        await GetBoardAsync(boardId, cancellationToken);
+    }
+
     public async Task<Board> UpdateBoardAsync(
         Guid boardId,
         string? name,
@@ -83,6 +93,8 @@ public class BoardService(
 
         if (!updated)
             throw new ProblemException(HttpStatusCode.NotFound, "Unable to find the board.");
+
+        boardBroadcaster.SendBoardUpdated(board);
 
         return board;
     }

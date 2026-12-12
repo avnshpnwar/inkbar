@@ -6,4 +6,34 @@ public static class AppConstant
     public static readonly string DOZZLE_JSON = "dozzle-json";
     public static readonly string DOZZLE_PLAIN = "dozzle-plain";
     public static readonly string HEALTH_READY_TAG = "ready";
+
+    // hub methods the client calls; const, because attributes need them
+    public const string HUB_JOIN = "Join";
+    public const string HUB_PUSH_ELEMENTS = "PushElements";
+    public const string HUB_UPDATE_PRESENCE = "UpdatePresence";
+    public const string HUB_FOLLOW = "Follow";
+    public const string HUB_UNFOLLOW = "Unfollow";
+    public const string HUB_UPDATE_VIEWPORT = "UpdateViewport";
+    public const string HUB_SUMMON = "Summon";
+
+    // events the client receives
+    public static readonly string EVENT_ELEMENTS = "Elements";
+    public static readonly string EVENT_PRESENCE = "Presence";
+    public static readonly string EVENT_MEMBER_JOINED = "MemberJoined";
+    public static readonly string EVENT_MEMBER_LEFT = "MemberLeft";
+    public static readonly string EVENT_FOLLOWERS = "Followers";
+    public static readonly string EVENT_VIEWPORT = "Viewport";
+    public static readonly string EVENT_SUMMONED = "Summoned";
+    public static readonly string EVENT_BOARD_UPDATED = "BoardUpdated";
+    public static readonly string EVENT_ERROR = "Error";
+
+    // codes of the Error event
+    public static readonly string ERROR_NOT_FOUND = "NotFound";
+    public static readonly string ERROR_BOARD_FULL = "BoardFull";
+    public static readonly string ERROR_SERVER_BUSY = "ServerBusy";
+    public static readonly string ERROR_NOT_JOINED = "NotJoined";
+    public static readonly string ERROR_INVALID_NAME = "InvalidName";
+    public static readonly string ERROR_ELEMENTS_REJECTED = "ElementsRejected";
+    public static readonly string ERROR_PAYLOAD_TOO_LARGE = "PayloadTooLarge";
+    public static readonly string ERROR_INVALID_FOLLOW = "InvalidFollow";
 }

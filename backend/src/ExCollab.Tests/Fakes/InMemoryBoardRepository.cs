@@ -89,7 +89,15 @@ public sealed class InMemoryBoardRepository : IBoardRepository
         DateTimeOffset staleBefore,
         CancellationToken cancellationToken)
     {
-        throw new NotSupportedException();
+        lock (sync)
+        {
+            if (!boards.TryGetValue(boardId, out var board) || board.LastActivityAt >= staleBefore)
+                return Task.FromResult(false);
+
+            board.LastActivityAt = now;
+
+            return Task.FromResult(true);
+        }
     }
 
     public Task<IReadOnlyList<Board>> SearchBoardsAsync(

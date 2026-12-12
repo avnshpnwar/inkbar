@@ -15,6 +15,11 @@ public sealed class BoardPersistenceService(
 
     private static readonly TimeSpan flushRetryDelay = TimeSpan.FromSeconds(1);
 
+    // one flush at a time: an overlapping one waits and finds nothing left to
+    // save. A full channel is the lock, because a SemaphoreSlim could be disposed
+    // while the shutdown flush still holds it
+    private readonly Channel<bool> flushSlot = Channel.CreateBounded<bool>(1);
+
     // boards whose last save failed, and when to try again
     private readonly ConcurrentDictionary<Guid, SaveFailure> failures = new();
 
@@ -22,16 +27,25 @@ public sealed class BoardPersistenceService(
 
     public async Task RunOnceAsync(CancellationToken cancellationToken)
     {
-        var now = timeProvider.GetUtcNow();
+        await flushSlot.Writer.WriteAsync(true, cancellationToken);
 
-        var autosaveBefore = now.AddSeconds(-persistenceOptions.Value.AutosaveSeconds);
+        try
+        {
+            var now = timeProvider.GetUtcNow();
 
-        var dueSessions = boardRegistry
-            .GetSessions()
-            .Where(s => IsDue(s, autosaveBefore, now))
-            .ToList();
+            var autosaveBefore = now.AddSeconds(-persistenceOptions.Value.AutosaveSeconds);
 
-        await FlushAsync(dueSessions, cancellationToken);
+            var dueSessions = boardRegistry
+                .GetSessions()
+                .Where(s => IsDue(s, autosaveBefore, now))
+                .ToList();
+
+            await FlushAsync(dueSessions, cancellationToken);
+        }
+        finally
+        {
+            flushSlot.Reader.TryRead(out _);
+        }
 
         boardRegistry.EvictIdle();
     }
@@ -40,16 +54,25 @@ public sealed class BoardPersistenceService(
     // any retry backoff; returns how many boards still have unsaved changes
     public async Task<int> FlushAllAsync(CancellationToken cancellationToken)
     {
-        for (var attempt = 1; ; attempt++)
+        await flushSlot.Writer.WriteAsync(true, cancellationToken);
+
+        try
         {
-            await FlushAsync(GetUnsavedSessions(), cancellationToken);
+            for (var attempt = 1; ; attempt++)
+            {
+                await FlushAsync(GetUnsavedSessions(), cancellationToken);
 
-            var unsavedCount = GetUnsavedSessions().Count;
+                var unsavedCount = GetUnsavedSessions().Count;
 
-            if (unsavedCount == 0 || attempt == MAX_FLUSH_ATTEMPTS)
-                return unsavedCount;
+                if (unsavedCount == 0 || attempt == MAX_FLUSH_ATTEMPTS)
+                    return unsavedCount;
 
-            await Task.Delay(flushRetryDelay, timeProvider, cancellationToken);
+                await Task.Delay(flushRetryDelay, timeProvider, cancellationToken);
+            }
+        }
+        finally
+        {
+            flushSlot.Reader.TryRead(out _);
         }
     }
 

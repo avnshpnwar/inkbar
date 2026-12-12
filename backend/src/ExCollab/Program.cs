@@ -28,6 +28,8 @@ builder.Services.AddDatabase(builder.Configuration);
 
 builder.Services.AddCollab();
 
+builder.Services.AddRealtime();
+
 builder.Services.AddScoped<BoardService>();
 
 builder.Services.AddScoped<BoardFileService>();
@@ -67,6 +69,8 @@ api.MapVersionApis();
 api.MapBoardApis();
 
 api.MapBoardFileApis();
+
+app.MapBoardHub();
 
 app.UseSwaggerUI(options =>
 {

@@ -194,9 +194,10 @@ BoardSession
   Unsaved         set of ElementIds changed since the last save, with the
                   time of the oldest unsaved change
   PendingFrame    ElementIds changed since the last broadcast
-  Members         userId → { connectionId, name, presence payload,
-                  presenceChanged }
-  Followers       leaderUserId → set of follower userIds
+  Members         userId → { connectionId, name, latest presence, viewport
+                  not yet sent, the leader it follows }, and what changed
+                  since the last presence tick
+  PendingSends    broadcasts that not every client has taken yet
   ResidentBytes   sum of Data lengths + fixed overhead per entry
   LastActivityAt  last edit, join or leave
   IsEvicted       set once under the lock; an evicted session is never used
@@ -260,7 +261,8 @@ backend/src/
 │   │   │                                IBoardSnapshotRepository, IBoardBroadcaster
 │   │   ├── Services/                    ElementMerge (pure), BoardRegistry,
 │   │   │                                BoardService, BoardPersistenceService,
-│   │   │                                BoardFileService, SnapshotService,
+│   │   │                                BoardFileService, CollabService,
+│   │   │                                BoardBroadcastService, SnapshotService,
 │   │   │                                MaintenanceService
 │   │   ├── Exceptions/                  ProblemException
 │   │   └── Utils/                       CoreConstants, TimeIt, ElementReader
@@ -282,12 +284,12 @@ backend/src/
 │   │   │                                VersionGroup, HealthGroup
 │   │   ├── Hubs/                        BoardHub, BoardBroadcaster (implements
 │   │   │                                IBoardBroadcaster via IHubContext),
-│   │   │                                RawElementConverter
+│   │   │                                RawJson (+ RawJsonConverter)
 │   │   ├── Schema/Request|Response/
 │   │   └── ExceptionHandlers/           GenericExceptionHandler
 │   ├── Extensions/                      DatabaseExtension (the only provider switch),
 │   │                                    CollabExtension, AllowedSitesExtension, ...
-│   ├── Middlewares/                     RequestSummaryMiddleware
+│   ├── Middlewares/                     RequestSummaryMiddleware, BoardConnectionMiddleware
 │   ├── Program.cs, Global.cs, AppConstants.cs (incl. hub method names),
 │   ├── AppJsonContext.cs, DatabaseProvider.cs, Options.cs
 ├── ExCollab.Tests/                      mirrors the app folders, plus Fakes/
@@ -306,7 +308,7 @@ Dependency rules (in addition to `AGENTS.md`):
 ### C# 15 usage
 
 - `union` / `closed` for internal outcomes with exhaustive `switch`. Example:
-  `JoinOutcome` = `Joined | FullLoadRequired | BoardFull | ServerBusy`. These
+  `JoinOutcome` = `Joined | InvalidMemberName | BoardNotFound | ServerBusy | BoardFull`. These
   types are **not** sent on the wire: whether the JSON source generator
   supports unions is unverified, so the Api layer maps them to plain DTOs.
 - Collection expression arguments: `Dictionary<string, ElementEntry> elements = [with(StringComparer.Ordinal)];`
@@ -348,17 +350,17 @@ Dependency rules (in addition to `AGENTS.md`):
 
 ### 7.2 SignalR hub `/hubs/board?boardId={uuid}`
 
-The connection is rejected if `boardId` is malformed or unknown. One
-connection belongs to exactly one board.
+The connection is rejected before it opens if `boardId` is malformed (`400`)
+or unknown (`404`). One connection belongs to exactly one board.
 
 **Client → server** (hub methods; names are constants in `AppConstants`):
 
 | Method | Payload | Notes |
 |---|---|---|
-| `Join` | `{ name, epoch?, lastSeq? }` → returns `JoinResult` | Must be the first call. |
+| `Join` | `{ name, epoch?, lastSeq? }` → returns `JoinResult` | Must be the first call. Calling it again on the same connection (7.4) keeps the `userId` and the name and is not announced. |
 | `PushElements` | `[ raw element, ... ]` | Fire-and-forget. Total message ≤ `MaxReceiveMessageBytes`. |
 | `UpdatePresence` | opaque JSON ≤ `MaxPresenceBytes` | Only the latest value per user is kept. |
-| `Follow` | `{ userId }` | Must be a member of the same board, and not the caller. |
+| `Follow` | `{ userId }` | Must be a member of the same board, and not the caller. A user follows one member at a time; a new `Follow` replaces the old one. |
 | `Unfollow` | none | |
 | `UpdateViewport` | opaque JSON ≤ 1 KB | Forwarded only if the caller has followers. |
 | `Summon` | opaque JSON ≤ 1 KB (viewport) | Sent once to all other members. |
@@ -371,21 +373,31 @@ connection belongs to exactly one board.
   mode: "delta" | "full",
   epoch, seq,
   elements: [ ... ],           only when mode = "delta": changed after lastSeq
-  members: [ { userId, name } ]
+  members: [ { userId, name } ]   everyone on the board, the caller included
 }
 ```
 
-Failures are reported through the `Error` event (`BoardFull`, `ServerBusy`,
-`NotFound`, `NotJoined`) and the connection is closed.
+`Error` codes:
+
+| Code | When | Connection |
+|---|---|---|
+| `InvalidName`, `NotFound`, `BoardFull`, `ServerBusy` | `Join` failed (it returns `null`) | closed |
+| `NotJoined` | Another method was called before `Join` | closed |
+| `ElementsRejected` | Elements of a push were skipped (5.1); the rest was applied. One error per push | stays open |
+| `PayloadTooLarge` | A presence, viewport or summon payload is over its limit | stays open |
+| `InvalidFollow` | `Follow` named the caller or someone not on the board | stays open |
+
+A message over `MaxReceiveMessageBytes` closes the connection without an
+`Error`.
 
 **Server → client** (events):
 
 | Event | Payload | When |
 |---|---|---|
 | `Elements` | `{ epoch, seq, elements: [...] }` | Every element tick that has changes. Includes the sender's own changes (echo). |
-| `Presence` | `{ users: [ { userId, payload } ] }` | Every presence tick, only for users whose presence changed |
+| `Presence` | `{ users: [ { userId, payload } ] }` | Every presence tick, only for users whose presence changed. Also once to a new member, with everyone's latest presence |
 | `MemberJoined` / `MemberLeft` | `{ userId, name }` / `{ userId }` | Immediately |
-| `Followers` | `{ userIds: [...] }` | To a leader, when its follower set changes |
+| `Followers` | `{ userIds: [...] }` | To a leader, on the next presence tick after its follower set changed |
 | `Viewport` | `{ userId, payload }` | To followers only, at most once per presence tick |
 | `Summoned` | `{ userId, payload }` | Immediately |
 | `BoardUpdated` | `{ name, isSearchable }` | After a successful `PATCH` |
@@ -398,7 +410,9 @@ their follow.
 
 1. Connect to `/hubs/board?boardId=...`.
 2. `Join({ name })`. The server adds the connection to the board group *before*
-   computing the result. The client buffers `Elements` frames from now on.
+   computing the result. The client buffers every event from now on, because
+   `Elements`, `Presence`, `MemberJoined` and `MemberLeft` may arrive before the
+   `JoinResult`. It applies them after the result.
 3. If `mode = "full"`: `GET /api/boards/{id}/scene`.
 4. Apply the scene, then the buffered frames. They may overlap; the merge rule
    makes that harmless.
@@ -439,13 +453,15 @@ only if no member still has the board open.
    it. Fetch files that are missing locally with `GET`.
 5. Apply remote elements with `CaptureUpdateAction.NEVER`, so they don't
    enter local undo, and reconcile them with the merge rule in 5.2.
-6. Ignore your own echo in `Elements` and `Presence`.
+6. Ignore your own echo in `Elements` and `Presence`, and ignore `Presence` of
+   users who are not in the member list: a last one may arrive after
+   `MemberLeft`.
 7. Throttle `UpdatePresence` to the presence tick (50 ms). Send
    `UpdateViewport` only while the `Followers` list is non-empty.
 8. Reconnect with a random 0–5 s initial delay plus exponential backoff, using
    the delta-token join in 7.4.
-9. Handle `Error` codes `BoardFull`, `ServerBusy` and `NotFound` with a
-   user-facing message.
+9. Handle `Error` codes `BoardFull`, `ServerBusy`, `NotFound` and `InvalidName`
+   with a user-facing message.
 10. Serve the frontend over HTTPS in production. On plain HTTP to a non-
     localhost host the browser is not a "secure context":
     `crypto.subtle` and parts of the clipboard API are unavailable, which
@@ -602,8 +618,8 @@ any future multi-instance setup).
 
 | Worker | Cadence | Work (logic in Core services) |
 |---|---|---|
-| BroadcastWorker | `ElementTickMs` 100 / `PresenceTickMs` 50 | For each active board with pending changes, build one frame under the lock and send it to the group outside the lock. Viewport frames go to followers. |
-| PersistenceWorker | Checks every 1 s | Flush boards whose oldest unsaved change is ≥ `AutosaveSeconds` (10) old, or that have 0 members. At most `MaxConcurrentFlushes` (4) at a time. On failure: keep the changes unsaved and retry with exponential backoff up to 60 s. `/health/ready` reports degraded meanwhile. Also evicts idle boards (5.4). On shutdown: flush everything, with up to 3 attempts 1 s apart, and log an error if any board is still unsaved. |
+| BroadcastWorker | `ElementTickMs` 100 / `PresenceTickMs` 50 | For each active board with pending changes, build one frame under the lock and send it to the group outside the lock. Viewport frames go to followers. A tick never waits for slow clients: a send runs on by itself, and SignalR drops a client that takes nothing for 10 s. A board with 300 unfinished sends is skipped, and its changes go out combined later. |
+| PersistenceWorker | Checks every 1 s | Flush boards whose oldest unsaved change is ≥ `AutosaveSeconds` (10) old, or that have 0 members. At most `MaxConcurrentFlushes` (4) boards at a time, and one flush at a time. On failure: keep the changes unsaved and retry with exponential backoff up to 60 s. `/health/ready` reports degraded meanwhile. Also evicts idle boards (5.4). On shutdown: flush everything, with up to 3 attempts 1 s apart, and log an error if any board is still unsaved. |
 | NightlyMaintenanceWorker | `RunAtUtc` 03:00 | The steps below, in order. |
 
 Nightly steps. Every delete runs in batches of `DeleteBatchSize` so it never
@@ -853,6 +869,9 @@ the container limited to `--cpus=2 --memory=4g` to verify NFR2–NFR8.
   - Limits: 2 CPU, 4 Gi.
   - `terminationGracePeriodSeconds: 30`, so the shutdown flush can finish.
   - Readiness probe on `/health/ready`.
+- **Docker**: stop the container with a grace period of 30 s
+  (`stop_grace_period: 30s`, `docker run --stop-timeout 30`). The default of
+  10 s can cut off the shutdown flush.
 - **Metrics**: a `System.Diagnostics.Metrics` meter `ExCollab` exposes boards
   in memory, memory use, members, frames/s, tick lag, flush duration and
   failures, and refused joins. Read it with `dotnet-counters`. No exporter
@@ -896,7 +915,7 @@ Each milestone ends with: build without new IL warnings, tests passing,
    shutdown flush, tests with the fake clock.
 5. **M4 HTTP API**: boards (create, get, rename, change `isSearchable`),
    name search with the search dialects, scene streaming, files; API tests.
-6. **M5 Realtime**: `BoardHub`, `BoardBroadcaster`, `RawElementConverter`,
+6. **M5 Realtime**: `BoardHub`, `BoardBroadcaster`, `RawJsonConverter`,
    `BroadcastWorker`, presence, follow and summon; hub integration tests.
 7. **M6 Nightly maintenance**: snapshots, restore and cleanup jobs; tests.
 8. **M7 Hardening**: `ExCollab.LoadTest`, tuning against the NFRs, real AOT

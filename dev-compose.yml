@@ -19,6 +19,8 @@ services:
 
   excollab:
     build: .
+    # the shutdown flush needs more than Docker's default of 10 s
+    stop_grace_period: 30s
     ports:
       - "8080:8080"
     environment:

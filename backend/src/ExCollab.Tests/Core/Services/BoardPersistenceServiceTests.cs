@@ -196,6 +196,32 @@ public sealed class BoardPersistenceServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task OverlappingFlushesSaveEachChangeOnceAsync()
+    {
+        var boardSession = await JoinBoardAsync();
+
+        boardSession.ApplyElements([Element("a", 1, 1)]);
+
+        var second = Task.FromResult(0);
+
+        repository.DuringSave = () =>
+        {
+            repository.DuringSave = null;
+
+            second = Task.Run(() => persistence.FlushAllAsync(CancellationToken.None));
+
+            // without the flush lock the second flush saves before this returns
+            SpinWait.SpinUntil(() => repository.SaveAttempts > 1, TimeSpan.FromMilliseconds(200));
+        };
+
+        Assert.Equal(0, await persistence.FlushAllAsync(CancellationToken.None));
+
+        Assert.Equal(0, await second);
+
+        Assert.Equal(1, repository.SaveAttempts);
+    }
+
+    [Fact]
     public async Task RunEvictsIdleBoardsAsync()
     {
         var boardSession = await JoinBoardAsync();
@@ -215,7 +241,7 @@ public sealed class BoardPersistenceServiceTests : IDisposable
     {
         var boardId = repository.AddBoard(storedElements);
 
-        var outcome = await registry.JoinAsync(boardId, "u1", CancellationToken.None);
+        var outcome = await registry.JoinAsync(boardId, Member("u1"), CancellationToken.None);
 
         return Assert.IsType<BoardSession>(outcome.Value);
     }

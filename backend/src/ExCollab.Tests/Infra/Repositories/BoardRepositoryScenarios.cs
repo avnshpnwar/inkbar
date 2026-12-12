@@ -28,6 +28,8 @@ public static class BoardRepositoryScenarios
         return new(id, version, versionNonce, isDeleted, fileId, Encoding.UTF8.GetBytes(json));
     }
 
+    public static BoardMember Member(string userId) => new(userId, $"c-{userId}", userId);
+
     public static async Task<Board> CreateBoardAsync(
         IBoardRepository repository,
         string name = "Board")

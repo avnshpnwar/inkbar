@@ -70,11 +70,11 @@ public sealed class BoardRegistryTests
 
         using var registry = NewRegistry(new CollabOptions { MaxMembersPerBoard = 2 });
 
-        Assert.IsType<BoardSession>((await registry.JoinAsync(boardId, "u1", CancellationToken.None)).Value);
+        Assert.IsType<BoardSession>((await registry.JoinAsync(boardId, Member("u1"), CancellationToken.None)).Value);
 
-        Assert.IsType<BoardSession>((await registry.JoinAsync(boardId, "u2", CancellationToken.None)).Value);
+        Assert.IsType<BoardSession>((await registry.JoinAsync(boardId, Member("u2"), CancellationToken.None)).Value);
 
-        Assert.IsType<BoardFull>((await registry.JoinAsync(boardId, "u3", CancellationToken.None)).Value);
+        Assert.IsType<BoardFull>((await registry.JoinAsync(boardId, Member("u3"), CancellationToken.None)).Value);
     }
 
     [Fact]
@@ -84,7 +84,7 @@ public sealed class BoardRegistryTests
 
         using var registry = NewRegistry();
 
-        var joined = await registry.JoinAsync(boardId, "u1", CancellationToken.None);
+        var joined = await registry.JoinAsync(boardId, Member("u1"), CancellationToken.None);
 
         var boardSession = Assert.IsType<BoardSession>(joined.Value);
 
@@ -133,7 +133,7 @@ public sealed class BoardRegistryTests
         // marked as evicted, but not yet removed from the registry
         Assert.True(evicted.TryMarkEvicted(timeProvider.GetUtcNow()));
 
-        var joined = await registry.JoinAsync(boardId, "u1", CancellationToken.None);
+        var joined = await registry.JoinAsync(boardId, Member("u1"), CancellationToken.None);
 
         var fresh = Assert.IsType<BoardSession>(joined.Value);
 
@@ -180,7 +180,7 @@ public sealed class BoardRegistryTests
 
         var busyBoardId = repository.AddBoard(Element("a", 1, 1, new string('x', ELEMENT_BYTES)));
 
-        var joined = await registry.JoinAsync(busyBoardId, "u1", CancellationToken.None);
+        var joined = await registry.JoinAsync(busyBoardId, Member("u1"), CancellationToken.None);
 
         var busyBoard = Assert.IsType<BoardSession>(joined.Value);
 
