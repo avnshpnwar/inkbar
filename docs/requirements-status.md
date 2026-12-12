@@ -1,0 +1,75 @@
+# ExCollab: Requirements Status
+
+Tracks implementation progress against `docs/architecture.md`. Update a row
+when its milestone is finished: tests pass, the build has no new IL warnings,
+and `aot-check` and `style-check` are clean.
+
+| Mark | Meaning |
+|---|---|
+| ✅ | Done |
+| 🟡 | Pending |
+| 🔴 | Listed, but out of scope |
+
+## Milestones
+
+| Milestone | Scope | Status |
+|---|---|---|
+| M0 | Scaffold: root files, image (nginx + tini + AOT), CI, `CLAUDE.md`, skills, health and version | ✅ |
+| M1 | Database layer: migrator, MySQL and SQLite dialects, `001_Init`, repositories | 🟡 |
+| M2 | Board core: element reading, merge, `BoardSession` | 🟡 |
+| M3 | Memory management and saving: registry, eviction, autosave, shutdown flush | 🟡 |
+| M4 | HTTP API: boards, search, scene, files | 🟡 |
+| M5 | Realtime: hub, broadcaster, ticks, presence, follow, summon | 🟡 |
+| M6 | Nightly maintenance: snapshots, restore, cleanup | 🟡 |
+| M7 | Hardening: load test, tuning, operations docs | 🟡 |
+
+## Functional requirements
+
+| ID | Requirement | Milestone | Status |
+|---|---|---|---|
+| FR1 | Create a board with a name and an `isSearchable` flag; returns a UUIDv7 id | M4 | 🟡 |
+| FR1a | Rename a board and change `isSearchable`; members receive a `BoardUpdated` event | M4, M5 | 🟡 |
+| FR1b | Whole-word search on board names (MySQL `FULLTEXT`, all words required, searchable boards only) | M4 | 🟡 |
+| FR2 | Get a board and its scene; unknown id returns `404`, never created implicitly | M4 | 🟡 |
+| FR3 | Join a board over SignalR with a display name; server-assigned `userId` | M5 | 🟡 |
+| FR4 | Real-time element sync (merge rule, server tick, echo, delta reconnect) | M2, M5 | 🟡 |
+| FR5 | Presence (cursor, laser, selection, idle) as opaque payloads; join and leave events | M5 | 🟡 |
+| FR6 | Follow mode: viewport goes only to followers; the leader is told who follows | M5 | 🟡 |
+| FR7 | Summon ("bring them to me") | M5 | 🟡 |
+| FR8 | Upload and download files (idempotent, size and mime limits, immutable caching) | M4 | 🟡 |
+| FR9 | Autosave changed elements; flush on last leave and on graceful shutdown | M3 | 🟡 |
+| FR10 | Evict idle boards; memory budget with admission control (`ServerBusy`) | M3 | 🟡 |
+| FR11 | Nightly snapshots (03:00 UTC, newest 3 kept); list them; restore into a new board | M6 | 🟡 |
+| FR12 | Nightly cleanup: tombstones (30 d), orphan files, extra snapshots, stale boards (730 d) | M6 | 🟡 |
+| FR13 | Health (`/health/live`, `/health/ready`) and version endpoints | M0 | ✅ |
+| FR13a | Runtime metrics (`ExCollab` meter) | M7 | 🟡 |
+
+## Non-functional requirements
+
+| ID | Requirement | Milestone | Status |
+|---|---|---|---|
+| NFR1 | Runs in 2 vCPU / 4 GB, single instance | M7 | 🟡 |
+| NFR2 | 100 boards × 20 members (2,000 connections) | M7 | 🟡 |
+| NFR3 | 300 boards / 6,000 connections, slower but not crashing | M7 | 🟡 |
+| NFR4 | Edit latency p95 < 250 ms on LAN | M7 | 🟡 |
+| NFR5 | Crash loses ≤ 10 s of edits (recovered from clients); graceful shutdown loses nothing | M3, M5 | 🟡 |
+| NFR6 | Board limits (members, elements, bytes, files) enforced | M2, M4, M5 | 🟡 |
+| NFR7 | Cold board load p95 < 500 ms for 5,000 elements | M7 | 🟡 |
+| NFR8 | Board memory budget 1.5 GB; process stays below ~3 GB | M3, M7 | 🟡 |
+| NFR9 | Native AOT; ready in < 1 s excluding migrations | M0, M7 | 🟡 |
+| NFR10 | Load test project verifies NFR2–NFR8 | M7 | 🟡 |
+| NFR11 | All times UTC in code, database and API | M1+ | 🟡 |
+| NFR12 | Single Alpine image (frontend + nginx + AOT backend), ~50–70 MB, with a CI size check | M0, M7 | 🟡 |
+
+## Out of scope
+
+| Item | Reason | Status |
+|---|---|---|
+| Authentication, accounts, SSO | Trusted LAN, by design | 🔴 |
+| Deleting a board from the UI or the API | Never: retention cleanup or a DBA only | 🔴 |
+| Browsing or listing all boards | Search requires at least one word | 🔴 |
+| Server-side "recent boards" | Frontend `localStorage` | 🔴 |
+| More than one backend instance | Path documented (pin each board to one pod); not built | 🔴 |
+| End-to-end encryption | The server must read element metadata to merge | 🔴 |
+| Postgres, SQL Server, Cloudflare D1 providers | Extension points exist; not v1 | 🔴 |
+| Frontend (React + Excalidraw UI) | Separate session; consumes section 7 of the architecture | 🔴 |

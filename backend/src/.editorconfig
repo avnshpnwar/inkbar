@@ -1,0 +1,239 @@
+root = true
+
+###############################################################################
+# All files
+###############################################################################
+[*]
+charset = utf-8
+end_of_line = lf
+indent_style = space
+
+[*.{json,csproj,props,targets,xml,slnx,yml,yaml}]
+indent_size = 2
+
+[*.sql]
+indent_size = 4
+
+###############################################################################
+# C# files
+###############################################################################
+[*.cs]
+indent_size = 4
+tab_width = 4
+
+# Prefer 80 columns; a statement that fits within 120 stays on one line; 120 is the hard limit.
+# (max_line_length / guidelines are read by editors, not by the compiler.)
+max_line_length = 120
+guidelines = 80, 120
+
+#------------------------------------------------------------------------------
+# Analyzer severities (existing project rules)
+#------------------------------------------------------------------------------
+# Evaluation of this argument may be expensive and unnecessary if logging is disabled
+dotnet_diagnostic.CA1873.severity = none
+
+# Warn when disposable objects are not disposed (CA2000: Dispose objects before losing scope)
+dotnet_diagnostic.CA2000.severity = warning
+dotnet_diagnostic.CA2213.severity = warning
+dotnet_diagnostic.CA1001.severity = warning
+
+# Mark members as static when they do not access instance data (CA1822).
+# Interface implementations are not reported (they cannot be static).
+dotnet_diagnostic.CA1822.severity = suggestion
+
+#------------------------------------------------------------------------------
+# Naming conventions (IDE1006) - reported as Information (suggestion)
+#------------------------------------------------------------------------------
+# Rules are ordered by Roslyn by specificity (accessibility, then modifiers,
+# then symbols), not by their order in this file.
+
+# Makes the naming rules below also report when the analyzers run outside the
+# editor (e.g. dotnet build -p:EnforceCodeStyleInBuild=true).
+dotnet_diagnostic.IDE1006.severity = suggestion
+
+# --- Symbol groups ---
+
+dotnet_naming_symbols.interfaces.applicable_kinds = interface
+dotnet_naming_symbols.interfaces.applicable_accessibilities = *
+
+dotnet_naming_symbols.types.applicable_kinds = class, struct, enum, delegate
+dotnet_naming_symbols.types.applicable_accessibilities = *
+
+dotnet_naming_symbols.type_parameters.applicable_kinds = type_parameter
+dotnet_naming_symbols.type_parameters.applicable_accessibilities = *
+
+dotnet_naming_symbols.async_methods.applicable_kinds = method, local_function
+dotnet_naming_symbols.async_methods.applicable_accessibilities = *
+dotnet_naming_symbols.async_methods.required_modifiers = async
+
+dotnet_naming_symbols.members.applicable_kinds = namespace, method, local_function, property, event
+dotnet_naming_symbols.members.applicable_accessibilities = *
+
+# const fields of any accessibility other than private: CORS_POLICY, PROBLEM_CODE
+dotnet_naming_symbols.non_private_constants.applicable_kinds = field
+dotnet_naming_symbols.non_private_constants.applicable_accessibilities = public, internal, protected, protected_internal, private_protected
+dotnet_naming_symbols.non_private_constants.required_modifiers = const
+
+# private const fields: TIME_FORMAT
+dotnet_naming_symbols.private_constants.applicable_kinds = field
+dotnet_naming_symbols.private_constants.applicable_accessibilities = private
+dotnet_naming_symbols.private_constants.required_modifiers = const
+
+# public/internal static readonly fields: AI_CLIENT, DOZZLE_JSON, prompts
+dotnet_naming_symbols.non_private_static_readonly_fields.applicable_kinds = field
+dotnet_naming_symbols.non_private_static_readonly_fields.applicable_accessibilities = public, internal, protected, protected_internal, private_protected
+dotnet_naming_symbols.non_private_static_readonly_fields.required_modifiers = static, readonly
+
+# any other non-private field
+dotnet_naming_symbols.non_private_fields.applicable_kinds = field
+dotnet_naming_symbols.non_private_fields.applicable_accessibilities = public, internal, protected, protected_internal, private_protected
+
+# private fields (instance, static, readonly): stopwatch, options, next
+dotnet_naming_symbols.private_fields.applicable_kinds = field
+dotnet_naming_symbols.private_fields.applicable_accessibilities = private
+
+# parameters (incl. primary constructor parameters) and locals (incl. local consts)
+dotnet_naming_symbols.parameters_and_locals.applicable_kinds = parameter, local
+dotnet_naming_symbols.parameters_and_locals.applicable_accessibilities = *
+
+# --- Naming styles ---
+
+dotnet_naming_style.pascal_case.capitalization = pascal_case
+
+dotnet_naming_style.camel_case.capitalization = camel_case
+
+dotnet_naming_style.begins_with_i.capitalization = pascal_case
+dotnet_naming_style.begins_with_i.required_prefix = I
+
+dotnet_naming_style.begins_with_t.capitalization = pascal_case
+dotnet_naming_style.begins_with_t.required_prefix = T
+
+dotnet_naming_style.pascal_case_async.capitalization = pascal_case
+dotnet_naming_style.pascal_case_async.required_suffix = Async
+
+dotnet_naming_style.upper_snake_case.capitalization = all_upper
+dotnet_naming_style.upper_snake_case.word_separator = _
+
+# --- Rules ---
+
+dotnet_naming_rule.interfaces_should_begin_with_i.symbols = interfaces
+dotnet_naming_rule.interfaces_should_begin_with_i.style = begins_with_i
+dotnet_naming_rule.interfaces_should_begin_with_i.severity = suggestion
+
+dotnet_naming_rule.types_should_be_pascal_case.symbols = types
+dotnet_naming_rule.types_should_be_pascal_case.style = pascal_case
+dotnet_naming_rule.types_should_be_pascal_case.severity = suggestion
+
+dotnet_naming_rule.type_parameters_should_begin_with_t.symbols = type_parameters
+dotnet_naming_rule.type_parameters_should_begin_with_t.style = begins_with_t
+dotnet_naming_rule.type_parameters_should_begin_with_t.severity = suggestion
+
+dotnet_naming_rule.async_methods_should_end_with_async.symbols = async_methods
+dotnet_naming_rule.async_methods_should_end_with_async.style = pascal_case_async
+dotnet_naming_rule.async_methods_should_end_with_async.severity = suggestion
+
+dotnet_naming_rule.members_should_be_pascal_case.symbols = members
+dotnet_naming_rule.members_should_be_pascal_case.style = pascal_case
+dotnet_naming_rule.members_should_be_pascal_case.severity = suggestion
+
+dotnet_naming_rule.non_private_constants_should_be_upper_snake.symbols = non_private_constants
+dotnet_naming_rule.non_private_constants_should_be_upper_snake.style = upper_snake_case
+dotnet_naming_rule.non_private_constants_should_be_upper_snake.severity = suggestion
+
+dotnet_naming_rule.private_constants_should_be_upper_snake.symbols = private_constants
+dotnet_naming_rule.private_constants_should_be_upper_snake.style = upper_snake_case
+dotnet_naming_rule.private_constants_should_be_upper_snake.severity = suggestion
+
+dotnet_naming_rule.non_private_static_readonly_should_be_upper_snake.symbols = non_private_static_readonly_fields
+dotnet_naming_rule.non_private_static_readonly_should_be_upper_snake.style = upper_snake_case
+dotnet_naming_rule.non_private_static_readonly_should_be_upper_snake.severity = suggestion
+
+dotnet_naming_rule.non_private_fields_should_be_pascal_case.symbols = non_private_fields
+dotnet_naming_rule.non_private_fields_should_be_pascal_case.style = pascal_case
+dotnet_naming_rule.non_private_fields_should_be_pascal_case.severity = suggestion
+
+dotnet_naming_rule.private_fields_should_be_camel_case.symbols = private_fields
+dotnet_naming_rule.private_fields_should_be_camel_case.style = camel_case
+dotnet_naming_rule.private_fields_should_be_camel_case.severity = suggestion
+
+dotnet_naming_rule.parameters_and_locals_should_be_camel_case.symbols = parameters_and_locals
+dotnet_naming_rule.parameters_and_locals_should_be_camel_case.style = camel_case
+dotnet_naming_rule.parameters_and_locals_should_be_camel_case.severity = suggestion
+
+#------------------------------------------------------------------------------
+# Code style - matches the existing code, reported as Information
+#------------------------------------------------------------------------------
+# File-scoped namespaces: "namespace ResumeBuilder.Core.Services;"
+csharp_style_namespace_declarations = file_scoped:suggestion
+
+# Usings live in Global.cs; "using static" goes after the namespace line
+csharp_using_directive_placement = inside_namespace:silent
+dotnet_sort_system_directives_first = true
+dotnet_separate_import_directive_groups = false
+
+# Primary constructors for DI
+csharp_style_prefer_primary_constructors = true:suggestion
+
+# Collection expressions: [] / [.. items]
+dotnet_style_prefer_collection_expression = when_types_loosely_match:suggestion
+
+# Target-typed new: "Resume resume = new() { ... }"
+csharp_style_implicit_object_creation_when_type_is_apparent = true:suggestion
+
+# var is the default; explicit types are allowed (silent, not enforced)
+csharp_style_var_for_built_in_types = true:silent
+csharp_style_var_when_type_is_apparent = true:silent
+csharp_style_var_elsewhere = true:silent
+
+# Single-line if without braces is allowed (guard + throw/continue/return)
+csharp_prefer_braces = when_multiline:suggestion
+
+# No `this.` qualification
+dotnet_style_qualification_for_field = false:suggestion
+dotnet_style_qualification_for_property = false:suggestion
+dotnet_style_qualification_for_method = false:suggestion
+dotnet_style_qualification_for_event = false:suggestion
+
+# Language keywords over BCL type names (string, not String)
+dotnet_style_predefined_type_for_locals_parameters_members = true:suggestion
+dotnet_style_predefined_type_for_member_access = true:suggestion
+
+# Accessibility modifiers on non-interface members
+dotnet_style_require_accessibility_modifiers = for_non_interface_members:suggestion
+
+# Pattern matching / null checks
+csharp_style_pattern_matching_over_is_with_cast_check = true:suggestion
+csharp_style_pattern_matching_over_as_with_null_check = true:suggestion
+dotnet_style_coalesce_expression = true:suggestion
+dotnet_style_null_propagation = true:suggestion
+csharp_style_throw_expression = true:suggestion
+
+# Blank lines: one blank line between statements, never two in a row
+dotnet_style_allow_multiple_blank_lines_experimental = false:suggestion
+dotnet_style_allow_statement_immediately_after_block_experimental = false:suggestion
+dotnet_diagnostic.IDE2000.severity = suggestion
+dotnet_diagnostic.IDE2003.severity = suggestion
+
+#------------------------------------------------------------------------------
+# Formatting - Allman braces, 4-space indentation
+#------------------------------------------------------------------------------
+csharp_new_line_before_open_brace = all
+csharp_new_line_before_else = true
+csharp_new_line_before_catch = true
+csharp_new_line_before_finally = true
+csharp_new_line_before_members_in_object_initializers = true
+csharp_new_line_before_members_in_anonymous_types = true
+csharp_new_line_between_query_expression_clauses = true
+
+csharp_indent_case_contents = true
+csharp_indent_switch_labels = true
+csharp_indent_block_contents = true
+csharp_indent_braces = false
+
+csharp_space_after_cast = false
+csharp_space_after_keywords_in_control_flow_statements = true
+csharp_space_between_method_call_parameter_list_parentheses = false
+csharp_space_between_method_declaration_parameter_list_parentheses = false
+
+csharp_preserve_single_line_statements = true
+csharp_preserve_single_line_blocks = true

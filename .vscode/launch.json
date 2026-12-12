@@ -1,0 +1,20 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "ExCollab API",
+            "type": "coreclr",
+            "request": "launch",
+            "preLaunchTask": "build",
+            "program": "${workspaceFolder}/backend/src/ExCollab/bin/Debug/net11.0/ExCollab",
+            "cwd": "${workspaceFolder}/backend/src/ExCollab",
+            "stopAtEntry": false,
+            "console": "internalConsole",
+            "launchSettingsFilePath": "${workspaceFolder}/backend/src/ExCollab/Properties/launchSettings.json",
+            "launchSettingsProfile": "http",
+            "windows": {
+                "program": "${workspaceFolder}/backend/src/ExCollab/bin/Debug/net11.0/ExCollab.exe"
+            }
+        }
+    ]
+}

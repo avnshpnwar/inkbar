@@ -1,0 +1,22 @@
+{
+    "dotnet.defaultSolution": "backend/src/ExCollab.slnx",
+    "dotnet.formatting.organizeImportsOnFormat": true,
+    "files.watcherExclude": {
+        "**/bin/**": true,
+        "**/obj/**": true,
+        "**/.vs/**": true,
+        "**/TestResults/**": true,
+        "**/node_modules/**": true
+    },
+    "search.exclude": {
+        "**/bin/**": true,
+        "**/obj/**": true,
+        "**/.vs/**": true,
+        "**/TestResults/**": true,
+        "**/node_modules/**": true
+    },
+    "dotnet.backgroundAnalysis.analyzerDiagnosticsScope": "openFiles",
+    "dotnet.completion.showCompletionItemsFromUnimportedNamespaces": false,
+    "csharp.debug.justMyCode": true,
+    "csharp.debug.enableStepFiltering": true
+}

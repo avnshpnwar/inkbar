@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="ExCollab/ExCollab.csproj" />
+  <Project Path="ExCollab.Tests/ExCollab.Tests.csproj" />
+</Solution>

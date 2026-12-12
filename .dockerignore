@@ -1,0 +1,17 @@
+**/bin/
+**/obj/
+**/node_modules/
+**/dist/
+**/TestResults/
+**/*.db
+**/*.db-shm
+**/*.db-wal
+mysql-data/
+.git/
+.github/
+.vscode/
+.claude/
+docs/
+*.md
+.env
+.env.*
