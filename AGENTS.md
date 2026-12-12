@@ -1,12 +1,13 @@
-# Copilot instructions
+# AGENTS.md
 
-Instructions for AI assistants (Claude Code, GitHub Copilot, others) writing
-code in this repository. Code you add must be indistinguishable from the
-existing hand-written code. When this file and the code disagree, follow this
-file and say so.
+Instructions for AI assistants (Claude Code, Codex, GitHub Copilot, Cursor,
+opencode, others) writing code in this repository. Code you add must be
+indistinguishable from the existing hand-written code. When this file and the
+code disagree, follow this file and say so.
 
-`CLAUDE.md` at the repository root holds the same rules for Claude Code.
-When you change one file, update the other too.
+This is the only instruction file. `CLAUDE.md` just imports it
+(`@AGENTS.md`), so edit this file, never a copy. Task playbooks live in
+`.claude/skills/` (see "Skills" below).
 
 ## Scope
 
@@ -64,10 +65,17 @@ authentication: anyone with a board link joins with a display name.
 # build (trim/AOT analyzers run because PublishAot=true)
 dotnet build backend/src/ExCollab/ExCollab.csproj
 
-# run all tests (no Docker, network or secrets needed)
+# run all tests (no Docker, network or secrets needed; MySQL tests are skipped)
 dotnet test backend/src/ExCollab.slnx
 
-# run locally (profile "http", port 5000, Development, user-secrets enabled)
+# dev MySQL 8.4 on localhost:3306 (the user keeps it running; do not stop it)
+docker compose -f dev-compose.yml up -d mysql
+
+# also run the MySQL tests against it (PowerShell: $env:EXCOLLAB_TEST_MYSQL = "...")
+EXCOLLAB_TEST_MYSQL="Server=localhost;User ID=root;Password=excollab-root" dotnet test backend/src/ExCollab.slnx
+
+# run locally (profile "http", port 5000, Development, dev MySQL above;
+# user-secrets load last and may point it elsewhere)
 dotnet run --project backend/src/ExCollab --launch-profile http
 
 # check style/naming rules from .editorconfig in the build output
@@ -155,6 +163,16 @@ Dependency rules:
   **only** provider `switch`. Adding a database means new classes, a
   migrations folder, one enum value and one `case`. No existing class changes
   (open/closed).
+- **Supported databases today**: MySQL 8.4+ and MariaDB 11.4+ (one driver,
+  MySqlConnector, one set of SQL) and SQLite. SQL that works on one can fail
+  on another: MariaDB has no `INSERT ... AS new` alias (use `VALUES(x)`),
+  MySQL commits DDL implicitly, SQLite stores a `Guid` parameter as a BLOB
+  (pass ids as text). Every SQL or migration change is tested on SQLite and
+  on the dev MySQL (`EXCOLLAB_TEST_MYSQL`).
+- **Full-text search** uses each database's defaults. InnoDB matches nothing
+  when a required word is a stopword or under `innodb_ft_min_token_size`,
+  so `MySqlBoardSearchDialect` drops those words using the server's own
+  settings and list. Never hard-code a stopword list.
 - **Workers** in `Infra/Maintenance` own only timers. Their logic lives in Core
   services, so tests drive it with a fake `TimeProvider`.
 
@@ -208,7 +226,9 @@ every `dotnet build` because `PublishAot=true`.
    class and every row DTO. Pass parameters as anonymous objects
    (`new { boardId, cutoff }`). Map query results to an
    `internal sealed class XxxRow` with a `ToXxx()` method, not to domain
-   entities, `dynamic` or tuples.
+   entities, `dynamic` or tuples. Dapper.AOT 1.1.0 expands a `byte[]`
+   parameter like a list, so pass blobs as `(object)bytes`. Reading a blob
+   into a `byte[]` row property works.
 4. **No runtime reflection or dynamic code.** Avoid
    `Activator.CreateInstance`, `Type.GetType(string)`, `MakeGenericType`,
    `dynamic`, `Expression.Compile`, `Assembly.Load*`,
@@ -290,7 +310,10 @@ Naming vocabulary in this repo:
   This covers private helpers, parsers and pure functions. **Exception:**
   members that implement an interface member (`I<Thing>Sql`,
   `IMigrationDialect`, `IBoardSearchDialect`) stay instance members, because a
-  static member cannot implement an interface member (CS0736).
+  static member cannot implement an interface member (CS0736). The editor
+  still flags them, so `.editorconfig` turns CA1822 off in
+  `Infra/Repositories/` and `Infra/Utils/Migrators/`. Nothing warns you
+  there, so make private helpers in those folders `static` by hand.
 - Use `var` when the type is obvious. Explicit types are also fine. Prefer
   target-typed `Type x = new() { ... }` or `var x = new Type { ... }`.
 - Collection expressions: `[]`, `[.. items]`, `[with(StringComparer.Ordinal)]`.
@@ -528,8 +551,12 @@ internal static class BoardApiHandler
 
 ## Skills (`.claude/skills/`)
 
-Task playbooks. Claude Code loads them automatically. Other assistants should
-open the matching `SKILL.md` before starting the task.
+Task playbooks in the open Agent Skills format, one folder per skill:
+`.claude/skills/<skill>/SKILL.md`. Claude Code, opencode, Copilot and Cursor
+discover that folder by themselves. **Any other assistant (for example
+Codex): before starting a task that matches a row below, open and follow
+`.claude/skills/<skill>/SKILL.md`.** Keep a single copy of each skill; no
+copies or symlinks in other tool folders.
 
 | Skill | Use when |
 |---|---|
@@ -537,6 +564,17 @@ open the matching `SKILL.md` before starting the task.
 | `style-check` | before finishing: naming (IDE1006), 80/120 line length, blank lines, usings, layering, UTC |
 | `add-endpoint` | new or changed HTTP endpoint / request / response |
 | `add-tests` | new or changed tests, and every bug fix or behaviour change |
+| `add-repository-method` | new or changed query, SQL text, repository method or row DTO |
+| `add-db-migration` | any schema change: table, column, index, constraint |
+| `add-db-provider` | support for another database (PostgreSQL, SQL Server, ...) |
+
+## Commits
+
+- Commit only when the user asks.
+- A commit message is a short subject line, a blank line and a plain
+  description of what changed and why.
+- No `Co-Authored-By`, `Signed-off-by`, "Generated with" or any other
+  signature or attribution line.
 
 ## Before you finish
 

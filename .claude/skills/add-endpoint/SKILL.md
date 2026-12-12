@@ -5,7 +5,7 @@ description: Add or change an HTTP endpoint in ExCollab using the project's AOT-
 
 # Add a minimal-API endpoint
 
-Read `CLAUDE.md` first, and the HTTP API table in `docs/architecture.md`
+Read `AGENTS.md` first, and the HTTP API table in `docs/architecture.md`
 section 7.1. An endpoint that is not in that table needs the user's approval
 and a doc update. Endpoints are AOT minimal APIs. There are no MVC
 controllers, even though the folder is called `Controllers`.

@@ -5,7 +5,7 @@ description: Check C# changes in ExCollab against the project's hand-written con
 
 # Style check
 
-The conventions are defined in `CLAUDE.md` at the repository root. This skill
+The conventions are defined in `AGENTS.md` at the repository root. This skill
 verifies them on the **changed** files. Do not reformat untouched code.
 
 ## 1. Which files changed
@@ -43,7 +43,7 @@ Report only diagnostics in changed files. Key rules:
   are split with `+` so the first line ends near 80. A chain of 2+ calls
   (including LINQ) is one call per line, even when short. Multi-parameter
   declarations take one parameter per line. Raw SQL is exempt. See the
-  examples in CLAUDE.md.
+  examples in AGENTS.md.
 - **Blank line between statements**: every statement is separated by one
   blank line, except tight groups of related declarations. Continuation lines
   of one statement have no blank line between them. No blank line right after
@@ -73,9 +73,17 @@ Report only diagnostics in changed files. Key rules:
   (no fields, primary-constructor parameters or `this`) must be `static`.
   Leave a member as an instance member when it implements an interface member
   (e.g. `FolderName` in `IMigrationDialect`, the `I<Thing>Sql` properties).
-  Making it static breaks the build (CS0736).
+  Making it static breaks the build (CS0736). `.editorconfig` silences CA1822
+  in `Infra/Repositories/` and `Infra/Utils/Migrators/`, so review private
+  helpers in those folders by eye. Report any other CA1822 hint as must fix.
 - **File placement**: `Options.cs` holds only options classes. Enums and helper
   types get their own file.
+- **Databases (open/closed)**: SQL text lives only in `<Db><Thing>Sql`
+  classes, never in a shared repository. A new SQL property or migration
+  exists for **every** database folder. The provider `switch` exists only in
+  `Extensions/DatabaseExtension.cs`; no other class checks
+  `DatabaseProvider` or the driver type. Ids are passed as text,
+  timestamps as `.UtcDateTime`, blobs as `(object)bytes`.
 - **Comments**: sparse, no XML docs, no commented-out code.
 - AOT rules: run the `aot-check` skill if serialization, SignalR, Dapper,
   endpoints or packages changed.

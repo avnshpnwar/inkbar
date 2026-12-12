@@ -13,7 +13,9 @@
         "Logging__LogLevel__System": "Warning",
         "Logging__LogLevel__Microsoft": "Warning",
         "Logging__LogLevel__Microsoft.Hosting.Lifetime": "Information",
-        "CorsOptions__AllowedUrls__0": "http://localhost:3000"
+        "CorsOptions__AllowedUrls__0": "http://localhost:3000",
+        "Database__Provider": "MySql",
+        "Database__ConnectionString": "Server=localhost;Database=excollab;User ID=excollab;Password=excollab"
       }
     }
   }

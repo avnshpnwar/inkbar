@@ -5,7 +5,7 @@ description: Add or change xUnit tests in ExCollab.Tests using the project's fak
 
 # Add tests
 
-Read the "Tests" section of `CLAUDE.md` and section 12 of
+Read the "Tests" section of `AGENTS.md` and section 12 of
 `docs/architecture.md` (the required edge cases) first. Test what can break,
 not every line. For a bug fix, write the test so that it fails without the
 fix.
@@ -35,6 +35,22 @@ fix.
 - `FakeTimeProvider`: register it in place of `TimeProvider.System` and move
   time with `Advance`. Set a non-UTC `LocalTimeZone` in tests that check UTC
   handling.
+- `SqliteTestDatabase`: a temporary SQLite file (no pooling, foreign keys
+  on). `MigrateAsync()`, `CreateRepository(dataSource?)`, `ExecuteAsync(sql)`
+  for setup that has no repository method, `CountAsync(table)`. Create one
+  per test class instance and dispose it.
+- `MySqlTestDatabase.CreateAsync()`: a throwaway `excollab_test_<guid>`
+  database on the server in `EXCOLLAB_TEST_MYSQL`, dropped on dispose. Mark
+  its tests `[MySqlFact]` so they skip when the variable is unset.
+- `BoardRepositoryScenarios` (`Infra/Repositories/`): repository behaviour
+  that must hold on **every** database, written once against
+  `IBoardRepository`. Its members are imported globally, so `T0`,
+  `Element(...)`, `CreateBoardAsync(...)` and `SearchNamesAsync(...)` work
+  in any test. Each scenario gets a one-line forwarder in
+  `BoardRepositoryTests` and in `MySql/MySqlBoardRepositoryTests`.
+- `FlakyDataSource(inner, exception, failures)`: fails the first `failures`
+  connection opens with `exception` and counts `Attempts`. Use it for retry
+  tests with a real driver exception (`new SqliteException("busy", 5)`).
 
 ## 3. Rules
 
@@ -53,6 +69,21 @@ fix.
 ```bash
 dotnet test backend/src/ExCollab.slnx
 ```
+
+A change to SQL, migrations or search also runs the MySQL tests against the
+dev container. Leave the container running afterwards: the user keeps it up
+to save time.
+
+```bash
+docker compose -f dev-compose.yml up -d mysql
+EXCOLLAB_TEST_MYSQL="Server=localhost;User ID=root;Password=excollab-root" \
+    dotnet test backend/src/ExCollab.slnx
+```
+
+In PowerShell, set `$env:EXCOLLAB_TEST_MYSQL = "..."` first. MariaDB uses
+the same tests: point the variable at a MariaDB server (for example
+`mariadb:11.4` on port 3307). Report how many tests were skipped: a run
+where the MySQL tests were skipped proves nothing about MySQL.
 
 For a bug fix, undo the fix once and check that the new test fails. Then run
 the `style-check` skill.

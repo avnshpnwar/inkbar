@@ -47,6 +47,7 @@ clean, because some only fail at runtime in a native binary:
 | Dapper call in a class without `[DapperAot]`, or a row type without `[DapperAot]` | add `[DapperAot]`; map to an `internal sealed class XxxRow` |
 | Dapper `Query<dynamic>`, tuples, or mapping straight to a domain entity | use a `XxxRow` DTO with `ToXxx()` |
 | Dapper `CommandDefinition` | DAP057: falls back to reflection; pass the token to `OpenConnectionAsync` / transactions instead |
+| Dapper parameter of type `byte[]` | Dapper.AOT 1.1.0 expands it like a list (`PackListParameters`), so SQLite fails with "row value misused" and MySQL with a syntax error; pass `data = (object)bytes` |
 | `Activator.CreateInstance`, `Type.GetType(string)`, `MakeGenericType`, `GetMethod(...).Invoke`, `dynamic`, `Expression.Compile()` | replace with explicit code or generics |
 | `Enum.GetValues(typeof(T))`, `Enum.Parse(Type, ...)` | `Enum.GetValues<T>()`, `Enum.Parse<T>(...)` |
 | MVC controllers, `AddControllers()`, `[ApiController]` | minimal API `*Group` / `*ApiHandler` (see the `add-endpoint` skill) |
@@ -55,18 +56,47 @@ clean, because some only fail at runtime in a native binary:
 | `union` type passed to `JsonSerializer`, `TypedResults` or `SendAsync` | map it to a plain DTO in the Api layer; unions stay internal |
 | New NuGet package in the app | confirm it declares `IsAotCompatible`/`IsTrimmable` or is documented as AOT safe; otherwise stop and tell the user |
 
+To see what a source generator produced (Dapper.AOT interceptors, the
+Request Delegate Generator, the JSON context), emit the generated files into
+a scratch folder and read them:
+
+```bash
+dotnet build backend/src/ExCollab/ExCollab.csproj --no-incremental \
+    -p:EmitCompilerGeneratedFiles=true \
+    -p:CompilerGeneratedFilesOutputPath=<scratch>/gen
+```
+
+Dapper.AOT writes `Dapper.AOT.Analyzers/.../ExCollab.generated.cs`, with one
+`CommandFactoryN` per parameter shape.
+
 ## 3. Real native publish
 
 The Docker build runs the real Native AOT publish (Alpine,
 `linux-musl-x64`). Run it when a change touches packages, native libraries
-(SQLite, DB drivers), SignalR or the Dockerfile, or when the user asks:
+(SQLite, DB drivers), Dapper queries, SignalR or the Dockerfile, or when the
+user asks. The app refuses to start without a database, so give it SQLite:
 
 ```bash
 docker build -t excollab:aot-check .
-docker run --rm -d -p 8080:8080 --name excollab-aot-check excollab:aot-check
-curl -fsS http://localhost:8080/health/live
+docker run --rm -d -p 8080:8080 --name excollab-aot-check \
+    -e Database__Provider=Sqlite \
+    -e "Database__ConnectionString=Data Source=/tmp/excollab.db" \
+    excollab:aot-check
+curl -fsS http://localhost:8080/health/ready
+docker logs excollab-aot-check
 docker stop excollab-aot-check
 ```
+
+`/health/ready` checks the database, and the log shows the migrations. For
+MySQL, start the dev database (`docker compose -f dev-compose.yml up -d
+mysql`) and run the image on the compose network with
+`Database__Provider=MySql` and
+`Database__ConnectionString=Server=mysql;Database=excollab;User ID=excollab;Password=excollab`.
+
+Until an endpoint calls a repository method, the native binary only runs
+the migrator and the health check. The tests run under JIT, so a Dapper
+call is proven under AOT only once an API or hub test path reaches it in
+the image.
 
 CI builds the same image on every pull request and fails if the image passes
 `IMAGE_SIZE_LIMIT_MB` (`.github/workflows/ci.yml`).
@@ -75,4 +105,4 @@ CI builds the same image on every pull request and fails if the image passes
 
 Summarize: IL warnings (file:line, rule, fix applied or proposed) and any
 static-review findings. If you ran the image, report its size and whether
-`/health/live` answered.
+`/health/ready` answered.

@@ -1,0 +1,62 @@
+namespace ExCollab.Infra.Repositories.Sqlite;
+
+public sealed class SqliteBoardSql : IBoardSql
+{
+    public string InsertBoard => """
+        INSERT INTO Boards (Id, Name, IsSearchable, CreatedAt, UpdatedAt, LastActivityAt)
+        VALUES (@boardId, @name, @isSearchable, @createdAt, @updatedAt, @lastActivityAt);
+        """;
+
+    public string SelectBoard => """
+        SELECT Id, Name, IsSearchable, CreatedAt, UpdatedAt, LastActivityAt
+        FROM Boards
+        WHERE Id = @boardId;
+        """;
+
+    public string UpdateBoard => """
+        UPDATE Boards
+        SET Name = @name, IsSearchable = @isSearchable, LastActivityAt = @now
+        WHERE Id = @boardId;
+        """;
+
+    public string UpdateLastActivity => """
+        UPDATE Boards
+        SET LastActivityAt = @now
+        WHERE Id = @boardId AND LastActivityAt < @staleBefore;
+        """;
+
+    public string UpdateContentTime => """
+        UPDATE Boards
+        SET UpdatedAt = @now, LastActivityAt = @now
+        WHERE Id = @boardId;
+        """;
+
+    public string SelectSearch => """
+        SELECT b.Id, b.Name, b.IsSearchable, b.CreatedAt, b.UpdatedAt, b.LastActivityAt
+        FROM BoardNameSearch s
+        INNER JOIN Boards b ON b.Id = s.BoardId
+        WHERE BoardNameSearch MATCH @query AND b.IsSearchable = 1
+        ORDER BY bm25(BoardNameSearch), b.LastActivityAt DESC
+        LIMIT @limit OFFSET @offset;
+        """;
+
+    public string SelectElements => """
+        SELECT ElementId, Version, VersionNonce, IsDeleted, FileId, Data
+        FROM BoardElements
+        WHERE BoardId = @boardId;
+        """;
+
+    public string UpsertElement => """
+        INSERT INTO BoardElements (BoardId, ElementId, Version, VersionNonce, IsDeleted, FileId, Data, UpdatedAt)
+        VALUES (@boardId, @elementId, @version, @versionNonce, @isDeleted, @fileId, @data, @updatedAt)
+        ON CONFLICT (BoardId, ElementId) DO UPDATE SET
+            Version = excluded.Version,
+            VersionNonce = excluded.VersionNonce,
+            IsDeleted = excluded.IsDeleted,
+            FileId = excluded.FileId,
+            Data = excluded.Data,
+            UpdatedAt = excluded.UpdatedAt
+        WHERE excluded.Version > BoardElements.Version
+            OR (excluded.Version = BoardElements.Version AND excluded.VersionNonce < BoardElements.VersionNonce);
+        """;
+}

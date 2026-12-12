@@ -24,11 +24,15 @@ builder.Services.AddOpenApi();
 
 builder.Services.AddHealthChecks();
 
+builder.Services.AddDatabase(builder.Configuration);
+
 builder.Services.AddProblemDetails();
 
 builder.Services.AddExceptionHandler<GenericExceptionHandler>();
 
 var app = builder.Build();
+
+await app.MigrateDatabaseAsync();
 
 app.UseForwardedHeaders();
 

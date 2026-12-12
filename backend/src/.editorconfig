@@ -38,7 +38,8 @@ dotnet_diagnostic.CA2213.severity = warning
 dotnet_diagnostic.CA1001.severity = warning
 
 # Mark members as static when they do not access instance data (CA1822).
-# Interface implementations are not reported (they cannot be static).
+# The editor also reports interface implementations, which cannot be static
+# (CS0736); the per-database files are exempted at the end of this file.
 dotnet_diagnostic.CA1822.severity = suggestion
 
 #------------------------------------------------------------------------------
@@ -237,3 +238,14 @@ csharp_space_between_method_declaration_parameter_list_parentheses = false
 
 csharp_preserve_single_line_statements = true
 csharp_preserve_single_line_blocks = true
+
+#------------------------------------------------------------------------------
+# Database code (repositories, per-database SQL and dialects, migrators):
+# I<Thing>Sql, IDbErrorClassifier, IBoardSearchDialect and IMigrationDialect
+# members implement an interface, so they cannot be static (CS0736).
+#------------------------------------------------------------------------------
+[ExCollab/Infra/Repositories/**.cs]
+dotnet_diagnostic.CA1822.severity = none
+
+[ExCollab/Infra/Utils/Migrators/**.cs]
+dotnet_diagnostic.CA1822.severity = none

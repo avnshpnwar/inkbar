@@ -3,7 +3,7 @@
 Status: **agreed design; implementation in progress** (see `docs/requirements-status.md`). Last updated 2026-12-12.
 
 This document is the source of truth for the backend (`ExCollab`) and for the
-contract the frontend must follow. Code conventions live in `CLAUDE.md`. This
+contract the frontend must follow. Code conventions live in `AGENTS.md`. This
 file covers *what* we build and *why*.
 
 ---
@@ -271,7 +271,7 @@ backend/src/
 └── ExCollab.LoadTest/                   console: SignalR bot swarm + latency report
 ```
 
-Dependency rules (in addition to `CLAUDE.md`):
+Dependency rules (in addition to `AGENTS.md`):
 
 - Core never references SignalR. Broadcasting goes through the
   `IBoardBroadcaster` port, which Api implements with `IHubContext<BoardHub>`.
@@ -428,14 +428,18 @@ only if no member still has the board open.
 ## 8. Data model
 
 Identifiers are ASCII. MySQL types are shown here; each dialect maps them to
-its own types.
+its own types. MySQL id columns (`Id`, `BoardId`, `ElementId`, `FileId`) use
+`ascii_bin`, so element ids compare case-sensitively, as Excalidraw generates
+them. Ids are passed to the database as text, because SQLite would otherwise
+store a `Guid` as a BLOB.
 
 ### Time (D16)
 
 - **Column types.** MySQL uses `DATETIME(3)`, not `TIMESTAMP`. `TIMESTAMP`
   converts values through the session time zone; `DATETIME` stores exactly
-  what the app writes, which is always UTC. SQLite stores
-  `yyyy-MM-ddTHH:mm:ss.fffZ` text, which sorts correctly as text.
+  what the app writes, which is always UTC. SQLite stores the text that
+  Microsoft.Data.Sqlite writes, `yyyy-MM-dd HH:mm:ss.FFFFFFF` (UTC, no
+  suffix), which sorts correctly as text.
 - **Writes.** The app supplies every timestamp from `TimeProvider`. Column
   defaults (`UTC_TIMESTAMP(3)`, `CURRENT_TIMESTAMP`) exist only as a safety
   net.
@@ -517,9 +521,20 @@ Server defaults are kept as they are:
 - A DBA can change both (server setting plus `OPTIMIZE TABLE`), without any
   code change. This is documented in `docs/operations.md`.
 
-Behaviour to confirm against real MySQL, in the MySQL-gated tests:
-- what a query made only of stopwords returns (expected: nothing);
-- that a required (`+`) stopword is ignored and doesn't block matches.
+InnoDB matches **no rows** when a required (`+`) word is a stopword or shorter
+than the minimum token size: `+revenge +of +sith` finds nothing (checked on
+MySQL 8.4 and MariaDB 11.4). So the MySQL dialect drops those words before it
+builds the query. It doesn't keep its own list. On the first search it reads
+the server's settings once: `innodb_ft_min_token_size`,
+`innodb_ft_enable_stopword`, and the stopword list in use (the table named by
+`innodb_ft_server_stopword_table`, otherwise
+`INFORMATION_SCHEMA.INNODB_FT_DEFAULT_STOPWORD`). Then:
+- "revenge of sith" becomes `+revenge +sith` and finds "Revenge of the Sith";
+- a query with no indexed word left ("of the", "AI") returns an empty list
+  without a database query.
+
+The settings are read once per process because the index is built with them;
+after a DBA changes them, restart the app together with the `OPTIMIZE TABLE`.
 
 **SQLite.** An FTS5 table `BoardNameSearch(BoardId UNINDEXED, Name)` with the
 default `unicode61` tokenizer: no stopwords, case-insensitive. The query
@@ -595,7 +610,7 @@ holds the logic, and each database contributes small parts:
 | `I<Thing>Sql` implementations | SQL text only (upserts, batch deletes, paging) |
 | `IDbErrorClassifier` | Which `DbException`s are retryable (deadlock, lock timeout) |
 | `IMigrationDialect` | Migrations table, migration lock (`GET_LOCK` on MySQL, none on SQLite) |
-| `IBoardSearchDialect` | Builds the full-text query string from the words (MySQL `+a +b`, FTS5 `"a" AND "b"`) |
+| `IBoardSearchDialect` | Builds the full-text query string from the words (MySQL `+a +b` without unindexed words, FTS5 `"a" AND "b"`), or none when no word can match |
 | `Infra/Migrations/<Db>/` | Migration scripts. The migrator fails fast if folders differ. |
 
 `Extensions/DatabaseExtension.cs` holds the **only** provider `switch`. The
@@ -835,7 +850,7 @@ Each milestone ends with: build without new IL warnings, tests passing,
    - Root files (`LICENSE` exists, `.gitignore`, `.dockerignore`,
      `Dockerfile` with a placeholder frontend stage, `dev-compose.yml`,
      `deploy/nginx.conf`, `deploy/entrypoint.sh`).
-   - `CLAUDE.md`, `.github/copilot-instructions.md` and `.claude/skills/`,
+   - `AGENTS.md` (imported by `CLAUDE.md`) and `.claude/skills/`,
      adapted from the reference.
    - The solution, `.editorconfig`, `Global.cs`, `AppJsonContext`, options,
      logging, version and health endpoints.

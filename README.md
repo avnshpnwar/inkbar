@@ -31,7 +31,7 @@ dotnet run --project backend/src/ExCollab --launch-profile http   # http://local
   collaboration protocol, data model, configuration.
 - [docs/requirements-status.md](docs/requirements-status.md): what is done and
   what is pending.
-- [CLAUDE.md](CLAUDE.md): coding conventions for contributors and AI
+- [AGENTS.md](AGENTS.md): coding conventions for contributors and AI
   assistants.
 
 ## License
