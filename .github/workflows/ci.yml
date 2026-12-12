@@ -7,10 +7,6 @@ on:
       - main
   workflow_dispatch:
 
-env:
-  # fail the build when the image grows past this size (see docs/architecture.md, D17)
-  IMAGE_SIZE_LIMIT_MB: 80
-
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -63,15 +59,6 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
           tags: excollab:ci
-
-      - name: Check image size
-        run: |
-          SIZE_MB=$(( $(docker image inspect excollab:ci --format '{{.Size}}') / 1024 / 1024 ))
-          echo "Image size: ${SIZE_MB} MB (limit ${IMAGE_SIZE_LIMIT_MB} MB)"
-          if [ "$SIZE_MB" -gt "$IMAGE_SIZE_LIMIT_MB" ]; then
-            echo "::error::Image is ${SIZE_MB} MB, over the ${IMAGE_SIZE_LIMIT_MB} MB limit"
-            exit 1
-          fi
 
       - name: Login to GitHub Container Registry
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

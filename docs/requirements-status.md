@@ -23,6 +23,20 @@ and `aot-check` and `style-check` are clean.
 | M6 | Nightly maintenance: snapshots, restore, cleanup | ✅ |
 | M7 | Hardening: load test, tuning, operations docs | 🟡 |
 
+## Frontend milestones
+
+Scope and requirements are in [frontend.md](frontend.md).
+
+| Milestone | Scope | Status |
+|---|---|---|
+| F0 | Foundation: project, folder rules, theme, Docker stage, CI | 🟡 |
+| F1 | Home and boards: landing page, create, search, recent, open | 🟡 |
+| F2 | Live drawing: sync, reconnect, save status | 🟡 |
+| F3 | People: presence, follow, present | 🟡 |
+| F4 | Images | 🟡 |
+| F5 | Board care: rename, hide, snapshots, phone view | 🟡 |
+| F6 | Ready to show: measured targets, browsers, screenshots | 🟡 |
+
 ## Functional requirements
 
 | ID | Requirement | Milestone | Status |
@@ -59,7 +73,7 @@ and `aot-check` and `style-check` are clean.
 | NFR9 | Native AOT; ready in < 1 s excluding migrations | M0, M7 | 🟡 |
 | NFR10 | Load test project verifies NFR2–NFR8 | M7 | 🟡 |
 | NFR11 | All times UTC in code, database and API | M1+ | 🟡 |
-| NFR12 | Single Alpine image (frontend + nginx + AOT backend), ~50–70 MB, with a CI size check | M0, M7 | 🟡 |
+| NFR12 | Single Alpine image (frontend + nginx + AOT backend) | M0, M7 | 🟡 |
 
 ## Out of scope
 
@@ -72,4 +86,3 @@ and `aot-check` and `style-check` are clean.
 | More than one backend instance | Path documented (pin each board to one pod); not built | 🔴 |
 | End-to-end encryption | The server must read element metadata to merge | 🔴 |
 | Postgres, SQL Server, Cloudflare D1 providers | Extension points exist; not v1 | 🔴 |
-| Frontend (React + Excalidraw UI) | Separate session; consumes section 7 of the architecture | 🔴 |

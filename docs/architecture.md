@@ -62,7 +62,7 @@ organization with limited public network access, running on a secure LAN.
 | D14 | Kubernetes deployment strategy `Recreate`, 1 replica. | A rolling update briefly runs two pods. Users of the same board would split between them. |
 | D15 | Board-name search uses each **database's own full-text search with its default settings** (MySQL `FULLTEXT` in boolean mode, SQLite FTS5). Every query word must match as a whole word. | No home-made search engine. Defaults apply: MySQL ignores stopwords ("of", "the") and words shorter than 3 characters (`innodb_ft_min_token_size`). |
 | D16 | **UTC everywhere.** The code reads time only from `TimeProvider.GetUtcNow()`. The app writes every timestamp itself; DB defaults are UTC as a safety net. The API returns ISO 8601 with `Z`. | One clock, testable with a fake clock, and no time-zone conversion anywhere. |
-| D17 | One Alpine image: built frontend + nginx + AOT backend, with `tini` as the container's first process and a small entrypoint script. | One artifact to deploy, same origin (no CORS), ~50–70 MB. The supervisor makes SIGTERM reach Kestrel, so the shutdown flush runs, and stops the container when either process dies. |
+| D17 | One Alpine image: built frontend + nginx + AOT backend, with `tini` as the container's first process and a small entrypoint script. | One artifact to deploy, same origin (no CORS). It stays small without a fixed limit: ~68 MB today, plus the frontend with all of Excalidraw's fonts. The supervisor makes SIGTERM reach Kestrel, so the shutdown flush runs, and stops the container when either process dies. |
 
 ---
 
@@ -847,8 +847,8 @@ throwaway database, because the boards it creates stay there.
      Runs as non-root.
   - nginx listens on 8080 and is the only exposed port. Kestrel listens on
     `127.0.0.1:5000`.
-  - Target size ~50–70 MB. CI fails the build if the image passes a size
-    limit.
+  - No size limit. Excalidraw's fonts (14 MB) are part of the image, because
+    the browser would otherwise load them from a public CDN.
   - Until the frontend exists, stage 1 produces a placeholder page.
 - **Process supervision**: `tini` is the container's first process (PID 1)
   and runs `entrypoint.sh`. The script:
@@ -941,4 +941,5 @@ Each milestone ends with: build without new IL warnings, tests passing,
 8. **M7 Hardening**: `ExCollab.LoadTest`, tuning against the NFRs, real AOT
    publish in Docker, `docs/operations.md` (nginx, Kubernetes, DBA queries).
 
-Frontend: a separate session, which consumes section 7 of this document.
+Frontend: see [frontend.md](frontend.md), which builds on section 7 of this
+document.

@@ -100,8 +100,7 @@ the migrator and the health check. The tests run under JIT, so a Dapper
 call is proven under AOT only once an API or hub test path reaches it in
 the image.
 
-CI builds the same image on every pull request and fails if the image passes
-`IMAGE_SIZE_LIMIT_MB` (`.github/workflows/ci.yml`).
+CI builds the same image on every pull request (`.github/workflows/ci.yml`).
 
 ## Report
 
