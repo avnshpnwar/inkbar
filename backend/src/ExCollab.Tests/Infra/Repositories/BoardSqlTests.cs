@@ -20,6 +20,18 @@ public sealed partial class BoardSqlTests
     }
 
     [Fact]
+    public void EveryDatabaseUsesTheSameFileParameters()
+    {
+        var mySql = GetStatements(new MySqlBoardFileSql()).Select(GetParameters);
+
+        var sqlite = GetStatements(new SqliteBoardFileSql()).Select(GetParameters);
+
+        Assert.All(sqlite, parameters => Assert.NotEmpty(parameters));
+
+        Assert.Equal(sqlite, mySql);
+    }
+
+    [Fact]
     public void MySqlUpsertAssignsVersionLast()
     {
         var upsert = new MySqlBoardSql().UpsertElement;
@@ -65,6 +77,14 @@ public sealed partial class BoardSqlTests
         sql.SelectSearch,
         sql.SelectElements,
         sql.UpsertElement
+    ];
+
+    private static string[] GetStatements(IBoardFileSql sql) =>
+    [
+        sql.InsertFile,
+        sql.CountFile,
+        sql.SelectTotalFileBytes,
+        sql.SelectFile
     ];
 
     private static string[] GetParameters(string sql)

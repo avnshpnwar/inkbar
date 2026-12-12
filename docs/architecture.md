@@ -592,7 +592,7 @@ any future multi-instance setup).
 
 ### Operational requirements
 
-- MySQL 8.0+ or MariaDB 10.6+, InnoDB.
+- MySQL 8.4+ or MariaDB 11.4+, InnoDB.
 - `max_allowed_packet` ≥ 64 MB, because snapshots and files are written in a
   single statement.
 
@@ -603,7 +603,7 @@ any future multi-instance setup).
 | Worker | Cadence | Work (logic in Core services) |
 |---|---|---|
 | BroadcastWorker | `ElementTickMs` 100 / `PresenceTickMs` 50 | For each active board with pending changes, build one frame under the lock and send it to the group outside the lock. Viewport frames go to followers. |
-| PersistenceWorker | Checks every 1 s | Flush boards whose oldest unsaved change is ≥ `AutosaveSeconds` (10) old, or that have 0 members. At most `MaxConcurrentFlushes` (4) at a time. On failure: keep the changes unsaved and retry with exponential backoff up to 60 s. `/health/ready` reports degraded meanwhile. Also evicts idle boards (5.4). On shutdown: flush everything. |
+| PersistenceWorker | Checks every 1 s | Flush boards whose oldest unsaved change is ≥ `AutosaveSeconds` (10) old, or that have 0 members. At most `MaxConcurrentFlushes` (4) at a time. On failure: keep the changes unsaved and retry with exponential backoff up to 60 s. `/health/ready` reports degraded meanwhile. Also evicts idle boards (5.4). On shutdown: flush everything, with up to 3 attempts 1 s apart, and log an error if any board is still unsaved. |
 | NightlyMaintenanceWorker | `RunAtUtc` 03:00 | The steps below, in order. |
 
 Nightly steps. Every delete runs in batches of `DeleteBatchSize` so it never
@@ -666,7 +666,7 @@ Development and from environment variables in production.
 |---|---|---|
 | `Database:Provider` | `MySql` | `MySql`, `MariaDb`, `Sqlite` (case-insensitive) |
 | `Database:ConnectionString` | required | Secret |
-| `CorsOptions:AllowedUrls` | `[]` | CORS origins of the frontend, for split deployments only (`AllowedSitesExtension`) |
+| `CorsOptions:AllowedUrls` | `[]` | CORS origins of the frontend, for split deployments and local frontend development (`AllowedSitesExtension`). List each origin: `*` does not work, because the policy allows credentials, which SignalR's browser client sends by default |
 | `Collab:ElementTickMs` | 100 | |
 | `Collab:PresenceTickMs` | 50 | |
 | `Collab:MaxMembersPerBoard` | 50 | |
@@ -706,8 +706,9 @@ boilerplate, for example "the second save throws". Stateful collaborators,
 such as an in-memory board repository, stay hand-written fakes in `Fakes/`.
 Moq is not used. Timers, eviction and all time-based rules are tested
 through `TimeProvider` with `FakeTimeProvider`
-(`Microsoft.Extensions.TimeProvider.Testing`). Both packages are in the test
-project only, and no test sleeps. Repository, migration, API and hub tests run on a
+(`Microsoft.Extensions.TimeProvider.Testing`). Both packages belong in the test
+project only (NSubstitute is added with the first test that needs it), and no
+test sleeps. Repository, migration, API and hub tests run on a
 temporary SQLite file. The aim is sensible coverage of the logic that can
 break, not a percentage.
 

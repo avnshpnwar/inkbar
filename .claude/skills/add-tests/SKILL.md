@@ -30,7 +30,8 @@ fix.
   test when they do.
 - Fakes in `Fakes/` are hand-written classes for stateful collaborators. Add
   one when several tests need the same in-memory behaviour.
-- NSubstitute for one-off behaviour:
+- NSubstitute for one-off behaviour (not referenced yet: add the package to
+  `ExCollab.Tests.csproj` with the first test that needs it):
   `repository.SaveElementsAsync(default!, default!, default).ThrowsAsync(...)`.
 - `FakeTimeProvider`: register it in place of `TimeProvider.System` and move
   time with `Advance`. Set a non-UTC `LocalTimeZone` in tests that check UTC

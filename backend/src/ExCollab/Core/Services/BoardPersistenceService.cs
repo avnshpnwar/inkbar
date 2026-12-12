@@ -11,6 +11,10 @@ public sealed class BoardPersistenceService(
 {
     private const int MAX_RETRY_DELAY_SECONDS = 60;
 
+    private const int MAX_FLUSH_ATTEMPTS = 3;
+
+    private static readonly TimeSpan flushRetryDelay = TimeSpan.FromSeconds(1);
+
     // boards whose last save failed, and when to try again
     private readonly ConcurrentDictionary<Guid, SaveFailure> failures = new();
 
@@ -33,15 +37,27 @@ public sealed class BoardPersistenceService(
     }
 
     // saves every board with unsaved changes now, ignoring the autosave delay and
-    // any retry backoff
-    public async Task FlushAllAsync(CancellationToken cancellationToken)
+    // any retry backoff; returns how many boards still have unsaved changes
+    public async Task<int> FlushAllAsync(CancellationToken cancellationToken)
     {
-        var unsavedSessions = boardRegistry
-            .GetSessions()
-            .Where(s => s.OldestUnsavedAt != null)
-            .ToList();
+        for (var attempt = 1; ; attempt++)
+        {
+            await FlushAsync(GetUnsavedSessions(), cancellationToken);
 
-        await FlushAsync(unsavedSessions, cancellationToken);
+            var unsavedCount = GetUnsavedSessions().Count;
+
+            if (unsavedCount == 0 || attempt == MAX_FLUSH_ATTEMPTS)
+                return unsavedCount;
+
+            await Task.Delay(flushRetryDelay, timeProvider, cancellationToken);
+        }
+    }
+
+    private List<BoardSession> GetUnsavedSessions()
+    {
+        return [.. boardRegistry
+            .GetSessions()
+            .Where(s => s.OldestUnsavedAt != null)];
     }
 
     private bool IsDue(BoardSession boardSession, DateTimeOffset autosaveBefore, DateTimeOffset now)

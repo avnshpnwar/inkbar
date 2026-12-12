@@ -156,7 +156,7 @@ public sealed class BoardPersistenceServiceTests : IDisposable
 
         second.ApplyElements([Element("b", 1, 1)]);
 
-        await persistence.FlushAllAsync(CancellationToken.None);
+        Assert.Equal(0, await persistence.FlushAllAsync(CancellationToken.None));
 
         Assert.Equal(2, repository.SavedBatches.Count);
 
@@ -165,6 +165,34 @@ public sealed class BoardPersistenceServiceTests : IDisposable
         Assert.Null(second.OldestUnsavedAt);
 
         Assert.Null(unchanged.OldestUnsavedAt);
+    }
+
+    [Theory]
+    [InlineData(2, 0)]
+    [InlineData(3, 1)]
+    public async Task ShutdownFlushRetriesAndReportsUnsavedBoardsAsync(int failingSaves, int expectedUnsaved)
+    {
+        var boardSession = await JoinBoardAsync();
+
+        boardSession.ApplyElements([Element("a", 1, 1)]);
+
+        repository.FailingSaves = failingSaves;
+
+        var flush = persistence.FlushAllAsync(CancellationToken.None);
+
+        // the flush waits on the fake clock between attempts
+        while (!flush.IsCompleted)
+        {
+            timeProvider.Advance(TimeSpan.FromSeconds(1));
+
+            await Task.Yield();
+        }
+
+        Assert.Equal(expectedUnsaved, await flush);
+
+        Assert.Equal(3, repository.SaveAttempts);
+
+        Assert.Equal(expectedUnsaved == 0, boardSession.OldestUnsavedAt == null);
     }
 
     [Fact]

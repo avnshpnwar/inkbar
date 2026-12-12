@@ -538,7 +538,8 @@ internal static class BoardApiHandler
   underscores; async ones end in `Async`.
 - Stateful collaborators are hand-written fakes in `Fakes/` (for example an
   in-memory repository). **NSubstitute** is allowed where a fake would be
-  boilerplate (for example "the second call throws"). Do not use Moq.
+  boilerplate (for example "the second call throws"); add the package with
+  the first test that needs it. Do not use Moq.
 - Time-dependent code is tested with `FakeTimeProvider`
   (`Microsoft.Extensions.TimeProvider.Testing`). No test sleeps.
 - Repository, migration, API and hub tests run on a real temporary SQLite

@@ -54,5 +54,8 @@ public sealed class HostApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await client.SendAsync(request);
 
         Assert.Equal(allowed, response.Headers.Contains("Access-Control-Allow-Origin"));
+
+        // SignalR's browser client sends credentials by default
+        Assert.Equal(allowed, response.Headers.Contains("Access-Control-Allow-Credentials"));
     }
 }

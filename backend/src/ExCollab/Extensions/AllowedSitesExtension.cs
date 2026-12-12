@@ -17,7 +17,9 @@ public static class AllowedSitesExtension
                     policy
                         .WithOrigins(corsOptions.AllowedUrls)
                         .AllowAnyHeader()
-                        .AllowAnyMethod();
+                        .AllowAnyMethod()
+                        // SignalR's browser client sends credentials by default
+                        .AllowCredentials();
                 });
             });
 

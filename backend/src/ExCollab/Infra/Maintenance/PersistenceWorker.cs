@@ -36,7 +36,14 @@ public sealed class PersistenceWorker(
         await base.StopAsync(cancellationToken);
 
         // no token: the flush must finish even when the host's stop timeout runs out
-        await boardPersistenceService.FlushAllAsync(CancellationToken.None);
+        var unsavedCount = await boardPersistenceService.FlushAllAsync(CancellationToken.None);
+
+        if (unsavedCount > 0)
+        {
+            logger.LogError("Shutdown flush failed: {BoardCount} boards still have unsaved changes", unsavedCount);
+
+            return;
+        }
 
         logger.LogInformation("Shutdown flush completed");
     }

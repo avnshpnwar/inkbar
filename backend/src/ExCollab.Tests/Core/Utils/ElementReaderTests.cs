@@ -43,7 +43,7 @@ public sealed class ElementReaderTests
     [Fact]
     public void EscapedIdIsDecoded()
     {
-        var entry = ReadValid(Encoding.UTF8.GetBytes("""{"id":"ab","version":1,"versionNonce":1}"""));
+        var entry = ReadValid(Encoding.UTF8.GetBytes("""{"id":"\u0061b","version":1,"versionNonce":1}"""));
 
         Assert.Equal("ab", entry.ElementId);
     }
