@@ -23,10 +23,10 @@ your own network.
 ---
 
 > [!IMPORTANT]
-> **The backend works. The drawing page does not exist yet.** Today you get the
-> server and its API, not a whiteboard in your browser. The frontend (React +
-> `@excalidraw/excalidraw`) is the next big step, and
-> [help is very welcome](CONTRIBUTING.md#where-help-is-needed).
+> **The server works. The whiteboard page is only starting.** You can open an
+> empty board in your browser and draw, but it is not connected to the server
+> yet: nothing is saved or shared. The [frontend plan](docs/frontend.md) shows
+> what comes next, and [help is very welcome](CONTRIBUTING.md#where-help-is-needed).
 
 > [!WARNING]
 > **There is no login, by design.** Anyone who can reach the server can create
@@ -37,7 +37,7 @@ your own network.
 
 - **Your drawings stay with you.** One container on your own machine. No
   accounts, no cloud service.
-- **Small.** The image is about 68 MB and uses about 130 MB of memory with 100
+- **Small.** The image is about 105 MB and uses about 130 MB of memory with 100
   people connected.
 - **Hard to lose work.** Changes are saved within 10 seconds and on every clean
   shutdown. Nightly snapshots let you go back.
@@ -71,7 +71,8 @@ cd realtime-excalidraw-collab
 docker compose up -d --build
 ```
 
-Open <http://localhost:8080/api/swagger> to try the API, or create a board from
+Open <http://localhost:8080> to see the page,
+<http://localhost:8080/api/swagger> to try the API, or create a board from
 the command line:
 
 ```bash

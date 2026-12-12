@@ -1,10 +1,19 @@
 # syntax=docker/dockerfile:1
 
 # --- FRONTEND STAGE ---
-# Placeholder until frontend/ exists. It will become a Node stage that runs the
-# Vite build and leaves the static files in /dist.
-FROM alpine:3.22 AS frontend
-COPY ./deploy/placeholder/ /dist/
+FROM node:26-alpine AS frontend
+WORKDIR /src
+
+# the same version as packageManager in package.json
+RUN npm install --global pnpm@12.23.0
+
+# 1. Packages: only the manifests, so this layer is cached
+COPY ./frontend/package.json ./frontend/pnpm-lock.yaml ./frontend/pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile
+
+# 2. Static files, with Excalidraw's fonts
+COPY ./frontend/ ./
+RUN pnpm build --outDir /dist --emptyOutDir
 
 # --- BACKEND BUILD STAGE ---
 FROM mcr.microsoft.com/dotnet/sdk:11.0-alpine AS backend

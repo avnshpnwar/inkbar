@@ -23,6 +23,8 @@ This is the only instruction file. `CLAUDE.md` just imports it
   requirements, protocol, data model, configuration and build order. Read the
   relevant section before changing behaviour. A change that contradicts it
   needs the user's approval, and then an update of the document.
+- `docs/frontend.md` is the same for the frontend: screens, requirements,
+  decisions (FD1–FD11) and milestones (F0–F6).
 - `docs/operations.md` is the hosting guide. Update it when a setting, the
   image or the way to run it changes.
 - `docs/requirements-status.md` tracks implementation. When a milestone is
@@ -36,8 +38,8 @@ built on the `@excalidraw/excalidraw` npm package. It is an ASP.NET Core 11
 minimal API plus a SignalR hub, published with **Native AOT**. There is no
 authentication: anyone with a board link joins with a display name.
 
-- Repository layout: `backend/` (this .NET code), `frontend/` (separate
-  session), `deploy/` (nginx config, container entrypoint), `docs/`. The
+- Repository layout: `backend/` (this .NET code), `frontend/` (React,
+  see "Frontend" below), `deploy/` (nginx config, container entrypoint), `docs/`. The
   `Dockerfile`, `compose.yml` (SQLite quick start for users),
   `dev-compose.yml` (local stack only), `.gitignore` and `.dockerignore` live
   at the root, next to `README.md`, `CONTRIBUTING.md` and `SECURITY.md`.
@@ -86,6 +88,12 @@ dotnet run --project backend/src/ExCollab --launch-profile http
 
 # check style/naming rules from .editorconfig in the build output
 dotnet build backend/src/ExCollab/ExCollab.csproj -p:EnforceCodeStyleInBuild=true
+
+# frontend: dev server on http://localhost:3000, proxies /api and /hubs to port 5000
+cd frontend && pnpm install && pnpm dev
+
+# frontend: style, folder rules and types (what CI runs); "pnpm fix" formats
+cd frontend && pnpm check
 
 # the real image: frontend + nginx + native AOT backend (Alpine, linux-musl-x64)
 docker build -t excollab .
@@ -560,6 +568,48 @@ internal static class BoardApiHandler
 - Build the Docker image only when the user asks. It takes minutes; when a
   change needs it, say so instead.
 
+## Frontend (`frontend/`)
+
+React 19, TypeScript 7, Vite, pnpm, MUI with Lucide icons, and
+`@excalidraw/excalidraw`. The C# rules above do not apply here.
+
+```
+frontend/
+├── scripts/copy-fonts.mjs   copies Excalidraw's fonts into public/ (not committed)
+├── biome.json               formatter, linter and folder rules
+└── src/
+    ├── core/                rules: sync, reconnect; ports.ts holds the interfaces
+    ├── infra/               SignalR, fetch, localStorage
+    ├── features/home|board/ pages with their own components
+    ├── ui/                  theme and shared components
+    └── app/                 start-up, routes; creates and connects everything
+```
+
+- **Folder rules** (docs/frontend.md section 6) are checked by `pnpm check`:
+  `core` uses only itself, `infra` uses `core`, `ui` uses only React and MUI,
+  a feature uses `core`, `ui` and itself, `app` uses everything. Never switch a
+  rule off to make an import work. Add an interface to `core/ports.ts`. A new
+  feature folder needs its own block in `biome.json`.
+- **Decisions live in `core`, components only show things.** `core` gets its
+  connection, editor and clock from outside, so it can be tested later without a
+  browser. No automated frontend tests for now.
+- **Excalidraw** is used only in `features/board`, only through its public API,
+  and stays on an exact version.
+- **No request to another server.** Fonts, icons and scripts come from our own
+  image. `deploy/nginx.conf` enforces this with a Content Security Policy; do not
+  loosen it without asking. The board's address is its key: never put it in a link
+  to another site.
+- **Must work on plain HTTP** (`http://server:8080`), where browsers have no
+  `crypto.randomUUID`, `crypto.subtle` or `navigator.clipboard`.
+- **Packages**: only those in docs/frontend.md FN-11. Ask before adding one.
+  Versions are exact. The pnpm version is in `package.json` and `Dockerfile`; change
+  both together.
+- **Style**: Biome formats (2 spaces, single quotes, 100 columns). Named exports.
+  One component per file, named like the file. Imports across folders use `@/`.
+  No `any`, no `!`. Few comments, the same as in C#.
+- **Texts** are short, plain and professional English. No product name: the
+  pages say "Whiteboard".
+
 ## Skills (`.claude/skills/`)
 
 Task playbooks in the open Agent Skills format, one folder per skill:
@@ -608,4 +658,5 @@ copies or symlinks in other tool folders.
    calls Core services only.
 8. Time comes from `TimeProvider` and is UTC. Element and presence payloads
    stay opaque.
-9. `docs/requirements-status.md` reflects what is now done.
+9. Frontend changes: `pnpm check` and `pnpm build` pass in `frontend/`.
+10. `docs/requirements-status.md` reflects what is now done.

@@ -354,6 +354,18 @@ additions get normal automated tests, like the rest of the backend.
 | **Our icons next to `?`** depend on how Excalidraw lays out its corner | Keep the placement in one file, and check it at every Excalidraw update |
 | **The leave warning may appear often**, because a board being drawn on is nearly always a few seconds behind | Saving starts as soon as someone tries to leave. If it still annoys people, warn only for changes that have not reached the server |
 | Excalidraw changes its API | Exact version (FD3). Only one folder, `features/board`, touches it |
-| The newest Vite and TypeScript with an older Excalidraw build | F0 proves this first. If TypeScript 7 causes trouble, we go back to 6 |
+| The newest Vite and TypeScript with an older Excalidraw build | Works since F0. If TypeScript 7 causes trouble later, we go back to 6 |
 | Many people drawing makes the browser slow | Apply updates once per frame, and measure at F3, not only at the end |
-| Excalidraw features that need the internet, such as its public library page and web embeds | F0 lists them. We hide or block what cannot work on a private network |
+| Excalidraw features that need the internet | See the list below |
+
+**Excalidraw without the internet** (checked in F0, in Edge)
+
+| Feature | What happens |
+|---|---|
+| Fonts, including Chinese and Japanese | Come from our server. The build also removes the address of the public CDN from Excalidraw's code |
+| Mermaid diagrams, PNG export | Work |
+| SVG export | Works. The file is about 150 KB larger, because shrinking the fonts needs `eval`, which our security policy forbids |
+| Web pages inside a board (YouTube, Figma, ...) | Switched off: they need other servers |
+| "Browse libraries" | Opens Excalidraw's public site in a new tab, without the link to the board. Adding a library from there does not work yet. We keep the button, because libraries are worth supporting later |
+| Links to GitHub, X, Discord, YouTube, the blog and the documentation | Removed from the menu and the Help window. Everything else in both stays. The Help links are hidden by their CSS class, so check them at every Excalidraw update |
+| AI features | Switched off |

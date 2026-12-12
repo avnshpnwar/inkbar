@@ -29,7 +29,7 @@ Scope and requirements are in [frontend.md](frontend.md).
 
 | Milestone | Scope | Status |
 |---|---|---|
-| F0 | Foundation: project, folder rules, theme, Docker stage, CI | 🟡 |
+| F0 | Foundation: project, folder rules, theme, Docker stage, CI | ✅ |
 | F1 | Home and boards: landing page, create, search, recent, open | 🟡 |
 | F2 | Live drawing: sync, reconnect, save status | 🟡 |
 | F3 | People: presence, follow, present | 🟡 |

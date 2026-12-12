@@ -18,7 +18,7 @@ Harassment is not accepted.
 
 | What | Good for |
 |---|---|
-| **The frontend**: React + `@excalidraw/excalidraw`. The contract is ready in [architecture.md, section 7](docs/architecture.md#7-collaboration-protocol) | React developers; the biggest gap |
+| **The frontend**: React + `@excalidraw/excalidraw`. Start with the [plan](docs/frontend.md) and the [protocol](docs/architecture.md#7-collaboration-protocol) | React developers; the biggest gap |
 | **Try it and tell us** what was confusing in the [hosting guide](docs/operations.md) | Everyone |
 | **Runtime metrics**: boards in memory, people, save failures (FR13a) | .NET developers |
 | **Less CPU per person**: CPU is the limit today, not memory | People who enjoy profiling |
@@ -72,6 +72,18 @@ docker compose -f dev-compose.yml up -d mysql
 dotnet run --project backend/src/ExCollab --launch-profile http
 ```
 
+For the frontend you also need [Node.js](https://nodejs.org) 22.22 or newer and
+[pnpm](https://pnpm.io/installation) 12. Start the server as above, then open
+<http://localhost:3000>:
+
+```bash
+cd frontend
+pnpm install
+pnpm dev
+```
+
+`pnpm check` checks style, folder rules and types. `pnpm fix` formats the code.
+
 ### Where things are
 
 | Folder | What |
@@ -81,6 +93,7 @@ dotnet run --project backend/src/ExCollab --launch-profile http
 | `backend/src/ExCollab/Api` | HTTP endpoints and the SignalR hub |
 | `backend/src/ExCollab.Tests` | Tests |
 | `backend/src/ExCollab.LoadTest` | Simulates many people |
+| `frontend/src` | The web pages. [AGENTS.md](AGENTS.md#frontend-frontend) explains the folders |
 | `deploy` | nginx config and container start script |
 | `docs` | Design, status and hosting guide |
 
@@ -139,12 +152,13 @@ Start small: the simulated people need CPU too.
 
 - [ ] It does one thing, and the description says what and why.
 - [ ] `dotnet test backend/src/ExCollab.slnx` passes, with no new warnings.
+- [ ] Frontend changes: `pnpm check` and `pnpm build` pass in `frontend/`.
 - [ ] New behaviour has a test.
 - [ ] SQL changes were tested on MySQL or MariaDB too. Say which.
 - [ ] The docs match the new behaviour.
 - [ ] Commit messages have a short subject line and say why.
 
-CI runs the tests and builds the native image for every pull request.
+CI runs the tests and the frontend checks, and builds the native image for every pull request.
 
 ## Using AI assistants
 

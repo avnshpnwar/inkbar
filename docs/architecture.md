@@ -840,7 +840,7 @@ throwaway database, because the boards it creates stay there.
   `/data` volume), `dev-compose.yml` (app + MySQL 8.4 for local runs), `.dockerignore`, `.gitignore` (backend and frontend),
   `deploy/nginx.conf`, `deploy/entrypoint.sh`.
 - **Image (D17)**, built in stages:
-  1. Node stage: Vite build of `frontend/`.
+  1. Node stage: Vite build of `frontend/`, with Excalidraw's fonts.
   2. .NET SDK Alpine stage: Native AOT publish for `linux-musl-x64`.
   3. Final stage on Alpine: `nginx`, `tini` and the AOT runtime dependencies
      (installed with `apk`), the frontend `dist/`, and the backend binary.
@@ -849,7 +849,6 @@ throwaway database, because the boards it creates stay there.
     `127.0.0.1:5000`.
   - No size limit. Excalidraw's fonts (14 MB) are part of the image, because
     the browser would otherwise load them from a public CDN.
-  - Until the frontend exists, stage 1 produces a placeholder page.
 - **Process supervision**: `tini` is the container's first process (PID 1)
   and runs `entrypoint.sh`. The script:
   - starts Kestrel, then nginx;
@@ -863,13 +862,15 @@ throwaway database, because the boards it creates stay there.
     `proxy_read_timeout 120s`.
   - Everything else → the SPA, with `try_files ... /index.html` so
     `/board/<uuid>` survives a refresh.
+  - A Content Security Policy on the pages: the browser may only talk to this
+    server. Web pages cannot be embedded in a board.
   - gzip for static assets, and long-term caching for hashed asset files.
   - `client_max_body_size` matches `Files:MaxFileBytes`.
 - **Self-hosted Excalidraw assets**: the frontend must bundle Excalidraw's
   fonts and assets and set `EXCALIDRAW_ASSET_PATH`. By default the package
   loads them from a public CDN, which the organization's network blocks.
 - **CI** (GitHub Actions):
-  - On pull requests: build, test, AOT publish.
+  - On pull requests: build, test, frontend checks, AOT publish.
   - On `main`: build and push to `ghcr.io/<owner>/excollab` (`ghcr.io` is
     whitelisted on the deployment side).
 - **Hosting is decoupled**: the bundled image is the default, but the pieces
