@@ -159,7 +159,7 @@ Dependency rules:
   an implementation in `Infra/...` (or `Api/...` for SignalR), and a
   registration in `Program.cs`.
 - **Database support** is one shared implementation plus small per-database
-  parts: `I<Thing>Sql` (SQL text), `IDbErrorClassifier` (retryable errors),
+  parts: `I<Thing>Sql` (SQL text), `IDbErrorClassifier` (retryable and duplicate-key errors),
   `IMigrationDialect` (migrations table, lock) and `IBoardSearchDialect`
   (full-text query string). `Extensions/DatabaseExtension.cs` holds the
   **only** provider `switch`. Adding a database means new classes, a
@@ -550,6 +550,8 @@ internal static class BoardApiHandler
 - Not covered by unit tests: Native AOT (tests run under JIT, so the
   `aot-check` skill and the Docker build are still needed) and load (the
   `ExCollab.LoadTest` project, added in M7).
+- Build the Docker image only when the user asks. It takes minutes; when a
+  change needs it, say so instead.
 
 ## Skills (`.claude/skills/`)
 

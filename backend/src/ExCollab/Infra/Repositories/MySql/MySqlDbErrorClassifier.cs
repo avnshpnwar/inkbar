@@ -10,4 +10,9 @@ public sealed class MySqlDbErrorClassifier : IDbErrorClassifier
             ErrorCode: MySqlErrorCode.LockDeadlock or MySqlErrorCode.LockWaitTimeout
         };
     }
+
+    public bool IsDuplicateKey(DbException exception)
+    {
+        return exception is MySqlException { ErrorCode: MySqlErrorCode.DuplicateKeyEntry };
+    }
 }

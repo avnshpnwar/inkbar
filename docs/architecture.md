@@ -198,7 +198,9 @@ BoardSession
                   presenceChanged }
   Followers       leaderUserId → set of follower userIds
   ResidentBytes   sum of Data lengths + fixed overhead per entry
-  LastActivityAt, State (Loading | Active | Evicting)
+  LastActivityAt  last edit, join or leave
+  IsEvicted       set once under the lock; an evicted session is never used
+                  again
 ```
 
 - **One lock per board** (`System.Threading.Lock`), held only for CPU work
@@ -212,22 +214,31 @@ BoardSession
 
 ### 5.4 Board registry
 
-A singleton `ConcurrentDictionary<Guid, BoardSession>`:
+A singleton `ConcurrentDictionary<Guid, Lazy<Task<OpenOutcome>>>`. A load
+ends in a session, `BoardNotFound` or `ServerBusy` (a `readonly union`).
 
 - **Single load**: concurrent first joins of the same board trigger exactly
-  one DB load, and every caller awaits the same task.
+  one DB load, and every caller awaits the same task. A caller that cancels
+  only stops waiting; the load itself runs to the end.
+- Only a loaded session stays in the dictionary. An unknown board, a refused
+  load or a failed load is removed, so the next request tries again.
 - **Load limit**: at most `Residency:MaxConcurrentLoads` (8) loads at a time,
   to absorb a reconnect storm after a restart.
+- **Members**: at most `Collab:MaxMembersPerBoard` (50); one more join gets
+  `BoardFull`. A join and a leave both count as activity.
 - **Eviction**: a board is evicted when it has 0 members, no unsaved changes,
   and `EvictAfterSeconds` (60) have passed since its last activity. A
-  page refresh therefore doesn't trigger a reload.
+  page refresh therefore doesn't trigger a reload. `PersistenceWorker` runs
+  the check after each save pass.
 - **Budget**: when loading a board would exceed `MaxResidentBytes`, idle saved
-  boards are evicted first, least recently used, ignoring the grace period. If
-  that isn't enough, the load is refused: HTTP **503** and hub error
-  `ServerBusy`. Members already on a board are never cut off.
-- A join that arrives while its board is `Evicting` waits for the eviction to
-  finish, then reloads.
-
+  boards are evicted first, least recently active, ignoring the grace period.
+  If that isn't enough, the load is refused: HTTP **503** and hub error
+  `ServerBusy`. Members already on a board are never cut off. Loads that
+  finish at the same moment may overshoot the budget slightly; the gap
+  between the budget (1.5 GB) and the process limit absorbs it.
+- Eviction and joining take the board lock, so a join either lands before the
+  eviction (and stops it) or sees `IsEvicted` and loads the board again from
+  the database, with a new epoch.
 ---
 
 ## 6. Component architecture
@@ -312,15 +323,15 @@ Dependency rules (in addition to `AGENTS.md`):
 |---|---|---|
 | POST | `/boards` | Body `{ name, isSearchable? }` → `201 { id }`, or `400` |
 | GET | `/boards/{id}` | `200 { id, name, isSearchable, createdAt, updatedAt }`, or `404` |
-| PATCH | `/boards/{id}` | Body `{ name?, isSearchable? }` → `200` board, `400`, or `404` |
-| GET | `/boards/search?q=&page=&pageSize=` | `200 { items: [ { id, name, updatedAt } ], page, pageSize }`. `400` if `q` has no words. `pageSize` defaults to 20, maximum 50. |
-| GET | `/boards/{id}/scene` | `200 { epoch, seq, elements: [ ...raw ] }` (gzip/brotli), `404`, or `503` (busy) |
-| PUT | `/boards/{id}/files/{fileId}` | Raw bytes, `Content-Type` = mime. `201` new, `200` already present, `404`, `413` too large, `415` mime type not allowed |
+| PATCH | `/boards/{id}` | Body `{ name?, isSearchable? }` → `200` board, `400` (also when both are missing), or `404` |
+| GET | `/boards/search?q=&page=&pageSize=` | `200 { items: [ { id, name, updatedAt } ], page, pageSize }`. `400` if `q` has no words. `page` starts at 1, maximum 1000. `pageSize` defaults to 20, maximum 50. |
+| GET | `/boards/{id}/scene` | `200 { epoch, seq, elements: [ ...raw ] }` (gzip by nginx), `404`, or `503` (busy) |
+| PUT | `/boards/{id}/files/{fileId}` | Raw bytes, `Content-Type` = mime. `201` new, `200` already present (even on a full board), `400` empty body or invalid `fileId`, `404`, `413` too large (file or board total), `415` mime type not allowed |
 | GET | `/boards/{id}/files/{fileId}` | Bytes with `Cache-Control: public, max-age=31536000, immutable`, `ETag`, `404` |
 | GET | `/boards/{id}/snapshots` | `200 [ { id, takenAt, elementCount } ]` |
 | POST | `/boards/{id}/snapshots/{snapshotId}/restore` | `201 { id: newBoardId }`, or `404` |
 | GET | `/version` | Build version |
-| GET | `/health/live`, `/health/ready` | Liveness; readiness (DB reachable, not over the memory budget) |
+| GET | `/health/live`, `/health/ready` | Liveness; readiness (DB reachable; degraded while saves fail or boards exceed the memory budget) |
 
 - Elements in `/scene` include tombstones, so clients can reconcile deletes.
 - `/scene` loads the board into memory if it isn't already there.
@@ -329,6 +340,11 @@ Dependency rules (in addition to `AGENTS.md`):
 - Files are served with `X-Content-Type-Options: nosniff` and
   `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; sandbox`.
   An uploaded SVG therefore cannot run script on the API origin.
+- A file never changes, so its `ETag` is its size and creation time, and
+  `If-None-Match` gets `304`. `Content-Type` parameters (`; charset=...`)
+  are ignored.
+- `Files:MaxBoardFileBytes` is checked before the insert, so uploads that
+  run at the same moment may pass it by a few files.
 
 ### 7.2 SignalR hub `/hubs/board?boardId={uuid}`
 
@@ -506,7 +522,9 @@ file cleanup never has to decompress snapshots.
 
 - trim, maximum 200 characters;
 - split on whitespace;
-- remove characters that are full-text operators: `+ - < > ( ) ~ * " @`;
+- replace characters that are full-text operators with spaces:
+  `+ - < > ( ) ~ * " @`. `real-time` becomes two words, as both databases
+  index it;
 - drop empty words;
 - if no words remain, return `400`.
 
@@ -620,7 +638,7 @@ holds the logic, and each database contributes small parts:
 | Per-database part | Responsibility |
 |---|---|
 | `I<Thing>Sql` implementations | SQL text only (upserts, batch deletes, paging) |
-| `IDbErrorClassifier` | Which `DbException`s are retryable (deadlock, lock timeout) |
+| `IDbErrorClassifier` | Which `DbException`s are retryable (deadlock, lock timeout), and which are a duplicate key (an upload of a file the board already has) |
 | `IMigrationDialect` | Migrations table, migration lock (`GET_LOCK` on MySQL, none on SQLite) |
 | `IBoardSearchDialect` | Builds the full-text query string from the words (MySQL `+a +b` without unindexed words, FTS5 `"a" AND "b"`), or none when no word can match |
 | `Infra/Migrations/<Db>/` | Migration scripts. The migrator fails fast if folders differ. |
@@ -664,7 +682,7 @@ Development and from environment variables in production.
 | `Persistence:MaxConcurrentFlushes` | 4 | |
 | `Files:MaxFileBytes` | 5 MB | |
 | `Files:MaxBoardFileBytes` | 200 MB | |
-| `Files:AllowedMimeTypes` | png, jpeg, gif, webp, svg+xml | |
+| `Files:AllowedMimeTypes` | `image/png,image/jpeg,image/gif,image/webp,image/svg+xml` | Comma-separated: the configuration binder appends to a default list, so a list could never drop a type |
 | `Maintenance:RunAtUtc` | `03:00` | |
 | `Maintenance:SnapshotsToKeep` | 3 | |
 | `Maintenance:TombstoneRetentionDays` | 30 | |

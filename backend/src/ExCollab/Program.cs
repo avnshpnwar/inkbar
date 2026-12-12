@@ -26,6 +26,15 @@ builder.Services.AddHealthChecks();
 
 builder.Services.AddDatabase(builder.Configuration);
 
+builder.Services.AddCollab();
+
+builder.Services.AddScoped<BoardService>();
+
+builder.Services.AddScoped<BoardFileService>();
+
+// time for the shutdown flush; the container grace period is 30 s
+builder.Services.Configure<HostOptions>(options => options.ShutdownTimeout = TimeSpan.FromSeconds(25));
+
 builder.Services.AddProblemDetails();
 
 builder.Services.AddExceptionHandler<GenericExceptionHandler>();
@@ -54,6 +63,10 @@ var api = app.MapGroup("/api");
 api.MapOpenApi();
 
 api.MapVersionApis();
+
+api.MapBoardApis();
+
+api.MapBoardFileApis();
 
 app.UseSwaggerUI(options =>
 {

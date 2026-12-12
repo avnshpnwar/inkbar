@@ -46,6 +46,12 @@ public sealed class MySqlTestDatabase : IAsyncDisposable
         new MySqlBoardSearchDialect(),
         new MySqlDbErrorClassifier());
 
+    public BoardFileRepository CreateFileRepository() => new(
+        NullLogger<BoardFileRepository>.Instance,
+        DataSource,
+        new MySqlBoardFileSql(),
+        new MySqlDbErrorClassifier());
+
     public async Task MigrateAsync()
     {
         var migrator = new DatabaseMigrator(

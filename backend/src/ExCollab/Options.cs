@@ -12,12 +12,47 @@ public class CollabOptions
 {
     public const string NAME = "Collab";
 
+    public int MaxMembersPerBoard { get; set; } = 50;
+
     public int MaxElementBytes { get; set; } = 512 * 1024;
 
     // tombstones included
     public int MaxElementsPerBoard { get; set; } = 20_000;
 
     public long MaxBoardBytes { get; set; } = 50L * 1024 * 1024;
+}
+
+public class ResidencyOptions
+{
+    public const string NAME = "Residency";
+
+    public long MaxResidentBytes { get; set; } = 1536L * 1024 * 1024;
+
+    public int EvictAfterSeconds { get; set; } = 60;
+
+    public int MaxConcurrentLoads { get; set; } = 8;
+}
+
+public class PersistenceOptions
+{
+    public const string NAME = "Persistence";
+
+    public int AutosaveSeconds { get; set; } = 10;
+
+    public int MaxConcurrentFlushes { get; set; } = 4;
+}
+
+public class FilesOptions
+{
+    public const string NAME = "Files";
+
+    public int MaxFileBytes { get; set; } = 5 * 1024 * 1024;
+
+    public long MaxBoardFileBytes { get; set; } = 200L * 1024 * 1024;
+
+    // comma-separated: the binder appends to a default array instead of
+    // replacing it, so a list could never drop a default type
+    public string AllowedMimeTypes { get; set; } = "image/png,image/jpeg,image/gif,image/webp,image/svg+xml";
 }
 
 public class DatabaseOptions

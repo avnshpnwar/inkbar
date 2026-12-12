@@ -30,7 +30,7 @@ interface is missing.
 | `DatabaseProvider` enum | `<Db>` value | case-insensitive binding comes for free |
 | `IBoardSql` (and every other `I<Thing>Sql`) | `Infra/Repositories/<Db>/<Db>BoardSql.cs` | same parameter names as the others |
 | `IBoardSearchDialect` | `Infra/Repositories/<Db>/<Db>BoardSearchDialect.cs` | builds the query, `null` when no word can match; `SyncNameAsync` is a no-op unless search needs a side table |
-| `IDbErrorClassifier` | `Infra/Repositories/<Db>/<Db>DbErrorClassifier.cs` | retry only deadlocks and lock timeouts, matched on the driver's error code |
+| `IDbErrorClassifier` | `Infra/Repositories/<Db>/<Db>DbErrorClassifier.cs` | `IsRetryable`: only deadlocks and lock timeouts. `IsDuplicateKey`: a primary-key or unique violation, never a foreign-key failure. Both match the driver's error code |
 | `IMigrationDialect` | `Infra/Utils/Migrators/<Db>MigrationDialect.cs` | `FolderName = "<Db>"`, journal table `ExCollabMigrations (Id, Name UNIQUE, AppliedAt)`, a cross-process lock if several app instances can start at once |
 | Migrations | `Infra/Migrations/<Db>/` | **every** existing file name, same schema meaning (see `add-db-migration`) |
 

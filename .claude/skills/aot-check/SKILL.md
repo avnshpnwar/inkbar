@@ -72,9 +72,11 @@ Dapper.AOT writes `Dapper.AOT.Analyzers/.../ExCollab.generated.cs`, with one
 ## 3. Real native publish
 
 The Docker build runs the real Native AOT publish (Alpine,
-`linux-musl-x64`). Run it when a change touches packages, native libraries
-(SQLite, DB drivers), Dapper queries, SignalR or the Dockerfile, or when the
-user asks. The app refuses to start without a database, so give it SQLite:
+`linux-musl-x64`). It takes minutes, so **run it only when the user asks**.
+When a change touches packages, native libraries (SQLite, DB drivers),
+Dapper queries, SignalR or the Dockerfile, say that an image build is due
+instead of running it. The app refuses to start without a database, so give
+it SQLite:
 
 ```bash
 docker build -t excollab:aot-check .

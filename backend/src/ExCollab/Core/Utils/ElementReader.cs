@@ -6,7 +6,7 @@ public static class ElementReader
 {
     // column widths in 001_Init.sql
     private const int MAX_ID_LENGTH = 64;
-    private const int MAX_FILE_ID_LENGTH = 128;
+    public const int MAX_FILE_ID_LENGTH = 128;
 
     public static ElementReadResult Read(byte[] data, int maxElementBytes)
     {
@@ -113,6 +113,20 @@ public static class ElementReader
     }
 
     // ids are stored in ASCII columns: printable ASCII only, no spaces
+    public static bool IsAsciiId([NotNullWhen(true)] string? value, int maxLength)
+    {
+        if (string.IsNullOrEmpty(value) || value.Length > maxLength)
+            return false;
+
+        foreach (var character in value)
+        {
+            if (character is < '!' or > '~')
+                return false;
+        }
+
+        return true;
+    }
+
     private static string? ReadAsciiString(ref Utf8JsonReader reader, int maxLength)
     {
         if (reader.TokenType != JsonTokenType.String)
@@ -120,15 +134,6 @@ public static class ElementReader
 
         var value = reader.GetString();
 
-        if (string.IsNullOrEmpty(value) || value.Length > maxLength)
-            return null;
-
-        foreach (var character in value)
-        {
-            if (character is < '!' or > '~')
-                return null;
-        }
-
-        return value;
+        return IsAsciiId(value, maxLength) ? value : null;
     }
 }

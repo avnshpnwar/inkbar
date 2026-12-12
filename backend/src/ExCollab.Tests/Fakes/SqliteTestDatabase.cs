@@ -23,6 +23,12 @@ public sealed class SqliteTestDatabase : IDisposable
         new SqliteBoardSearchDialect(),
         new SqliteDbErrorClassifier());
 
+    public BoardFileRepository CreateFileRepository() => new(
+        NullLogger<BoardFileRepository>.Instance,
+        DataSource,
+        new SqliteBoardFileSql(),
+        new SqliteDbErrorClassifier());
+
     public async Task MigrateAsync()
     {
         var migrator = new DatabaseMigrator(

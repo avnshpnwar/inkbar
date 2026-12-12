@@ -22,6 +22,10 @@ public sealed class BoardSession(
 
     private readonly HashSet<string> pendingFrame = [with(StringComparer.Ordinal)];
 
+    private readonly HashSet<string> members = [with(StringComparer.Ordinal)];
+
+    private bool isEvicted;
+
     private long seq;
 
     private long dataBytes = storedElements.Sum(e => (long)e.Data.Length);
@@ -76,6 +80,76 @@ public sealed class BoardSession(
             {
                 return oldestUnsavedAt;
             }
+        }
+    }
+
+    public int MemberCount
+    {
+        get
+        {
+            lock (sync)
+            {
+                return members.Count;
+            }
+        }
+    }
+
+    public bool IsEvicted
+    {
+        get
+        {
+            lock (sync)
+            {
+                return isEvicted;
+            }
+        }
+    }
+
+    // checked under the same lock as eviction, so a member never joins a board
+    // that is being dropped from memory
+    public MemberAdmission TryAddMember(string userId)
+    {
+        lock (sync)
+        {
+            if (isEvicted)
+                return MemberAdmission.Evicted;
+
+            if (members.Count >= collabOptions.MaxMembersPerBoard && !members.Contains(userId))
+                return MemberAdmission.BoardFull;
+
+            members.Add(userId);
+
+            lastActivityAt = timeProvider.GetUtcNow();
+
+            return MemberAdmission.Added;
+        }
+    }
+
+    // a leave restarts the eviction grace period, so a page refresh finds the
+    // board still in memory
+    public void RemoveMember(string userId)
+    {
+        lock (sync)
+        {
+            if (members.Remove(userId))
+            {
+                lastActivityAt = timeProvider.GetUtcNow();
+            }
+        }
+    }
+
+    // succeeds only for a board with no members, nothing unsaved and no activity
+    // after idleBefore; an evicted session never takes members again
+    public bool TryMarkEvicted(DateTimeOffset idleBefore)
+    {
+        lock (sync)
+        {
+            if (isEvicted || members.Count > 0 || unsaved.Count > 0 || lastActivityAt > idleBefore)
+                return false;
+
+            isEvicted = true;
+
+            return true;
         }
     }
 

@@ -16,6 +16,7 @@ public static class DatabaseExtension
                     services.AddSingleton<DbDataSource>(_ =>
                         SqliteFactory.Instance.CreateDataSource(WithForeignKeys(connectionString)));
                     services.AddSingleton<IBoardSql, SqliteBoardSql>();
+                    services.AddSingleton<IBoardFileSql, SqliteBoardFileSql>();
                     services.AddSingleton<IBoardSearchDialect, SqliteBoardSearchDialect>();
                     services.AddSingleton<IMigrationDialect, SqliteMigrationDialect>();
                     services.AddSingleton<IDbErrorClassifier, SqliteDbErrorClassifier>();
@@ -23,6 +24,7 @@ public static class DatabaseExtension
                 case DatabaseProvider.MySql:
                     services.AddSingleton<DbDataSource>(_ => new MySqlDataSource(connectionString));
                     services.AddSingleton<IBoardSql, MySqlBoardSql>();
+                    services.AddSingleton<IBoardFileSql, MySqlBoardFileSql>();
                     services.AddSingleton<IBoardSearchDialect, MySqlBoardSearchDialect>();
                     services.AddSingleton<IMigrationDialect, MySqlMigrationDialect>();
                     services.AddSingleton<IDbErrorClassifier, MySqlDbErrorClassifier>();
@@ -33,6 +35,8 @@ public static class DatabaseExtension
 
             // stateless: the board registry (a singleton) depends on it
             services.AddSingleton<IBoardRepository, BoardRepository>();
+
+            services.AddSingleton<IBoardFileRepository, BoardFileRepository>();
 
             services.AddSingleton<DatabaseMigrator>();
 
