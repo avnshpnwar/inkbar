@@ -16,7 +16,7 @@ and `aot-check` and `style-check` are clean.
 |---|---|---|
 | M0 | Scaffold: root files, image (nginx + tini + AOT), CI, `AGENTS.md`, skills, health and version | ✅ |
 | M1 | Database layer: migrator, MySQL and SQLite dialects, `001_Init`, repositories | ✅ |
-| M2 | Board core: element reading, merge, `BoardSession` | 🟡 |
+| M2 | Board core: element reading, merge, `BoardSession` | ✅ |
 | M3 | Memory management and saving: registry, eviction, autosave, shutdown flush | 🟡 |
 | M4 | HTTP API: boards, search, scene, files | 🟡 |
 | M5 | Realtime: hub, broadcaster, ticks, presence, follow, summon | 🟡 |

@@ -136,8 +136,12 @@ ElementEntry (immutable)
   IsDeleted     bool     from "isDeleted" (missing = false)
   FileId        string?  from "fileId" (image elements only)
   Data          byte[]   the element's exact UTF-8 JSON as received
-  ChangedSeq    long     the frame seq in which this version is broadcast
 ```
+
+`BoardSession` keeps a `ChangedSeq` (long) next to each entry: the frame seq
+in which this version is broadcast, 0 for elements loaded from the database.
+It is session state, not part of the element, so the repository never sees
+it.
 
 The server never rewrites `Data`. It doesn't sort or validate shapes and
 doesn't run Excalidraw's restore logic. The fractional `index` (z-order) is
@@ -146,11 +150,19 @@ inside `Data`, and clients order by it.
 An incoming element is **rejected** (skipped, and the sender gets one `Error`)
 if any of these hold:
 
-- It is not a JSON object.
-- `id` or `version` is missing or invalid.
+- It is not a JSON object (one object, nothing after it).
+- `id` is missing, empty, longer than 64 characters or not printable ASCII
+  without spaces (the column is ASCII).
+- `version` is missing or not an integer in 1..2^31-1, or `versionNonce` is
+  missing or not a 64-bit integer.
+- `isDeleted` is present but not a boolean, or `fileId` is present but neither
+  `null` nor a printable ASCII string of 1..128 characters.
 - Its size is over `Collab:MaxElementBytes`.
 - Accepting it would push the board over `MaxElementsPerBoard` or
   `MaxBoardBytes`.
+
+Only top-level properties are read: an `id` or `version` inside a nested
+object (for example `customData`) is skipped with the rest of that value.
 
 ### 5.2 Merge rule
 

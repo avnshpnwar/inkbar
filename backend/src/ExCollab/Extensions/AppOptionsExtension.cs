@@ -8,6 +8,8 @@ public static class AppOptionsExtension
         {
             services.Configure<CorsOptions>(config.GetSection(CorsOptions.NAME));
 
+            services.Configure<CollabOptions>(config.GetSection(CollabOptions.NAME));
+
             services.Configure<DatabaseOptions>(config.GetSection(DatabaseOptions.NAME));
 
             return services;

@@ -13,6 +13,7 @@ global using ExCollab.Core.Entities;
 global using ExCollab.Core.Exceptions;
 global using ExCollab.Core.Models;
 global using ExCollab.Core.Plugins;
+global using ExCollab.Core.Services;
 global using ExCollab.Core.Utils;
 global using ExCollab.Extensions;
 global using ExCollab.Infra.Repositories;

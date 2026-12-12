@@ -45,7 +45,9 @@ authentication: anyone with a board link joins with a display name.
   collection expression arguments (`[with(StringComparer.Ordinal)]`), plus
   C# 14 `extension(...)` blocks, the `field` keyword, primary constructors and
   raw string literals. Union types never go on the wire: map them to plain
-  DTOs in the Api layer.
+  DTOs in the Api layer. Declare them `public readonly union X(A, B);` (a
+  union is a struct, IDE0250) and switch over them without a discard arm, so
+  a new case breaks every switch that misses it.
 - `<Nullable>enable</Nullable>`, `<ImplicitUsings>enable</ImplicitUsings>`,
   `<InvariantGlobalization>true</InvariantGlobalization>`,
   `<PublishAot>true</PublishAot>`, `<ServerGarbageCollector>true</ServerGarbageCollector>`.
