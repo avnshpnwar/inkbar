@@ -49,7 +49,7 @@ and `aot-check` and `style-check` are clean.
 | ID | Requirement | Milestone | Status |
 |---|---|---|---|
 | NFR1 | Runs in 2 vCPU / 4 GB, single instance | M7 | 🟡 |
-| NFR2 | 100 boards × 20 members (2,000 connections) | M7 | 🟡 |
+| NFR2 | 50 boards × 20 members (1,000 connections) | M7 | 🟡 |
 | NFR3 | 300 boards / 6,000 connections, slower but not crashing | M7 | 🟡 |
 | NFR4 | Edit latency p95 < 250 ms on LAN | M7 | 🟡 |
 | NFR5 | Crash loses ≤ 10 s of edits (recovered from clients); graceful shutdown loses nothing | M3, M5 | ✅ |

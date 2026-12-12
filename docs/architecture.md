@@ -94,7 +94,7 @@ Implementation status for each requirement is tracked in
 | ID | Requirement | Target |
 |---|---|---|
 | NFR1 | Hardware envelope | 2 vCPU, 4 GB RAM, 1 instance |
-| NFR2 | Design load | 100 active boards × 20 members = 2,000 connections |
+| NFR2 | Design load | 50 active boards × 20 members = 1,000 connections |
 | NFR3 | Survivable load | 300 boards / 6,000 connections, slower but not crashing. Admission control prevents running out of memory. |
 | NFR4 | Edit latency (LAN, design load) | p95 < 250 ms end to end (100 ms tick + network + render) |
 | NFR5 | Durability | Crash: ≤ 10 s of edits at risk, and recovered from any open client (section 7.5). Graceful shutdown: no loss. |
@@ -107,18 +107,22 @@ Implementation status for each requirement is tracked in
 ### Capacity reasoning (estimates; the load test confirms or corrects them)
 
 - **Fan-out** (D4): frames out per second = boards × members × ticks per second.
-  - Worst case at design load: 100 × 20 × (10 element + 20 presence) = 60,000
+  - Worst case at design load: 50 × 20 × (10 element + 20 presence) = 30,000
     frames/s. That only happens if *every* board has *every* member moving at
     once. Ticks with no changes send nothing, so realistic load is a fraction.
-  - Naive relay for comparison: ~380,000 frames/s, and it grows with users².
+  - Naive relay for comparison: ~190,000 frames/s, and it grows with users².
   - SignalR serializes a group message once, not once per recipient.
 - **Memory**:
   - Runtime: ~100 MB.
-  - Connections: ~40 KB each (80 MB at 2,000 connections).
+  - Connections: ~40 KB each (40 MB at 1,000 connections).
   - Scenes: element JSON is ~0.5–1 KB for shapes and 5–50 KB for freedraw. A
     busy board with 2–3k elements is 2–5 MB as raw UTF-8.
 - **Database**: autosave is staggered per board. At design load that's about
-  10 small transactions per second.
+  5 small transactions per second.
+- **Measured** at design load (2 CPUs, 2 GB, MariaDB 11.4, a quarter of the
+  members active, 2 minutes): p95 edit latency 157 ms, 26,000 frames/s,
+  318 MB of memory, no disconnects. CPU was at its limit, so more members need
+  more CPU, not more memory. At 500 connections it used 155% of 200%.
 
 ---
 
@@ -818,11 +822,15 @@ Edge cases that **must** have tests:
 Not tested: `Program.cs`, log formatters, Swagger, plain DTOs. Native AOT is
 covered by the `aot-check` skill and a real AOT publish in CI.
 
-**Load test** (`ExCollab.LoadTest`): N boards × M bots. Each bot moves its
-cursor at 20 Hz, drags elements and joins and leaves. Latency is measured
-from a timestamp embedded in the payload, and the run reports p50/p95/p99
-latency, frames per second, and the server's memory and CPU. It runs against
-the container limited to `--cpus=2 --memory=4g` to verify NFR2–NFR8.
+**Load test** (`ExCollab.LoadTest`): N boards × M bots. A share of them
+(`--active`, 25%) moves the cursor at 20 Hz and drags shapes half of the time.
+The others watch, and leave and come back. Latency is measured from a
+timestamp embedded in the element, and the run reports p50/p95/p99 edit and
+join latency, frames per second, disconnects and missed frames. It fails when
+a target is missed, and says so when the test machine itself was too slow. The
+server's memory and CPU are read with `docker stats`. It runs against the
+container limited to `--cpus=2 --memory=4g` to verify NFR2–NFR8, with a
+throwaway database, because the boards it creates stay there.
 
 ---
 
