@@ -836,8 +836,8 @@ throwaway database, because the boards it creates stay there.
 
 ## 13. Deployment and operations
 
-- **Root files**: `Dockerfile`, `dev-compose.yml` (app + MySQL 8.4 for
-  local runs), `.dockerignore`, `.gitignore` (backend and frontend),
+- **Root files**: `Dockerfile`, `compose.yml` (quick start with SQLite in the
+  `/data` volume), `dev-compose.yml` (app + MySQL 8.4 for local runs), `.dockerignore`, `.gitignore` (backend and frontend),
   `deploy/nginx.conf`, `deploy/entrypoint.sh`.
 - **Image (D17)**, built in stages:
   1. Node stage: Vite build of `frontend/`.
@@ -896,7 +896,7 @@ throwaway database, because the boards it creates stay there.
   in memory, memory use, members, frames/s, tick lag, flush duration and
   failures, and refused joins. Read it with `dotnet-counters`. No exporter
   package in v1.
-- **DBA**: `docs/operations.md` (written in M7) holds queries to find boards
+- **DBA**: `docs/operations.md` holds queries to find boards
   by `LastActivityAt` and to delete them manually. Deleting a board row
   cascades to everything that belongs to it.
 

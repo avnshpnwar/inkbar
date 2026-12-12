@@ -36,6 +36,9 @@ WORKDIR /app
 
 RUN apk add --no-cache nginx tini
 
+# for a SQLite database; a volume mounted here gets this owner
+RUN install -d -o $APP_UID -g $APP_UID /data
+
 ARG GIT_COMMIT
 ARG APP_VERSION
 

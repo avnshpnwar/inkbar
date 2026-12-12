@@ -23,6 +23,8 @@ This is the only instruction file. `CLAUDE.md` just imports it
   requirements, protocol, data model, configuration and build order. Read the
   relevant section before changing behaviour. A change that contradicts it
   needs the user's approval, and then an update of the document.
+- `docs/operations.md` is the hosting guide. Update it when a setting, the
+  image or the way to run it changes.
 - `docs/requirements-status.md` tracks implementation. When a milestone is
   finished (tests pass, no new IL warnings, `aot-check` and `style-check`
   clean), mark its rows ✅. Never mark a row done before that.
@@ -36,10 +38,12 @@ authentication: anyone with a board link joins with a display name.
 
 - Repository layout: `backend/` (this .NET code), `frontend/` (separate
   session), `deploy/` (nginx config, container entrypoint), `docs/`. The
-  `Dockerfile`, `dev-compose.yml` (local stack only), `.gitignore` and
-  `.dockerignore` live at the root.
+  `Dockerfile`, `compose.yml` (SQLite quick start for users),
+  `dev-compose.yml` (local stack only), `.gitignore` and `.dockerignore` live
+  at the root, next to `README.md`, `CONTRIBUTING.md` and `SECURITY.md`.
 - Solution: `backend/src/ExCollab.slnx`, app in `backend/src/ExCollab/`, xUnit
-  tests in `backend/src/ExCollab.Tests/`.
+  tests in `backend/src/ExCollab.Tests/`, load test in
+  `backend/src/ExCollab.LoadTest/`.
 - Language: C# 15 (the default for `net11.0`). Use its features where they
   make code clearer: `union` / `closed` types for internal outcomes,
   collection expression arguments (`[with(StringComparer.Ordinal)]`), plus
@@ -552,7 +556,7 @@ internal static class BoardApiHandler
   database.
 - Not covered by unit tests: Native AOT (tests run under JIT, so the
   `aot-check` skill and the Docker build are still needed) and load (the
-  `ExCollab.LoadTest` project, added in M7).
+  `ExCollab.LoadTest` project).
 - Build the Docker image only when the user asks. It takes minutes; when a
   change needs it, say so instead.
 

@@ -1,0 +1,419 @@
+# Hosting ExCollab
+
+How to run ExCollab for your team and keep it healthy. To just try it, use the
+[quick start](../README.md#quick-start).
+
+- [Before you start](#before-you-start)
+- [Who can reach it](#who-can-reach-it)
+- [Run it with SQLite](#run-it-with-sqlite)
+- [Run it with MariaDB or MySQL](#run-it-with-mariadb-or-mysql)
+- [HTTPS](#https)
+- [Settings](#settings)
+- [Backups](#backups)
+- [Updates](#updates)
+- [Monitoring](#monitoring)
+- [Kubernetes](#kubernetes)
+- [For database administrators](#for-database-administrators)
+- [Troubleshooting](#troubleshooting)
+
+## Before you start
+
+| | |
+|---|---|
+| Machine | x86-64 Linux, or Docker Desktop on Windows or macOS. There is no ARM image yet |
+| Docker | With Compose v2 (`docker compose version`) |
+| CPU and memory | Start with 2 CPUs and 2 GB |
+| Database | SQLite (built in), MariaDB 11.4+ or MySQL 8.4+ |
+
+**How big?** CPU is the limit, not memory. In our
+[load test](../README.md#performance), 2 CPUs ran 500 people comfortably and
+1,000 people at the limit. If drawing feels slow with many people, add CPU.
+
+**Run exactly one copy.** An open board lives in the memory of one server. With
+two copies, people on the same board would not see each other.
+
+## Who can reach it
+
+**ExCollab has no login.** Anyone who can open the address can create boards and
+search their names. Anyone with a board's link can edit it.
+
+- Keep it on your private network or behind a VPN.
+- If it must be reachable from outside, put a reverse proxy with its own login
+  in front of it.
+- Never publish the database port.
+- For a board that others shouldn't find by name, set `isSearchable` to `false`.
+  This hides it from search. It does not protect it from someone with the link.
+
+## Run it with SQLite
+
+The simplest setup: one container and one file. It is the
+[`compose.yml`](../compose.yml) in this repository.
+
+```bash
+git clone https://github.com/avnshpnwar/realtime-excalidraw-collab.git
+cd realtime-excalidraw-collab
+docker compose up -d --build
+```
+
+The database is in the Docker volume `excollab-data`. Keep that volume on a
+local disk: SQLite files can break on network drives.
+
+`docker compose down` keeps your boards. **`docker compose down -v` deletes
+them.**
+
+## Run it with MariaDB or MySQL
+
+Choose this if you already run a database server or want its backup tools. Our
+load test used MariaDB.
+
+1. In the repository folder, create a file named `.env` with two passwords of
+   your own. Git ignores this file. Use letters and numbers only, because `;`
+   and `$` have a special meaning here.
+
+   ```ini
+   DB_PASSWORD=change-me
+   DB_ROOT_PASSWORD=change-me-too
+   ```
+
+2. Create `compose.mariadb.yml`:
+
+   ```yaml
+   name: excollab-mariadb
+
+   services:
+     db:
+       image: mariadb:11.4
+       restart: unless-stopped
+       # snapshots and images are written in one statement
+       command: --max-allowed-packet=64M
+       environment:
+         MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?set it in .env}
+         MARIADB_DATABASE: excollab
+         MARIADB_USER: excollab
+         MARIADB_PASSWORD: ${DB_PASSWORD:?set it in .env}
+       volumes:
+         - db:/var/lib/mysql
+       healthcheck:
+         test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+         interval: 5s
+         retries: 20
+
+     excollab:
+       build: .
+       restart: unless-stopped
+       stop_grace_period: 30s
+       ports:
+         - "${EXCOLLAB_PORT:-8080}:8080"
+       environment:
+         Database__Provider: MariaDb
+         Database__ConnectionString: Server=db;Database=excollab;User ID=excollab;Password=${DB_PASSWORD:?set it in .env}
+       depends_on:
+         db:
+           condition: service_healthy
+
+   volumes:
+     db:
+       name: excollab-db
+   ```
+
+3. Start it:
+
+   ```bash
+   docker compose -f compose.mariadb.yml up -d --build
+   ```
+
+**Your own database server.** Leave out the `db` service and the `depends_on`
+part, and point `Server=` at your server. Create an empty database and a user
+with all rights on that database only. ExCollab creates its tables on the first
+start. Set `max_allowed_packet` to at least 64 MB. For MySQL 8.4 or newer, set
+`Database__Provider` to `MySql`.
+
+Boards are not moved when you switch from SQLite to another database.
+
+## HTTPS
+
+Use HTTPS for a real installation. Browsers turn off some features, such as
+parts of the clipboard, on plain HTTP pages.
+
+Put a reverse proxy in front. With [Caddy](https://caddyserver.com), the whole
+configuration for a server on the same machine is:
+
+```caddyfile
+boards.example.com {
+    reverse_proxy localhost:8080
+}
+```
+
+For a name that exists only on your private network, add the line `tls internal`
+and install Caddy's root certificate on your computers.
+
+With nginx, forward WebSockets and allow long connections. Put this inside your
+`server` block:
+
+```nginx
+location / {
+    proxy_pass http://localhost:8080;
+    proxy_http_version 1.1;
+    proxy_set_header Host $http_host;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_read_timeout 120s;
+    client_max_body_size 6m;
+}
+```
+
+Then make port 8080 reachable from this machine only. In the compose file,
+change the port line to `"127.0.0.1:8080:8080"`.
+
+## Settings
+
+Add settings to `environment:` in your compose file, then run
+`docker compose up -d` again. Write two underscores between the group and the
+name.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `Maintenance__RunAtUtc` | `03:00` | When the nightly job runs, **in UTC**. See below |
+| `Maintenance__SnapshotsToKeep` | `3` | Snapshots kept per board |
+| `Maintenance__BoardRetentionDays` | `730` | Deletes boards nobody has used for this many days. `0` means never |
+| `Collab__MaxMembersPerBoard` | `50` | People on one board at the same time |
+| `Files__MaxFileBytes` | `5242880` | Largest image (5 MB). nginx in the image stops uploads over 6 MB, so a higher value also needs a change in `deploy/nginx.conf` |
+| `Files__MaxBoardFileBytes` | `209715200` | All images of one board together (200 MB) |
+| `Residency__MaxResidentBytes` | `1610612736` | Memory for open boards (1.5 GB), meant for a 4 GB container. If yours is smaller, use about a third of its memory |
+| `Persistence__AutosaveSeconds` | `10` | Longest time a change waits before it is saved |
+
+All settings are in
+[architecture.md, section 11](architecture.md#11-configuration).
+
+**The nightly job's time is in UTC.** Subtract your time zone from the local time
+you want. For 3 AM in India (UTC+5:30), set `21:30`. For 3 AM in Germany in
+winter (UTC+1), set `02:00`. If the server is off at that moment, the job is
+skipped until the next day.
+
+## Backups
+
+Nightly snapshots help when someone wipes a drawing. They are stored in the same
+database, so **they are not a backup**. Copy the database to another machine
+regularly, and test a restore before you need one.
+
+### SQLite
+
+Stop the app for a moment so the copy is complete:
+
+```bash
+docker compose stop
+docker run --rm -v excollab-data:/data alpine \
+    tar czf - -C /data . > excollab-backup.tar.gz
+docker compose start
+```
+
+Check that the file is there and not empty: `tar tzf excollab-backup.tar.gz` must
+list `excollab.db`.
+
+To restore, which **replaces all current boards**:
+
+```bash
+docker compose stop
+docker run --rm -i -v excollab-data:/data alpine \
+    sh -c "mkdir /new && tar xzf - -C /new && rm -f /data/excollab.db* && cp -p /new/excollab.db* /data/" \
+    < excollab-backup.tar.gz
+docker compose start
+```
+
+### MariaDB
+
+This works while people are drawing:
+
+```bash
+docker compose -f compose.mariadb.yml exec -T db \
+    sh -c 'mariadb-dump --single-transaction --hex-blob -uroot -p"$MARIADB_ROOT_PASSWORD" excollab' \
+    > excollab-backup.sql
+```
+
+Check that the last line of the file says `Dump completed`.
+
+To restore, which **replaces all current boards**:
+
+```bash
+docker compose -f compose.mariadb.yml stop excollab
+docker compose -f compose.mariadb.yml exec -T db \
+    sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" excollab' \
+    < excollab-backup.sql
+docker compose -f compose.mariadb.yml start excollab
+```
+
+**On Windows**, run the backup and restore commands in WSL or Git Bash, not in
+PowerShell, which can damage the files. In Git Bash, run
+`export MSYS_NO_PATHCONV=1` first.
+
+### Restore one board from a snapshot
+
+This creates a **new** board and leaves the original alone:
+
+```bash
+# list the board's snapshots
+curl http://localhost:8080/api/boards/BOARD_ID/snapshots
+
+# restore one; the answer holds the new board's id
+curl -X POST http://localhost:8080/api/boards/BOARD_ID/snapshots/SNAPSHOT_ID/restore
+```
+
+## Updates
+
+1. Make a [backup](#backups). A new version may change the tables, and there is
+   no way back without one.
+2. Get the new version and start it:
+
+   ```bash
+   git pull
+   docker compose up -d --build
+   ```
+
+   With MariaDB, add `-f compose.mariadb.yml` after `docker compose`.
+
+The server saves all boards before it stops. Connections drop for a few seconds.
+
+**Always give the container 30 seconds to stop.** The compose files do this with
+`stop_grace_period`. With plain Docker, use `--stop-timeout 30`. Docker's default
+of 10 seconds can cut off the last save.
+
+## Monitoring
+
+| Address | Meaning |
+|---|---|
+| `/health/live` | The process is running |
+| `/health/ready` | The database answers. The text is `Degraded` while saves are failing or open boards use too much memory |
+| `/api/version` | The version that is running |
+
+```bash
+docker compose logs -f excollab
+```
+
+Logs are one JSON object per line, in UTC. They hold ids and counts, never
+drawings. If you watch only one thing, watch for `Saving board ... failed`: the
+changes are still in memory and will be retried, but they are not safe yet.
+
+## Kubernetes
+
+A starting point. **We have not tested it on a cluster yet**; tell us how it
+goes. Put the connection string in a secret named `excollab`, and use an image
+that you built and pushed to your own registry.
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: excollab
+spec:
+  # exactly one copy: an open board lives in one server's memory
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: excollab
+  template:
+    metadata:
+      labels:
+        app: excollab
+    spec:
+      # time to save every board
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: excollab
+          image: registry.example.com/excollab:1
+          ports:
+            - containerPort: 8080
+          env:
+            - name: Database__Provider
+              value: MariaDb
+            - name: Database__ConnectionString
+              valueFrom:
+                secretKeyRef:
+                  name: excollab
+                  key: connection-string
+          resources:
+            requests:
+              cpu: 500m
+              memory: 512Mi
+            limits:
+              cpu: "2"
+              memory: 4Gi
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: 8080
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: 8080
+            initialDelaySeconds: 30
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: excollab
+spec:
+  selector:
+    app: excollab
+  ports:
+    - port: 80
+      targetPort: 8080
+```
+
+Your ingress must allow WebSockets and keep idle connections open for at least
+120 seconds.
+
+## For database administrators
+
+These queries are for MariaDB and MySQL. All times in the database are UTC.
+
+The largest boards:
+
+```sql
+SELECT b.Id, b.Name, b.LastActivityAt,
+    (SELECT COUNT(*) FROM BoardElements e WHERE e.BoardId = b.Id) AS Elements,
+    (SELECT COALESCE(SUM(f.Size), 0) FROM BoardFiles f WHERE f.BoardId = b.Id) / 1048576 AS FilesMb
+FROM Boards b
+ORDER BY FilesMb DESC, Elements DESC
+LIMIT 20;
+```
+
+Boards nobody has used for a year:
+
+```sql
+SELECT Id, Name, LastActivityAt
+FROM Boards
+WHERE LastActivityAt < UTC_TIMESTAMP() - INTERVAL 365 DAY
+ORDER BY LastActivityAt;
+```
+
+Delete one board. There is no undo. Its shapes, images and snapshots go with it.
+First make sure nobody has had it open for the last few minutes, because an open
+board is still in the server's memory.
+
+```sql
+DELETE FROM Boards WHERE Id = 'BOARD_ID';
+```
+
+**Search and short words.** MariaDB and MySQL don't index words of one or two
+letters or very common words, so a search for "AI" finds nothing. To change that,
+set `innodb_ft_min_token_size` in the server configuration, restart the database,
+run `OPTIMIZE TABLE Boards;`, and restart ExCollab. SQLite has no such limit.
+
+## Troubleshooting
+
+| Problem | What to check |
+|---|---|
+| The container restarts again and again | `docker compose logs excollab`. The usual reasons are a wrong connection string, a database that isn't reachable, or an invalid `Maintenance__RunAtUtc` |
+| `port is already allocated` | Choose another port, for example `EXCOLLAB_PORT=9000` in `.env` |
+| `502 Bad Gateway` right after starting | The server is still starting. If it lasts longer than a few seconds, read the logs |
+| The page loads, but live updates don't work | Your reverse proxy is not forwarding WebSockets. See [HTTPS](#https) |
+| An upload fails with `413` | The image is over `Files__MaxFileBytes`, or the board is over `Files__MaxBoardFileBytes` |
+| `ServerBusy` when opening a board | Open boards use all of `Residency__MaxResidentBytes`. Add memory and raise it |
+| A search finds nothing | Short and common words are ignored on MariaDB and MySQL, and only whole words match |
+
+Still stuck? Open an
+[issue](https://github.com/avnshpnwar/realtime-excalidraw-collab/issues) with
+your version, your database and the log lines. Remove passwords first.
