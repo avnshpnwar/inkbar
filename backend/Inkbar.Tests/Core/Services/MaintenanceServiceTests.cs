@@ -197,7 +197,7 @@ public sealed class MaintenanceServiceTests : IAsyncLifetime, IDisposable
             Element("gone-2", 1, 1, isDeleted: true),
             Element("gone-3", 1, 1, isDeleted: true));
 
-        timeProvider.Advance(TimeSpan.FromDays(30));
+        timeProvider.Advance(TimeSpan.FromDays(7));
 
         await RunCleanupAsync(new MaintenanceOptions { DeleteBatchSize = 2 });
 

@@ -59,7 +59,10 @@ public class MaintenanceOptions
 
     public int SnapshotsToKeep { get; set; } = 3;
 
-    public int TombstoneRetentionDays { get; set; } = 30;
+    // grace period for open tabs that were offline: they still hold erased
+    // elements and send them again after reconnecting, and only the kept
+    // erased element (with its higher version) stops them
+    public int TombstoneRetentionDays { get; set; } = 7;
 
     public int OrphanFileGraceHours { get; set; } = 24;
 

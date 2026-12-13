@@ -91,7 +91,7 @@ organization with limited public network access, running on a secure LAN.
 | FR9 | Autosave changed elements to the DB. Flush everything on last leave and on graceful shutdown. | 🟢 |
 | FR10 | Evict boards from memory when nobody is connected, everything is saved, and a grace period has passed. Also evict when the memory budget requires it. | 🟢 |
 | FR11 | Nightly snapshots (D11). List a board's snapshots, and restore one into a new board, including its files. | 🟢 |
-| FR12 | Nightly cleanup: purge deleted elements older than 30 days, unreferenced files, extra snapshots, boards inactive for 730 days, and boards deleted more than 30 days ago. | 🟢 |
+| FR12 | Nightly cleanup: purge deleted elements older than 7 days, unreferenced files, extra snapshots, boards inactive for 730 days, and boards deleted more than 30 days ago. | 🟢 |
 | FR13 | Health endpoints (`/health/live`, `/health/ready`), a version endpoint, and runtime metrics. | 🟢 |
 
 ## 4. Non-functional requirements
@@ -682,7 +682,12 @@ again the next night; the other boards continue.
    is older than its `TakenAt`.
 3. **Prune snapshots**: keep the newest `SnapshotsToKeep` (3) per board.
 4. **Purge tombstones**: delete elements marked deleted whose `UpdatedAt` is
-   older than `TombstoneRetentionDays` (30).
+   older than `TombstoneRetentionDays` (7). This is a grace period for open
+   tabs that were offline, such as a closed laptop with the board open. Such
+   a tab still holds the erased element and sends it again after reconnecting.
+   While the tombstone exists, its higher version wins and the tab erases the
+   element too. After it is purged, the server takes the tab's copy as a new
+   element. Seven days covers nights and weekends.
 5. **Purge orphan files**: delete files not referenced by any element row
    (tombstones included) nor by any retained snapshot, and older than
    `OrphanFileGraceHours` (24). The grace period covers a file uploaded just
@@ -756,7 +761,7 @@ Development and from environment variables in production.
 | `Files:AllowedMimeTypes` | `image/png,image/jpeg,image/gif,image/webp,image/svg+xml` | Comma-separated: the configuration binder appends to a default list, so a list could never drop a type |
 | `Maintenance:RunAtUtc` | `03:00` | Time of day in UTC, `HH:mm`. India is UTC+5:30, so `03:00` runs at 08:30 India time; for 03:00 India time, set `21:30`. As an environment variable: `Maintenance__RunAtUtc`. A change needs a restart; an invalid time stops the app at startup |
 | `Maintenance:SnapshotsToKeep` | 3 | |
-| `Maintenance:TombstoneRetentionDays` | 30 | |
+| `Maintenance:TombstoneRetentionDays` | 7 | Grace period: an open tab that was offline longer can send erased elements back |
 | `Maintenance:OrphanFileGraceHours` | 24 | |
 | `Maintenance:BoardRetentionDays` | 730 | 0 or less: unused boards are kept forever |
 | `Maintenance:DeletedBoardRetentionDays` | 30 | How long a deleted board can be brought back. 0: the next nightly run removes it |
