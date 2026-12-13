@@ -23,13 +23,13 @@ WORKDIR /src
 RUN apk add --no-cache clang build-base zlib-dev
 
 # 1. Restore: only the project file, so this layer is cached
-COPY ./backend/src/ExCollab/ExCollab.csproj ./ExCollab/
-RUN dotnet restore ./ExCollab/ExCollab.csproj -r linux-musl-x64
+COPY ./backend/InkYard/InkYard.csproj ./InkYard/
+RUN dotnet restore ./InkYard/InkYard.csproj -r linux-musl-x64
 
 # 2. Publish the native binary
-COPY ./backend/src/.editorconfig ./
-COPY ./backend/src/ExCollab/ ./ExCollab/
-RUN dotnet publish ./ExCollab/ExCollab.csproj \
+COPY ./backend/.editorconfig ./
+COPY ./backend/InkYard/ ./InkYard/
+RUN dotnet publish ./InkYard/InkYard.csproj \
     -c Release \
     -r linux-musl-x64 \
     --no-restore \

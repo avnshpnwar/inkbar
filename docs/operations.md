@@ -1,6 +1,6 @@
-# Hosting ExCollab
+# Hosting InkYard
 
-How to run ExCollab for your team and keep it healthy. To just try it, use the
+How to run InkYard for your team and keep it healthy. To just try it, use the
 [quick start](../README.md#quick-start).
 
 - [Before you start](#before-you-start)
@@ -34,7 +34,7 @@ two copies, people on the same board would not see each other.
 
 ## Who can reach it
 
-**ExCollab has no login.** Anyone who can open the address can create boards and
+**InkYard has no login.** Anyone who can open the address can create boards and
 search their names. Anyone with a board's link can edit it.
 
 - Keep it on your private network or behind a VPN.
@@ -55,7 +55,7 @@ cd realtime-excalidraw-collab
 docker compose up -d --build
 ```
 
-The database is in the Docker volume `excollab-data`. Keep that volume on a
+The database is in the Docker volume `inkyard-data`. Keep that volume on a
 local disk: SQLite files can break on network drives.
 
 `docker compose down` keeps your boards. **`docker compose down -v` deletes
@@ -78,7 +78,7 @@ load test used MariaDB.
 2. Create `compose.mariadb.yml`:
 
    ```yaml
-   name: excollab-mariadb
+   name: inkyard-mariadb
 
    services:
      db:
@@ -88,8 +88,8 @@ load test used MariaDB.
        command: --max-allowed-packet=64M
        environment:
          MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?set it in .env}
-         MARIADB_DATABASE: excollab
-         MARIADB_USER: excollab
+         MARIADB_DATABASE: inkyard
+         MARIADB_USER: inkyard
          MARIADB_PASSWORD: ${DB_PASSWORD:?set it in .env}
        volumes:
          - db:/var/lib/mysql
@@ -98,22 +98,22 @@ load test used MariaDB.
          interval: 5s
          retries: 20
 
-     excollab:
+     inkyard:
        build: .
        restart: unless-stopped
        stop_grace_period: 30s
        ports:
-         - "${EXCOLLAB_PORT:-8080}:8080"
+         - "${INKYARD_PORT:-8080}:8080"
        environment:
          Database__Provider: MariaDb
-         Database__ConnectionString: Server=db;Database=excollab;User ID=excollab;Password=${DB_PASSWORD:?set it in .env}
+         Database__ConnectionString: Server=db;Database=inkyard;User ID=inkyard;Password=${DB_PASSWORD:?set it in .env}
        depends_on:
          db:
            condition: service_healthy
 
    volumes:
      db:
-       name: excollab-db
+       name: inkyard-db
    ```
 
 3. Start it:
@@ -124,7 +124,7 @@ load test used MariaDB.
 
 **Your own database server.** Leave out the `db` service and the `depends_on`
 part, and point `Server=` at your server. Create an empty database and a user
-with all rights on that database only. ExCollab creates its tables on the first
+with all rights on that database only. InkYard creates its tables on the first
 start. Set `max_allowed_packet` to at least 64 MB. For MySQL 8.4 or newer, set
 `Database__Provider` to `MySql`.
 
@@ -203,21 +203,21 @@ Stop the app for a moment so the copy is complete:
 
 ```bash
 docker compose stop
-docker run --rm -v excollab-data:/data alpine \
-    tar czf - -C /data . > excollab-backup.tar.gz
+docker run --rm -v inkyard-data:/data alpine \
+    tar czf - -C /data . > inkyard-backup.tar.gz
 docker compose start
 ```
 
-Check that the file is there and not empty: `tar tzf excollab-backup.tar.gz` must
-list `excollab.db`.
+Check that the file is there and not empty: `tar tzf inkyard-backup.tar.gz` must
+list `inkyard.db`.
 
 To restore, which **replaces all current boards**:
 
 ```bash
 docker compose stop
-docker run --rm -i -v excollab-data:/data alpine \
-    sh -c "mkdir /new && tar xzf - -C /new && rm -f /data/excollab.db* && cp -p /new/excollab.db* /data/" \
-    < excollab-backup.tar.gz
+docker run --rm -i -v inkyard-data:/data alpine \
+    sh -c "mkdir /new && tar xzf - -C /new && rm -f /data/inkyard.db* && cp -p /new/inkyard.db* /data/" \
+    < inkyard-backup.tar.gz
 docker compose start
 ```
 
@@ -227,8 +227,8 @@ This works while people are drawing:
 
 ```bash
 docker compose -f compose.mariadb.yml exec -T db \
-    sh -c 'mariadb-dump --single-transaction --hex-blob -uroot -p"$MARIADB_ROOT_PASSWORD" excollab' \
-    > excollab-backup.sql
+    sh -c 'mariadb-dump --single-transaction --hex-blob -uroot -p"$MARIADB_ROOT_PASSWORD" inkyard' \
+    > inkyard-backup.sql
 ```
 
 Check that the last line of the file says `Dump completed`.
@@ -236,11 +236,11 @@ Check that the last line of the file says `Dump completed`.
 To restore, which **replaces all current boards**:
 
 ```bash
-docker compose -f compose.mariadb.yml stop excollab
+docker compose -f compose.mariadb.yml stop inkyard
 docker compose -f compose.mariadb.yml exec -T db \
-    sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" excollab' \
-    < excollab-backup.sql
-docker compose -f compose.mariadb.yml start excollab
+    sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" inkyard' \
+    < inkyard-backup.sql
+docker compose -f compose.mariadb.yml start inkyard
 ```
 
 **On Windows**, run the backup and restore commands in WSL or Git Bash, not in
@@ -287,7 +287,7 @@ of 10 seconds can cut off the last save.
 | `/api/version` | The version that is running |
 
 ```bash
-docker compose logs -f excollab
+docker compose logs -f inkyard
 ```
 
 Logs are one JSON object per line, in UTC. They hold ids and counts, never
@@ -297,14 +297,14 @@ changes are still in memory and will be retried, but they are not safe yet.
 ## Kubernetes
 
 A starting point. **We have not tested it on a cluster yet**; tell us how it
-goes. Put the connection string in a secret named `excollab`, and use an image
+goes. Put the connection string in a secret named `inkyard`, and use an image
 that you built and pushed to your own registry.
 
 ```yaml
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: excollab
+  name: inkyard
 spec:
   # exactly one copy: an open board lives in one server's memory
   replicas: 1
@@ -312,17 +312,17 @@ spec:
     type: Recreate
   selector:
     matchLabels:
-      app: excollab
+      app: inkyard
   template:
     metadata:
       labels:
-        app: excollab
+        app: inkyard
     spec:
       # time to save every board
       terminationGracePeriodSeconds: 30
       containers:
-        - name: excollab
-          image: registry.example.com/excollab:1
+        - name: inkyard
+          image: registry.example.com/inkyard:1
           ports:
             - containerPort: 8080
           env:
@@ -331,7 +331,7 @@ spec:
             - name: Database__ConnectionString
               valueFrom:
                 secretKeyRef:
-                  name: excollab
+                  name: inkyard
                   key: connection-string
           resources:
             requests:
@@ -353,10 +353,10 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: excollab
+  name: inkyard
 spec:
   selector:
-    app: excollab
+    app: inkyard
   ports:
     - port: 80
       targetPort: 8080
@@ -398,16 +398,17 @@ DELETE FROM Boards WHERE Id = 'BOARD_ID';
 ```
 
 **Search and short words.** MariaDB and MySQL don't index words of one or two
-letters or very common words, so a search for "AI" finds nothing. To change that,
+letters or very common words, so a search for "AI" does not find "AI roadmap". It
+finds only longer words that start with it, such as "Airport". To change that,
 set `innodb_ft_min_token_size` in the server configuration, restart the database,
-run `OPTIMIZE TABLE Boards;`, and restart ExCollab. SQLite has no such limit.
+run `OPTIMIZE TABLE Boards;`, and restart InkYard. SQLite has no such limit.
 
 ## Troubleshooting
 
 | Problem | What to check |
 |---|---|
-| The container restarts again and again | `docker compose logs excollab`. The usual reasons are a wrong connection string, a database that isn't reachable, or an invalid `Maintenance__RunAtUtc` |
-| `port is already allocated` | Choose another port, for example `EXCOLLAB_PORT=9000` in `.env` |
+| The container restarts again and again | `docker compose logs inkyard`. The usual reasons are a wrong connection string, a database that isn't reachable, or an invalid `Maintenance__RunAtUtc` |
+| `port is already allocated` | Choose another port, for example `INKYARD_PORT=9000` in `.env` |
 | `502 Bad Gateway` right after starting | The server is still starting. If it lasts longer than a few seconds, read the logs |
 | The page loads, but live updates don't work | Your reverse proxy is not forwarding WebSockets. See [HTTPS](#https) |
 | An upload fails with `413` | The image is over `Files__MaxFileBytes`, or the board is over `Files__MaxBoardFileBytes` |

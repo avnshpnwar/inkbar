@@ -1,6 +1,6 @@
 ---
 name: add-endpoint
-description: Add or change an HTTP endpoint in ExCollab using the project's AOT-safe minimal-API pattern (Api/Controllers *Group + *ApiHandler, Api/Schema DTOs, AppJsonContext registration, Core service call). Use when the user asks for a new API, route, endpoint, request/response field or controller.
+description: Add or change an HTTP endpoint in InkYard using the project's AOT-safe minimal-API pattern (Api/Controllers *Group + *ApiHandler, Api/Schema DTOs, AppJsonContext registration, Core service call). Use when the user asks for a new API, route, endpoint, request/response field or controller.
 ---
 
 # Add a minimal-API endpoint
@@ -13,7 +13,7 @@ controllers, even though the folder is called `Controllers`.
 ## Steps
 
 1. **Business logic goes in Core first.** Add or extend a method on a Core
-   service (`backend/src/ExCollab/Core/Services/`). If it needs data, add a
+   service (`backend/InkYard/Core/Services/`). If it needs data, add a
    port method to `Core/Plugins/I*Repository.cs` and implement it in the
    shared repository with SQL for every database. The Api layer never touches
    repositories.
@@ -29,7 +29,7 @@ controllers, even though the folder is called `Controllers`.
    - Timestamps are `DateTimeOffset` in UTC.
 
 3. **Register every new serialized type** in
-   `backend/src/ExCollab/AppJsonContext.cs`:
+   `backend/InkYard/AppJsonContext.cs`:
    `[JsonSerializable(typeof(XxxRequest))]`. A missing entry compiles fine
    but fails at runtime in the native binary.
 
@@ -37,7 +37,7 @@ controllers, even though the folder is called `Controllers`.
    `Api/Controllers/<Area>Group.cs`:
 
 ```csharp
-namespace ExCollab.Api.Controllers;
+namespace InkYard.Api.Controllers;
 
 using static BoardApiHandler;
 
@@ -97,7 +97,7 @@ internal static class BoardApiHandler
      `new ProblemException(HttpStatusCode.BadRequest, "Validation failed", errors)`.
    - There is no authentication: never add `RequireAuthorization()`.
 
-5. **Wire up** in `backend/src/ExCollab/Program.cs`: register a new service
+5. **Wire up** in `backend/InkYard/Program.cs`: register a new service
    (`builder.Services.AddScoped<BoardService>();`, followed by a blank line)
    and map the group on the `/api` group next to the others
    (`api.MapBoardApis();`).
@@ -109,9 +109,9 @@ internal static class BoardApiHandler
    `/api` needs a `location` in `deploy/nginx.conf`, and the user's approval.
 
 8. **Tests**: cover success, validation errors and 404 in
-   `backend/src/ExCollab.Tests/Api/` with `ApiFactory` (see the `add-tests`
+   `backend/InkYard.Tests/Api/` with `ApiFactory` (see the `add-tests`
    skill).
 
-9. **Verify**: run `dotnet test backend/src/ExCollab.slnx`, then the
+9. **Verify**: run `dotnet test backend/InkYard.slnx`, then the
    `aot-check` skill (no active IL warnings; RDG must be able to generate the
    endpoint) and the `style-check` skill.

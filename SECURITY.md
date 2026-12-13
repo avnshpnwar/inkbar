@@ -12,7 +12,7 @@ come first. Fixes go into the latest version only.
 
 ## What is not a vulnerability
 
-ExCollab has **no login, by design**. These are expected:
+InkYard has **no login, by design**. These are expected:
 
 - Anyone who can reach the server can create boards and search board names.
 - Anyone with a board's link can read, edit, rename and restore it.

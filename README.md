@@ -71,9 +71,8 @@ cd realtime-excalidraw-collab
 docker compose up -d --build
 ```
 
-Open <http://localhost:8080> to see the page,
-<http://localhost:8080/api/swagger> to try the API, or create a board from
-the command line:
+Open <http://localhost:8080> and create a board. To try the API, open
+<http://localhost:8080/api/swagger> or use the command line:
 
 ```bash
 curl -X POST http://localhost:8080/api/boards \
@@ -81,8 +80,8 @@ curl -X POST http://localhost:8080/api/boards \
      -d '{"name":"My first board"}'
 ```
 
-Port 8080 already in use? Set `EXCOLLAB_PORT=9000` first. To stop it, run
-`docker compose down`; your boards stay in the `excollab-data` volume.
+Port 8080 already in use? Set `INKYARD_PORT=9000` first. To stop it, run
+`docker compose down`; your boards stay in the `inkyard-data` volume.
 
 Ready to host it for your team? The [hosting guide](docs/operations.md) covers
 MariaDB, HTTPS, backups, updates and settings.

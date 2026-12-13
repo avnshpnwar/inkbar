@@ -1,6 +1,6 @@
 ---
 name: aot-check
-description: Verify that ExCollab code is Native AOT and trimming safe. Use after adding or changing C# code, NuGet packages, JSON types, SignalR hub methods, Dapper queries, configuration binding or minimal-API endpoints, or when the user mentions AOT, trimming, IL2026, IL3050, IL2xxx/IL3xxx warnings, reflection, "PublishAot" or "native publish".
+description: Verify that InkYard code is Native AOT and trimming safe. Use after adding or changing C# code, NuGet packages, JSON types, SignalR hub methods, Dapper queries, configuration binding or minimal-API endpoints, or when the user mentions AOT, trimming, IL2026, IL3050, IL2xxx/IL3xxx warnings, reflection, "PublishAot" or "native publish".
 ---
 
 # AOT / trimming check
@@ -17,7 +17,7 @@ action.
 From the repository root:
 
 ```bash
-dotnet build backend/src/ExCollab/ExCollab.csproj --no-incremental
+dotnet build backend/InkYard/InkYard.csproj --no-incremental
 ```
 
 - Suppressed warnings do not appear in the build output. Any `IL2xxx` /
@@ -36,7 +36,7 @@ clean, because some only fail at runtime in a native binary:
 
 | Pattern | Fix |
 |---|---|
-| `JsonSerializer.Serialize(x)` / `Deserialize<T>(s)` without type info | `JsonSerializer.Serialize(x, AppJsonContext.Default.T)` and add `[JsonSerializable(typeof(T))]` to `backend/src/ExCollab/AppJsonContext.cs` |
+| `JsonSerializer.Serialize(x)` / `Deserialize<T>(s)` without type info | `JsonSerializer.Serialize(x, AppJsonContext.Default.T)` and add `[JsonSerializable(typeof(T))]` to `backend/InkYard/AppJsonContext.cs` |
 | `init` property with a default on a deserialized type | `{ get; set; }`; the source generator drops `init` defaults, so missing fields become `null` |
 | New request/response/payload type not in `AppJsonContext` | add `[JsonSerializable(typeof(T))]`; also add `List<T>` / `Dictionary<,>` shapes if they are serialized at the top level |
 | `TypedResults.Ok(x)` / `.Produces<T>()` with a new `T` | `T` must be in `AppJsonContext` (`ConfigureHttpJsonOptions` uses it as the only resolver) |
@@ -61,12 +61,12 @@ Request Delegate Generator, the JSON context), emit the generated files into
 a scratch folder and read them:
 
 ```bash
-dotnet build backend/src/ExCollab/ExCollab.csproj --no-incremental \
+dotnet build backend/InkYard/InkYard.csproj --no-incremental \
     -p:EmitCompilerGeneratedFiles=true \
     -p:CompilerGeneratedFilesOutputPath=<scratch>/gen
 ```
 
-Dapper.AOT writes `Dapper.AOT.Analyzers/.../ExCollab.generated.cs`, with one
+Dapper.AOT writes `Dapper.AOT.Analyzers/.../InkYard.generated.cs`, with one
 `CommandFactoryN` per parameter shape.
 
 ## 3. Real native publish
@@ -79,26 +79,25 @@ instead of running it. The app refuses to start without a database, so give
 it SQLite:
 
 ```bash
-docker build -t excollab:aot-check .
-docker run --rm -d -p 8080:8080 --name excollab-aot-check \
+docker build -t inkyard:aot-check .
+docker run --rm -d -p 8080:8080 --name inkyard-aot-check \
     -e Database__Provider=Sqlite \
-    -e "Database__ConnectionString=Data Source=/tmp/excollab.db" \
-    excollab:aot-check
+    -e "Database__ConnectionString=Data Source=/tmp/inkyard.db" \
+    inkyard:aot-check
 curl -fsS http://localhost:8080/health/ready
-docker logs excollab-aot-check
-docker stop excollab-aot-check
+docker logs inkyard-aot-check
+docker stop inkyard-aot-check
 ```
 
 `/health/ready` checks the database, and the log shows the migrations. For
 MySQL, start the dev database (`docker compose -f dev-compose.yml up -d
 mysql`) and run the image on the compose network with
 `Database__Provider=MySql` and
-`Database__ConnectionString=Server=mysql;Database=excollab;User ID=excollab;Password=excollab`.
+`Database__ConnectionString=Server=mysql;Database=inkyard;User ID=inkyard;Password=inkyard`.
 
-Until an endpoint calls a repository method, the native binary only runs
-the migrator and the health check. The tests run under JIT, so a Dapper
-call is proven under AOT only once an API or hub test path reaches it in
-the image.
+`/health/ready` alone runs only the migrator and the health check. The tests
+run under JIT, so a changed Dapper call is proven under AOT only when you call
+its endpoint or hub method in the running image.
 
 CI builds the same image on every pull request (`.github/workflows/ci.yml`).
 

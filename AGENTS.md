@@ -13,7 +13,7 @@ This is the only instruction file. `CLAUDE.md` just imports it
 
 - Do only what was asked. Do not add files, scripts, tooling, packages or
   code beyond the requested scope, even if they seem helpful.
-- Enforce conventions through `backend/src/.editorconfig` and the standard
+- Enforce conventions through `backend/.editorconfig` and the standard
   `dotnet` tooling only. Leave anything those cannot express as a guideline.
 - When in doubt about scope, ask before acting.
 
@@ -33,7 +33,7 @@ This is the only instruction file. `CLAUDE.md` just imports it
 
 ## Project
 
-ExCollab is the backend of Inkbar, a self-hosted, real-time collaborative whiteboard
+InkYard is the backend of Inkbar, a self-hosted, real-time collaborative whiteboard
 built on the `@excalidraw/excalidraw` npm package. It is an ASP.NET Core 11
 minimal API plus a SignalR hub, published with **Native AOT**. There is no
 authentication: anyone with a board link joins with a display name.
@@ -43,9 +43,9 @@ authentication: anyone with a board link joins with a display name.
   `Dockerfile`, `compose.yml` (SQLite quick start for users),
   `dev-compose.yml` (local stack only), `.gitignore` and `.dockerignore` live
   at the root, next to `README.md`, `CONTRIBUTING.md` and `SECURITY.md`.
-- Solution: `backend/src/ExCollab.slnx`, app in `backend/src/ExCollab/`, xUnit
-  tests in `backend/src/ExCollab.Tests/`, load test in
-  `backend/src/ExCollab.LoadTest/`.
+- Solution: `backend/InkYard.slnx`, app in `backend/InkYard/`, xUnit
+  tests in `backend/InkYard.Tests/`, load test in
+  `backend/InkYard.LoadTest/`.
 - Language: C# 15 (the default for `net11.0`). Use its features where they
   make code clearer: `union` / `closed` types for internal outcomes,
   collection expression arguments (`[with(StringComparer.Ordinal)]`), plus
@@ -57,9 +57,9 @@ authentication: anyone with a board link joins with a display name.
 - `<Nullable>enable</Nullable>`, `<ImplicitUsings>enable</ImplicitUsings>`,
   `<InvariantGlobalization>true</InvariantGlobalization>`,
   `<PublishAot>true</PublishAot>`, `<ServerGarbageCollector>true</ServerGarbageCollector>`.
-- Packages: Microsoft.AspNetCore.OpenApi, Swashbuckle SwaggerUI. Dapper +
-  Dapper.AOT, MySqlConnector and Microsoft.Data.Sqlite are added with the
-  database layer.
+- Packages: Microsoft.AspNetCore.OpenApi, Swashbuckle SwaggerUI, Dapper +
+  Dapper.AOT, MySqlConnector, Microsoft.Data.Sqlite and
+  SQLitePCLRaw.bundle_e_sqlite3.
 - `Database:Provider` selects the database: `MySql` (default), `MariaDb` (an
   alias that uses the same driver) or `Sqlite`, case-insensitive.
   `Database:ConnectionString` holds the connection string.
@@ -71,23 +71,23 @@ authentication: anyone with a board link joins with a display name.
 
 ```bash
 # build (trim/AOT analyzers run because PublishAot=true)
-dotnet build backend/src/ExCollab/ExCollab.csproj
+dotnet build backend/InkYard/InkYard.csproj
 
 # run all tests (no Docker, network or secrets needed; MySQL tests are skipped)
-dotnet test backend/src/ExCollab.slnx
+dotnet test backend/InkYard.slnx
 
 # dev MySQL 8.4 on localhost:3306 (the user keeps it running; do not stop it)
 docker compose -f dev-compose.yml up -d mysql
 
-# also run the MySQL tests against it (PowerShell: $env:EXCOLLAB_TEST_MYSQL = "...")
-EXCOLLAB_TEST_MYSQL="Server=localhost;User ID=root;Password=excollab-root" dotnet test backend/src/ExCollab.slnx
+# also run the MySQL tests against it (PowerShell: $env:INKYARD_TEST_MYSQL = "...")
+INKYARD_TEST_MYSQL="Server=localhost;User ID=root;Password=inkyard-root" dotnet test backend/InkYard.slnx
 
 # run locally (profile "http", port 5000, Development, dev MySQL above;
 # user-secrets load last and may point it elsewhere)
-dotnet run --project backend/src/ExCollab --launch-profile http
+dotnet run --project backend/InkYard --launch-profile http
 
 # check style/naming rules from .editorconfig in the build output
-dotnet build backend/src/ExCollab/ExCollab.csproj -p:EnforceCodeStyleInBuild=true
+dotnet build backend/InkYard/InkYard.csproj -p:EnforceCodeStyleInBuild=true
 
 # frontend: dev server on http://localhost:3000, proxies /api and /hubs to port 5000
 cd frontend && pnpm install && pnpm dev
@@ -96,13 +96,13 @@ cd frontend && pnpm install && pnpm dev
 cd frontend && pnpm check
 
 # the real image: frontend + nginx + native AOT backend (Alpine, linux-musl-x64)
-docker build -t excollab .
+docker build -t inkyard .
 
 # local stack with MySQL 8.4
 docker compose -f dev-compose.yml up --build
 
 # outdated packages
-dotnet tool restore --tool-manifest backend/src/dotnet-tools.json && dotnet outdated backend/src
+dotnet tool restore --tool-manifest backend/dotnet-tools.json && dotnet outdated backend
 ```
 
 Swagger UI: `/api/swagger`. OpenAPI document: `/api/openapi/v1.json`.
@@ -121,7 +121,7 @@ Swagger UI: `/api/swagger`. OpenAPI document: `/api/openapi/v1.json`.
 ## Architecture: onion layers
 
 ```
-backend/src/ExCollab/
+backend/InkYard/
 ├── Core/                  <- inner ring: board logic + use cases (no infrastructure)
 │   ├── Entities/          domain entities (Board, BoardSnapshot, BoardFile)
 │   ├── Models/            in-memory models (ElementEntry, BoardSession, frames, outcomes)
@@ -182,7 +182,7 @@ Dependency rules:
   on another: MariaDB has no `INSERT ... AS new` alias (use `VALUES(x)`),
   MySQL commits DDL implicitly, SQLite stores a `Guid` parameter as a BLOB
   (pass ids as text). Every SQL or migration change is tested on SQLite and
-  on the dev MySQL (`EXCOLLAB_TEST_MYSQL`).
+  on the dev MySQL (`INKYARD_TEST_MYSQL`).
 - **Full-text search** uses each database's defaults. InnoDB matches nothing
   when a required word is a stopword or under `innodb_ft_min_token_size`,
   so `MySqlBoardSearchDialect` drops those words using the server's own
@@ -268,7 +268,7 @@ every `dotnet build` because `PublishAot=true`.
 
 ## Naming conventions
 
-`backend/src/.editorconfig` enforces these rules (IDE1006, reported as
+`backend/.editorconfig` enforces these rules (IDE1006, reported as
 *Information*).
 
 | Symbol | Style | Examples |
@@ -312,7 +312,7 @@ Naming vocabulary in this repo:
 - 4 spaces, no tabs, **LF line endings for every file** (`.gitattributes`,
   `.editorconfig`), UTF-8 without BOM, Allman braces.
 - File-scoped namespace on line 1 matching the folder path:
-  `namespace ExCollab.Core.Services;`
+  `namespace InkYard.Core.Services;`
 - **No `using` directives in individual files.** Every namespace import goes in
   `Global.cs` as `global using ...;`. Keep that list alphabetical, `System.*`
   first. The one exception: `using static <Area>ApiHandler;` placed directly
@@ -427,7 +427,7 @@ public class BoardService(
   `Extensions/<Thing>Extension.cs` file with a C# 14 extension block:
 
 ```csharp
-namespace ExCollab.Extensions;
+namespace InkYard.Extensions;
 
 public static class ThingExtension
 {
@@ -446,7 +446,7 @@ public static class ThingExtension
 ### Endpoints (Api/Controllers)
 
 ```csharp
-namespace ExCollab.Api.Controllers;
+namespace InkYard.Api.Controllers;
 
 using static BoardApiHandler;
 
@@ -538,7 +538,7 @@ internal static class BoardApiHandler
 - Dispose disposables with `using` / `await using`. The CA2000, CA2213 and
   CA1001 analyzers are warnings.
 
-## Tests (`backend/src/ExCollab.Tests`)
+## Tests (`backend/InkYard.Tests`)
 
 - Test behaviour that can break: merge and convergence, unsaved-change
   tracking, eviction, limits, seq/delta joins, follow and summon, SQL
@@ -557,14 +557,14 @@ internal static class BoardApiHandler
 - Time-dependent code is tested with `FakeTimeProvider`
   (`Microsoft.Extensions.TimeProvider.Testing`). No test sleeps.
 - Repository, migration, API and hub tests run on a real temporary SQLite
-  file. MySQL-specific tests run only when the `EXCOLLAB_TEST_MYSQL`
+  file. MySQL-specific tests run only when the `INKYARD_TEST_MYSQL`
   environment variable holds a connection string; otherwise they are skipped.
 - **`ApiFactory` must never run as `Development`.** User-secrets load last there
   and override the test settings, so tests would write to the developer's real
   database.
 - Not covered by unit tests: Native AOT (tests run under JIT, so the
   `aot-check` skill and the Docker build are still needed) and load (the
-  `ExCollab.LoadTest` project).
+  `InkYard.LoadTest` project).
 - Build the Docker image only when the user asks. It takes minutes; when a
   change needs it, say so instead.
 
@@ -608,7 +608,7 @@ frontend/
   One component per file, named like the file. Imports across folders use `@/`.
   No `any`, no `!`. Few comments, the same as in C#.
 - **Texts** are short, plain and professional English. The product is
-  called **Inkbar** (`ui/appName.ts`); `ExCollab` is only the backend's code name.
+  called **Inkbar** (`ui/appName.ts`); `InkYard` is only the backend's code name.
 
 ## Skills (`.claude/skills/`)
 
@@ -621,6 +621,7 @@ copies or symlinks in other tool folders.
 
 | Skill | Use when |
 |---|---|
+| `dev-machine` | before any build, test run, container, image build or dev server: keep 4 GB of RAM free, one heavy task at a time |
 | `aot-check` | after any C# / package change: find active IL2xxx/IL3xxx warnings and AOT pitfalls |
 | `style-check` | before finishing: naming (IDE1006), 80/120 line length, blank lines, usings, layering, UTC |
 | `add-endpoint` | new or changed HTTP endpoint / request / response |
@@ -639,9 +640,9 @@ copies or symlinks in other tool folders.
 
 ## Before you finish
 
-1. `dotnet build backend/src/ExCollab/ExCollab.csproj` succeeds with no new
+1. `dotnet build backend/InkYard/InkYard.csproj` succeeds with no new
    warnings, and **no new IL2xxx/IL3xxx warnings**.
-   `dotnet test backend/src/ExCollab.slnx` passes, and changed behaviour has a
+   `dotnet test backend/InkYard.slnx` passes, and changed behaviour has a
    test.
 2. New serialized types (HTTP and hub) are in `AppJsonContext`. New
    repository/row classes have `[DapperAot]`.

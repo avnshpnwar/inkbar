@@ -1,11 +1,11 @@
 ---
 name: add-db-provider
-description: Add support for another database (for example PostgreSQL or SQL Server) to ExCollab without changing existing classes, by adding per-database SQL, dialects, migrations, one enum value and one case in DatabaseExtension. Use when the user asks to support a new database, driver or provider.
+description: Add support for another database (for example PostgreSQL or SQL Server) to InkYard without changing existing classes, by adding per-database SQL, dialects, migrations, one enum value and one case in DatabaseExtension. Use when the user asks to support a new database, driver or provider.
 ---
 
 # Add a database provider
 
-ExCollab follows open/closed for databases: a new provider means **new
+InkYard follows open/closed for databases: a new provider means **new
 classes, a migrations folder, one enum value and one `case`**. If an existing
 shared class (`BoardRepository`, `DatabaseMigrator`, a Core type) seems to
 need a change, stop and tell the user. It usually means a per-database
@@ -17,7 +17,7 @@ interface is missing.
   package, or documented as AOT safe) and provide a `DbDataSource`. If it is
   not, stop and tell the user (`AGENTS.md`, Native AOT rule 7).
 - **Full-text search**: decide with the user how the database meets
-  `docs/architecture.md` D15 (whole words, every word required, the
+  `docs/architecture.md` D15 (start of a word, every word required, the
   database's own defaults). Document the decision in section 8 before
   coding.
 - Check `docs/architecture.md` section 10 (database extensibility) and agree
@@ -29,9 +29,9 @@ interface is missing.
 |---|---|---|
 | `DatabaseProvider` enum | `<Db>` value | case-insensitive binding comes for free |
 | `IBoardSql` (and every other `I<Thing>Sql`) | `Infra/Repositories/<Db>/<Db>BoardSql.cs` | same parameter names as the others |
-| `IBoardSearchDialect` | `Infra/Repositories/<Db>/<Db>BoardSearchDialect.cs` | builds the query, `null` when no word can match; `SyncNameAsync` is a no-op unless search needs a side table |
+| `IBoardSearchDialect` | `Infra/Repositories/<Db>/<Db>BoardSearchDialect.cs` | builds the query, where each word matches the start of a word; always returns one. `SyncNameAsync` and `RemoveNameAsync` are no-ops unless search needs a side table |
 | `IDbErrorClassifier` | `Infra/Repositories/<Db>/<Db>DbErrorClassifier.cs` | `IsRetryable`: only deadlocks and lock timeouts. `IsDuplicateKey`: a primary-key or unique violation, never a foreign-key failure. Both match the driver's error code |
-| `IMigrationDialect` | `Infra/Utils/Migrators/<Db>MigrationDialect.cs` | `FolderName = "<Db>"`, journal table `ExCollabMigrations (Id, Name UNIQUE, AppliedAt)`, a cross-process lock if several app instances can start at once |
+| `IMigrationDialect` | `Infra/Utils/Migrators/<Db>MigrationDialect.cs` | `FolderName = "<Db>"`, journal table `InkYardMigrations (Id, Name UNIQUE, AppliedAt)`, a cross-process lock if several app instances can start at once |
 | Migrations | `Infra/Migrations/<Db>/` | **every** existing file name, same schema meaning (see `add-db-migration`) |
 
 Members that implement an interface stay instance members, even without
@@ -54,7 +54,7 @@ case DatabaseProvider.Postgres:
 ```
 
 Add the namespaces to `Global.cs` (both projects) and the package to
-`ExCollab.csproj`.
+`InkYard.csproj`.
 
 ## 3. Tests
 
@@ -64,7 +64,7 @@ Add the namespaces to `Global.cs` (both projects) and the package to
   class too.
 - A gated test class like `MySql/MySqlBoardRepositoryTests`, with a
   `<Db>TestDatabase` fake, its own environment variable
-  (`EXCOLLAB_TEST_<DB>`) and a `[<Db>Fact]` attribute that skips when it is
+  (`INKYARD_TEST_<DB>`) and a `[<Db>Fact]` attribute that skips when it is
   unset. It forwards every `BoardRepositoryScenarios` scenario and adds the
   database's own search behaviour.
 - Run them against a real server in a container before calling the work done.

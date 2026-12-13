@@ -2,18 +2,18 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "ExCollab API",
+            "name": "InkYard API",
             "type": "coreclr",
             "request": "launch",
             "preLaunchTask": "build",
-            "program": "${workspaceFolder}/backend/src/ExCollab/bin/Debug/net11.0/ExCollab",
-            "cwd": "${workspaceFolder}/backend/src/ExCollab",
+            "program": "${workspaceFolder}/backend/InkYard/bin/Debug/net11.0/InkYard",
+            "cwd": "${workspaceFolder}/backend/InkYard",
             "stopAtEntry": false,
             "console": "internalConsole",
-            "launchSettingsFilePath": "${workspaceFolder}/backend/src/ExCollab/Properties/launchSettings.json",
+            "launchSettingsFilePath": "${workspaceFolder}/backend/InkYard/Properties/launchSettings.json",
             "launchSettingsProfile": "http",
             "windows": {
-                "program": "${workspaceFolder}/backend/src/ExCollab/bin/Debug/net11.0/ExCollab.exe"
+                "program": "${workspaceFolder}/backend/InkYard/bin/Debug/net11.0/InkYard.exe"
             }
         }
     ]

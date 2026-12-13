@@ -1,6 +1,6 @@
 ---
 name: add-repository-method
-description: Add or change a database query in ExCollab (a new IBoardRepository / I<Thing>Repository method, new SQL, a new row DTO) the AOT-safe way, with SQL for every supported database. Use when the user asks for a new query, a repository method, a change to existing SQL, paging, a new column read, or any Dapper code.
+description: Add or change a database query in InkYard (a new IBoardRepository / I<Thing>Repository method, new SQL, a new row DTO) the AOT-safe way, with SQL for every supported database. Use when the user asks for a new query, a repository method, a change to existing SQL, paging, a new column read, or any Dapper code.
 ---
 
 # Add a repository method
@@ -124,7 +124,7 @@ internal sealed class BoardRow
 ## Tests
 
 - A behaviour that must hold on every database goes into
-  `ExCollab.Tests/Infra/Repositories/BoardRepositoryScenarios.cs` as a
+  `InkYard.Tests/Infra/Repositories/BoardRepositoryScenarios.cs` as a
   `public static async Task <Name>Async(IBoardRepository repository)`, plus a
   one-line forwarder in `BoardRepositoryTests` (`[Fact]`, SQLite) and in
   `MySql/MySqlBoardRepositoryTests` (`[MySqlFact]`).
@@ -135,5 +135,5 @@ internal sealed class BoardRow
 
 ## Verify
 
-`dotnet test backend/src/ExCollab.slnx` with `EXCOLLAB_TEST_MYSQL` set, then
+`dotnet test backend/InkYard.slnx` with `INKYARD_TEST_MYSQL` set, then
 the `aot-check` skill (new Dapper calls) and the `style-check` skill.

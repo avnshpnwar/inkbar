@@ -1,5 +1,5 @@
 {
-    "dotnet.defaultSolution": "backend/src/ExCollab.slnx",
+    "dotnet.defaultSolution": "backend/InkYard.slnx",
     "dotnet.formatting.organizeImportsOnFormat": true,
     "files.watcherExclude": {
         "**/bin/**": true,

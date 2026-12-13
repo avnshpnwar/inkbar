@@ -1,21 +1,21 @@
-# The quickest way to run ExCollab: one container, SQLite, no database server.
+# The quickest way to run InkYard: one container, SQLite, no database server.
 # docs/operations.md shows the same with MariaDB, HTTPS and backups.
-name: excollab
+name: inkyard
 
 services:
-  excollab:
+  inkyard:
     build: .
     restart: unless-stopped
     # the shutdown flush needs more than Docker's default of 10 s
     stop_grace_period: 30s
     ports:
-      - "${EXCOLLAB_PORT:-8080}:8080"
+      - "${INKYARD_PORT:-8080}:8080"
     environment:
       Database__Provider: Sqlite
-      Database__ConnectionString: Data Source=/data/excollab.db
+      Database__ConnectionString: Data Source=/data/inkyard.db
     volumes:
       - data:/data
 
 volumes:
   data:
-    name: excollab-data
+    name: inkyard-data

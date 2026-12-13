@@ -61,7 +61,7 @@ git clone https://github.com/avnshpnwar/realtime-excalidraw-collab.git
 cd realtime-excalidraw-collab
 
 # build and test: no Docker or database needed
-dotnet test backend/src/ExCollab.slnx
+dotnet test backend/InkYard.slnx
 ```
 
 Run the server with a local MySQL, then open
@@ -69,7 +69,7 @@ Run the server with a local MySQL, then open
 
 ```bash
 docker compose -f dev-compose.yml up -d mysql
-dotnet run --project backend/src/ExCollab --launch-profile http
+dotnet run --project backend/InkYard --launch-profile http
 ```
 
 For the frontend you also need [Node.js](https://nodejs.org) 22.22 or newer and
@@ -88,11 +88,11 @@ pnpm dev
 
 | Folder | What |
 |---|---|
-| `backend/src/ExCollab/Core` | Board logic. Knows nothing about HTTP, SignalR or databases |
-| `backend/src/ExCollab/Infra` | Databases and background workers |
-| `backend/src/ExCollab/Api` | HTTP endpoints and the SignalR hub |
-| `backend/src/ExCollab.Tests` | Tests |
-| `backend/src/ExCollab.LoadTest` | Simulates many people |
+| `backend/InkYard/Core` | Board logic. Knows nothing about HTTP, SignalR or databases |
+| `backend/InkYard/Infra` | Databases and background workers |
+| `backend/InkYard/Api` | HTTP endpoints and the SignalR hub |
+| `backend/InkYard.Tests` | Tests |
+| `backend/InkYard.LoadTest` | Simulates many people |
 | `frontend/src` | The web pages. [AGENTS.md](AGENTS.md#frontend-frontend) explains the folders |
 | `deploy` | nginx config and container start script |
 | `docs` | Design, status and hosting guide |
@@ -116,12 +116,12 @@ fail on another. The MySQL tests are skipped unless you point them at a server:
 ```bash
 docker compose -f dev-compose.yml up -d mysql
 
-EXCOLLAB_TEST_MYSQL="Server=localhost;User ID=root;Password=excollab-root" \
-    dotnet test backend/src/ExCollab.slnx
+INKYARD_TEST_MYSQL="Server=localhost;User ID=root;Password=inkyard-root" \
+    dotnet test backend/InkYard.slnx
 ```
 
 In PowerShell, run
-`$env:EXCOLLAB_TEST_MYSQL = "Server=localhost;User ID=root;Password=excollab-root"`
+`$env:INKYARD_TEST_MYSQL = "Server=localhost;User ID=root;Password=inkyard-root"`
 first. For MariaDB, use the same variable with a MariaDB 11.4 server. The tests
 create their own databases and remove them.
 
@@ -142,7 +142,7 @@ Run this if you change how updates are sent. It creates boards that stay in the
 database, so use one you can throw away.
 
 ```bash
-dotnet run -c Release --project backend/src/ExCollab.LoadTest -- \
+dotnet run -c Release --project backend/InkYard.LoadTest -- \
     --url http://localhost:8080 --boards 5 --members 20 --seconds 30
 ```
 
@@ -151,7 +151,7 @@ Start small: the simulated people need CPU too.
 ## Pull request checklist
 
 - [ ] It does one thing, and the description says what and why.
-- [ ] `dotnet test backend/src/ExCollab.slnx` passes, with no new warnings.
+- [ ] `dotnet test backend/InkYard.slnx` passes, with no new warnings.
 - [ ] Frontend changes: `pnpm check` and `pnpm build` pass in `frontend/`.
 - [ ] New behaviour has a test.
 - [ ] SQL changes were tested on MySQL or MariaDB too. Say which.

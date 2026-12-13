@@ -1,4 +1,4 @@
-# ExCollab: Frontend Plan
+# InkYard: Frontend Plan
 
 Status: **agreed design; implementation in progress** (see
 `docs/requirements-status.md`). Last updated 2026-12-12.
@@ -40,7 +40,7 @@ When two goals conflict, the higher one wins:
 - Deleting boards, or listing all of them (architecture.md, non-goals).
 - Drawing on a board that was never opened online, or installing it as an app.
 - Editing on phones. Phones are view only; tablets and computers can edit.
-- A logo. The product is called **Inkbar**. ExCollab is the name of the backend code.
+- A logo. The product is called **Inkbar**. InkYard is the name of the backend code.
 - Automated tests. The code is structured so they can be added (section 6).
 
 ---
@@ -326,9 +326,9 @@ the code.
 
 | # | Addition | Why it is needed |
 |---|---|---|
-| S1 | **Search matches the start of words**, so "spr" finds "Sprint plan" | Today only whole words match, so results would stay empty while typing. This changes FR1b. Checked on MySQL, MariaDB and SQLite: all three can do it |
-| S2 | **A `Saved` event**, the saved position in the join answer, and a **`SaveNow` method** (limited, so it can't flood the database) | Today a browser knows that the server received a change, but not that it is in the database |
-| S3 | **`StartPresenting` and `StopPresenting`**: one presenter per board, announced to everyone and to people who join later, and ended when the presenter leaves | Today the server can only move everyone once |
+| S1 | **Search matches the start of words**, so "spr" finds "Sprint plan" | Done in F1. With whole words only, results would stay empty while typing. Checked on MySQL, MariaDB and SQLite: all three can do it |
+| S2 | **A `Saved` event**, the saved position in the join answer, and a **`SaveNow` method** (limited, so it can't flood the database) | Done in F2. Without it, a browser knows that the server received a change, but not that it is in the database |
+| S3 | **`StartPresenting` and `StopPresenting`**: one presenter per board, announced to everyone and to people who join later, and ended when the presenter leaves | Planned for F3. Today the server can only move everyone once |
 
 ---
 
@@ -346,7 +346,7 @@ checks are clean. The Docker image is built and checked again in F6, or when ask
 | **F3** | **People**: cursors, laser, selection, idle, follow, bring everyone here, present (S3) | You can present a drawing to the team |
 | **F4** | **Images** | Paste a screenshot and others see it, also on plain HTTP |
 | **F5** | **Board care**: rename, hide or show, snapshots, safe import, phone view | You can bring back last night's drawing without help |
-| **F6** | **Ready to show**: speed with many people and shapes, all browsers, keyboard, security policy, README screenshots | Every target in section 4 is measured, and the README no longer says the drawing page is missing |
+| **F6** | **Ready to show**: speed with many people and shapes, all browsers, keyboard, security policy, README screenshots | Every target in section 4 is measured, and the README no longer says that features are missing |
 
 **F2 is the heart and the hardest part.** It gets the most time. After F2 the team
 can start using it. **After F6 it is ready to announce.**

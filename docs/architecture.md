@@ -1,8 +1,8 @@
-# ExCollab: Backend Architecture and Collaboration Contract
+# InkYard: Backend Architecture and Collaboration Contract
 
 Status: **agreed design; implementation in progress** (see `docs/requirements-status.md`). Last updated 2026-12-12.
 
-This document is the source of truth for the backend (`ExCollab`) and for the
+This document is the source of truth for the backend (`InkYard`) and for the
 contract the frontend must follow. Code conventions live in `AGENTS.md`. This
 file covers *what* we build and *why*.
 
@@ -10,7 +10,7 @@ file covers *what* we build and *why*.
 
 ## 1. Purpose and context
 
-ExCollab is a self-hosted, real-time collaborative whiteboard built on the
+InkYard is a self-hosted, real-time collaborative whiteboard built on the
 `@excalidraw/excalidraw` npm package. It is meant for teams inside an
 organization with limited public network access, running on a secure LAN.
 
@@ -23,10 +23,10 @@ organization with limited public network access, running on a secure LAN.
 - Database: MySQL/MariaDB first (MySqlConnector). SQLite is also shipped, for
   tests and home-LAN hosting. Postgres and SQL Server can be added later
   without changing existing code (section 10).
-- Frontend: separate project and session. The backend (Kestrel) does **not**
-  serve it. The shipped Docker image bundles the built frontend with nginx,
-  which serves it and proxies to Kestrel (section 13). The frontend and the
-  backend can still be deployed separately.
+- Frontend: a separate project in `frontend/` ([frontend.md](frontend.md)).
+  The backend (Kestrel) does **not** serve it. The shipped Docker image bundles
+  the built frontend with nginx, which serves it and proxies to Kestrel
+  (section 13). The frontend and the backend can still be deployed separately.
 - License: MIT.
 
 ### Non-goals (v1)
@@ -102,7 +102,7 @@ Implementation status for each requirement is tracked in
 | NFR7 | Cold board load | p95 < 500 ms for 5,000 elements |
 | NFR8 | Memory | Board memory budget 1.5 GB; process stays below ~3 GB |
 | NFR9 | Startup | < 1 s to ready (AOT), excluding migrations |
-| NFR10 | Verification | NFR2–NFR8 are measured with `ExCollab.LoadTest` against the container limited to `--cpus=2 --memory=4g` |
+| NFR10 | Verification | NFR2–NFR8 are measured with `InkYard.LoadTest` against the container limited to `--cpus=2 --memory=4g` |
 
 ### Capacity reasoning (estimates; the load test confirms or corrects them)
 
@@ -260,11 +260,11 @@ Onion layering, identical to `resume-builder-be-aot`. Core holds board logic
 and ports, Infra implements ports, Api adapts HTTP and SignalR.
 
 ```
-backend/src/
-├── ExCollab.slnx
+backend/
+├── InkYard.slnx
 ├── .editorconfig                        copied from resume-builder-be-aot
 ├── dotnet-tools.json
-├── ExCollab/
+├── InkYard/
 │   ├── Core/
 │   │   ├── Entities/                    Board, BoardSnapshot, BoardFile
 │   │   ├── Models/                      ElementEntry, BoardSession, ElementFrame,
@@ -304,8 +304,8 @@ backend/src/
 │   ├── Middlewares/                     RequestSummaryMiddleware, BoardConnectionMiddleware
 │   ├── Program.cs, Global.cs, AppConstants.cs (incl. hub method names),
 │   ├── AppJsonContext.cs, DatabaseProvider.cs, Options.cs
-├── ExCollab.Tests/                      mirrors the app folders, plus Fakes/
-└── ExCollab.LoadTest/                   console: SignalR bot swarm + latency report
+├── InkYard.Tests/                      mirrors the app folders, plus Fakes/
+└── InkYard.LoadTest/                   console: SignalR bot swarm + latency report
 ```
 
 Dependency rules (in addition to `AGENTS.md`):
@@ -547,7 +547,7 @@ non-deleted elements). Index on `(BoardId, TakenAt)`.
 The fileIds a snapshot references, extracted when the snapshot is taken, so
 file cleanup never has to decompress snapshots.
 
-**ExCollabMigrations**: the migration journal, as in the reference project.
+**InkYardMigrations**: the migration journal, as in the reference project.
 
 ### Board-name search (D15)
 
@@ -570,12 +570,12 @@ mode with `+` before and `*` after every word, so all words are required and
 each one matches the start of a word:
 
 ```sql
-SELECT Id, Name, UpdatedAt, MATCH(Name) AGAINST(@query IN BOOLEAN MODE) AS Score
+SELECT Id, Name, IsSearchable, CreatedAt, UpdatedAt, LastActivityAt
 FROM Boards
-WHERE IsSearchable = 1 AND MATCH(Name) AGAINST(@query IN BOOLEAN MODE)
-ORDER BY Score DESC, LastActivityAt DESC
-LIMIT @pageSize OFFSET @offset;
--- @query = '+revenge +sith'
+WHERE IsSearchable = 1 AND MATCH (Name) AGAINST (@query IN BOOLEAN MODE)
+ORDER BY MATCH (Name) AGAINST (@query IN BOOLEAN MODE) DESC, LastActivityAt DESC
+LIMIT @limit OFFSET @offset;
+-- @query = '+revenge* +sith*'
 ```
 
 Server defaults are kept as they are:
@@ -681,7 +681,7 @@ holds the logic, and each database contributes small parts:
 | `I<Thing>Sql` implementations | SQL text only (upserts, batch deletes, paging) |
 | `IDbErrorClassifier` | Which `DbException`s are retryable (deadlock, lock timeout), and which are a duplicate key (an upload of a file the board already has) |
 | `IMigrationDialect` | Migrations table, migration lock (`GET_LOCK` on MySQL, none on SQLite) |
-| `IBoardSearchDialect` | Builds the full-text query string from the words (MySQL `+a +b` without unindexed words, FTS5 `"a" AND "b"`), or none when no word can match. Keeps a separate search table in sync on create, rename and delete (SQLite) |
+| `IBoardSearchDialect` | Builds the full-text query string from the words (MySQL `+a* +b*` without unindexed words, or the last word when none is left; FTS5 `"a"* AND "b"*`). Keeps a separate search table in sync on create, rename and delete (SQLite) |
 | `Infra/Migrations/<Db>/` | Migration scripts. The migrator fails fast if folders differ. |
 
 `Extensions/DatabaseExtension.cs` holds the **only** provider `switch`. The
@@ -808,9 +808,9 @@ Edge cases that **must** have tests:
   whitespace collapsed, a query with no words → `400`, 200-character limit.
 - The MySQL and FTS5 dialects build the expected query strings, including
   words with quotes or operator characters in them.
-- Searches with all words (SQLite):
-  - "revenge sith" finds "Revenge of the Sith";
-  - "si" does not;
+- Searches need the start of every word (every database):
+  - "revenge sith" and "reve sit" find "Revenge of the Sith";
+  - "ith" does not;
   - "revenge jedi" does not;
   - boards with `isSearchable = false` never appear;
   - after a rename, the old name no longer matches and the new one does.
@@ -822,7 +822,7 @@ Edge cases that **must** have tests:
 - MySQL full-text behaviour (gated, as below): stopwords, words under 3
   characters, every word required.
 - MySQL assignment order (section 8): tests run only when
-  `EXCOLLAB_TEST_MYSQL` holds a connection string, and are skipped otherwise.
+  `INKYARD_TEST_MYSQL` holds a connection string, and are skipped otherwise.
   Run them before releases against `docker compose -f dev-compose.yml up mysql`.
 
 **API / hub (in-process server)**
@@ -833,7 +833,7 @@ Edge cases that **must** have tests:
 Not tested: `Program.cs`, log formatters, Swagger, plain DTOs. Native AOT is
 covered by the `aot-check` skill and a real AOT publish in CI.
 
-**Load test** (`ExCollab.LoadTest`): N boards × M bots. A share of them
+**Load test** (`InkYard.LoadTest`): N boards × M bots. A share of them
 (`--active`, 25%) moves the cursor at 20 Hz and drags shapes half of the time.
 The others watch, and leave and come back. Latency is measured from a
 timestamp embedded in the element, and the run reports p50/p95/p99 edit and
@@ -882,7 +882,7 @@ throwaway database, because the boards it creates stay there.
   loads them from a public CDN, which the organization's network blocks.
 - **CI** (GitHub Actions):
   - On pull requests: build, test, frontend checks, AOT publish.
-  - On `main`: build and push to `ghcr.io/<owner>/excollab` (`ghcr.io` is
+  - On `main`: build and push to `ghcr.io/<owner>/inkyard` (`ghcr.io` is
     whitelisted on the deployment side).
 - **Hosting is decoupled**: the bundled image is the default, but the pieces
   can also be split. The frontend can run on Cloudflare Pages or any static
@@ -904,7 +904,7 @@ throwaway database, because the boards it creates stay there.
 - **Docker**: stop the container with a grace period of 30 s
   (`stop_grace_period: 30s`, `docker run --stop-timeout 30`). The default of
   10 s can cut off the shutdown flush.
-- **Metrics**: a `System.Diagnostics.Metrics` meter `ExCollab` exposes boards
+- **Metrics**: a `System.Diagnostics.Metrics` meter `InkYard` exposes boards
   in memory, memory use, members, frames/s, tick lag, flush duration and
   failures, and refused joins. Read it with `dotnet-counters`. No exporter
   package in v1.
@@ -950,7 +950,7 @@ Each milestone ends with: build without new IL warnings, tests passing,
 6. **M5 Realtime**: `BoardHub`, `BoardBroadcaster`, `RawJsonConverter`,
    `BroadcastWorker`, presence, follow and summon; hub integration tests.
 7. **M6 Nightly maintenance**: snapshots, restore and cleanup jobs; tests.
-8. **M7 Hardening**: `ExCollab.LoadTest`, tuning against the NFRs, real AOT
+8. **M7 Hardening**: `InkYard.LoadTest`, tuning against the NFRs, real AOT
    publish in Docker, `docs/operations.md` (nginx, Kubernetes, DBA queries).
 
 Frontend: see [frontend.md](frontend.md), which builds on section 7 of this

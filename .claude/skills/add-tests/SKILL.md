@@ -1,6 +1,6 @@
 ---
 name: add-tests
-description: Add or change xUnit tests in ExCollab.Tests using the project's fakes, NSubstitute, FakeTimeProvider, temporary SQLite database and in-memory API host. Use when the user asks for tests or coverage, and whenever a bug is fixed or behaviour changes.
+description: Add or change xUnit tests in InkYard.Tests using the project's fakes, NSubstitute, FakeTimeProvider, temporary SQLite database and in-memory API host. Use when the user asks for tests or coverage, and whenever a bug is fixed or behaviour changes.
 ---
 
 # Add tests
@@ -19,7 +19,7 @@ fix.
 | Core service rule | `Core/Services/*Tests` | fakes from `Fakes/`, NSubstitute for one-off behaviour |
 | Timers, eviction, autosave, retention | `Core/Services/*Tests` | `FakeTimeProvider.Advance(...)`, never `Task.Delay` |
 | Repository or SQL | `Infra/Repositories/*Tests` | the temporary SQLite database |
-| MySQL-only SQL behaviour | `Infra/Repositories/MySql/*Tests` | `EXCOLLAB_TEST_MYSQL`; skipped when not set |
+| MySQL-only SQL behaviour | `Infra/Repositories/MySql/*Tests` | `INKYARD_TEST_MYSQL`; skipped when not set |
 | Provider registration | `Extensions/*ExtensionTests` | in-memory configuration |
 
 ## 2. Helpers
@@ -31,7 +31,7 @@ fix.
 - Fakes in `Fakes/` are hand-written classes for stateful collaborators. Add
   one when several tests need the same in-memory behaviour.
 - NSubstitute for one-off behaviour (not referenced yet: add the package to
-  `ExCollab.Tests.csproj` with the first test that needs it):
+  `InkYard.Tests.csproj` with the first test that needs it):
   `repository.SaveElementsAsync(default!, default!, default).ThrowsAsync(...)`.
 - `FakeTimeProvider`: register it in place of `TimeProvider.System` and move
   time with `Advance`. Set a non-UTC `LocalTimeZone` in tests that check UTC
@@ -40,8 +40,8 @@ fix.
   on). `MigrateAsync()`, `CreateRepository(dataSource?)`, `ExecuteAsync(sql)`
   for setup that has no repository method, `CountAsync(table)`. Create one
   per test class instance and dispose it.
-- `MySqlTestDatabase.CreateAsync()`: a throwaway `excollab_test_<guid>`
-  database on the server in `EXCOLLAB_TEST_MYSQL`, dropped on dispose. Mark
+- `MySqlTestDatabase.CreateAsync()`: a throwaway `inkyard_test_<guid>`
+  database on the server in `INKYARD_TEST_MYSQL`, dropped on dispose. Mark
   its tests `[MySqlFact]` so they skip when the variable is unset.
 - `BoardRepositoryScenarios` (`Infra/Repositories/`): repository behaviour
   that must hold on **every** database, written once against
@@ -68,7 +68,7 @@ fix.
 ## 4. Verify
 
 ```bash
-dotnet test backend/src/ExCollab.slnx
+dotnet test backend/InkYard.slnx
 ```
 
 A change to SQL, migrations or search also runs the MySQL tests against the
@@ -77,11 +77,11 @@ to save time.
 
 ```bash
 docker compose -f dev-compose.yml up -d mysql
-EXCOLLAB_TEST_MYSQL="Server=localhost;User ID=root;Password=excollab-root" \
-    dotnet test backend/src/ExCollab.slnx
+INKYARD_TEST_MYSQL="Server=localhost;User ID=root;Password=inkyard-root" \
+    dotnet test backend/InkYard.slnx
 ```
 
-In PowerShell, set `$env:EXCOLLAB_TEST_MYSQL = "..."` first. MariaDB uses
+In PowerShell, set `$env:INKYARD_TEST_MYSQL = "..."` first. MariaDB uses
 the same tests: point the variable at a MariaDB server (for example
 `mariadb:11.4` on port 3307). Report how many tests were skipped: a run
 where the MySQL tests were skipped proves nothing about MySQL.
