@@ -59,8 +59,8 @@ user so this table can be corrected.
 - Build with one worker and leave no compiler or MSBuild process behind:
 
 ```bash
-dotnet build backend/InkYard.slnx -m:1 -nodeReuse:false -p:UseSharedCompilation=false
-dotnet test backend/InkYard.slnx --no-build -m:1
+dotnet build backend/Inkbar.slnx -m:1 -nodeReuse:false -p:UseSharedCompilation=false
+dotnet test backend/Inkbar.slnx --no-build -m:1
 ```
 
 ## 3. Clean up

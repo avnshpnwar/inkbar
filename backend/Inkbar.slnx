@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="Inkbar/Inkbar.csproj" />
+  <Project Path="Inkbar.LoadTest/Inkbar.LoadTest.csproj" />
+  <Project Path="Inkbar.Tests/Inkbar.Tests.csproj" />
+</Solution>

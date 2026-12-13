@@ -5,19 +5,19 @@ services:
     command: --max-allowed-packet=64M
     environment:
       MYSQL_ROOT_PASSWORD: root
-      MYSQL_DATABASE: inkyard
-      MYSQL_USER: inkyard
-      MYSQL_PASSWORD: inkyard
+      MYSQL_DATABASE: inkbar
+      MYSQL_USER: inkbar
+      MYSQL_PASSWORD: inkbar
     ports:
       - "3306:3306"
     volumes:
       - ./mysql-data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uinkyard", "-pinkyard"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uinkbar", "-pinkbar"]
       interval: 5s
       retries: 20
 
-  inkyard:
+  inkbar:
     build: .
     image: inkbar:local
     # the shutdown flush needs more than Docker's default of 10 s
@@ -26,7 +26,7 @@ services:
       - "8080:8080"
     environment:
       Database__Provider: MySql
-      Database__ConnectionString: Server=mysql;Database=inkyard;User ID=inkyard;Password=inkyard
+      Database__ConnectionString: Server=mysql;Database=inkbar;User ID=inkbar;Password=inkbar
     depends_on:
       mysql:
         condition: service_healthy

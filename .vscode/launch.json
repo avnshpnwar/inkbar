@@ -2,18 +2,18 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "InkYard API",
+            "name": "Inkbar API",
             "type": "coreclr",
             "request": "launch",
             "preLaunchTask": "build",
-            "program": "${workspaceFolder}/backend/InkYard/bin/Debug/net11.0/InkYard",
-            "cwd": "${workspaceFolder}/backend/InkYard",
+            "program": "${workspaceFolder}/backend/Inkbar/bin/Debug/net11.0/Inkbar",
+            "cwd": "${workspaceFolder}/backend/Inkbar",
             "stopAtEntry": false,
             "console": "internalConsole",
-            "launchSettingsFilePath": "${workspaceFolder}/backend/InkYard/Properties/launchSettings.json",
+            "launchSettingsFilePath": "${workspaceFolder}/backend/Inkbar/Properties/launchSettings.json",
             "launchSettingsProfile": "http",
             "windows": {
-                "program": "${workspaceFolder}/backend/InkYard/bin/Debug/net11.0/InkYard.exe"
+                "program": "${workspaceFolder}/backend/Inkbar/bin/Debug/net11.0/Inkbar.exe"
             }
         }
     ]

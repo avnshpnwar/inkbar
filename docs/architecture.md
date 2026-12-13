@@ -1,4 +1,4 @@
-# InkYard: Backend Architecture and Collaboration Contract
+# Inkbar: Backend Architecture and Collaboration Contract
 
 Status: **agreed design; M0 to M6 are done, M7 is in progress** (see
 [requirements-status.md](requirements-status.md)). Last updated 2026-12-13.
@@ -6,7 +6,7 @@ Status: **agreed design; M0 to M6 are done, M7 is in progress** (see
 The tables show where each item stands: 🟢 done, 🟡 in progress or not measured
 yet, 🔴 not started or missed its target.
 
-This document is the source of truth for the backend (`InkYard`) and for the
+This document is the source of truth for the backend (`backend/Inkbar`) and for the
 contract the frontend must follow. Code conventions live in `AGENTS.md`. This
 file covers *what* we build and *why*.
 
@@ -14,7 +14,7 @@ file covers *what* we build and *why*.
 
 ## 1. Purpose and context
 
-InkYard is a self-hosted, real-time collaborative whiteboard built on the
+Inkbar is a self-hosted, real-time collaborative whiteboard built on the
 `@excalidraw/excalidraw` npm package. It is meant for teams inside an
 organization with limited public network access, running on a secure LAN.
 
@@ -109,7 +109,7 @@ A target stays 🟡 until the load test in M7 has measured it.
 | NFR7 | Cold board load | p95 < 500 ms for 5,000 elements | 🟢 172 ms |
 | NFR8 | Memory | Board memory budget 1.5 GB; process stays below ~3 GB | 🟢 At most 445 MB |
 | NFR9 | Startup | < 1 s to ready (AOT), excluding migrations | 🟢 About 0.5 s |
-| NFR10 | Verification | NFR2–NFR8 are measured with `InkYard.LoadTest` against the container limited to `--cpus=2 --memory=4g` | 🟢 |
+| NFR10 | Verification | NFR2–NFR8 are measured with `Inkbar.LoadTest` against the container limited to `--cpus=2 --memory=4g` | 🟢 |
 
 ### Capacity reasoning (estimates; the load test confirms or corrects them)
 
@@ -275,10 +275,10 @@ and ports, Infra implements ports, Api adapts HTTP and SignalR.
 
 ```
 backend/
-├── InkYard.slnx
+├── Inkbar.slnx
 ├── .editorconfig                        copied from resume-builder-be-aot
 ├── dotnet-tools.json
-├── InkYard/
+├── Inkbar/
 │   ├── Core/
 │   │   ├── Entities/                    Board, BoardSnapshot, BoardFile
 │   │   ├── Models/                      ElementEntry, BoardSession, ElementFrame,
@@ -318,8 +318,8 @@ backend/
 │   ├── Middlewares/                     RequestSummaryMiddleware, BoardConnectionMiddleware
 │   ├── Program.cs, Global.cs, AppConstants.cs (incl. hub method names),
 │   ├── AppJsonContext.cs, DatabaseProvider.cs, Options.cs
-├── InkYard.Tests/                      mirrors the app folders, plus Fakes/
-└── InkYard.LoadTest/                   console: SignalR bot swarm + latency report
+├── Inkbar.Tests/                      mirrors the app folders, plus Fakes/
+└── Inkbar.LoadTest/                   console: SignalR bot swarm + latency report
 ```
 
 Dependency rules (in addition to `AGENTS.md`):
@@ -575,7 +575,7 @@ non-deleted elements). Index on `(BoardId, TakenAt)`.
 The fileIds a snapshot references, extracted when the snapshot is taken, so
 file cleanup never has to decompress snapshots.
 
-**InkYardMigrations**: the migration journal, as in the reference project.
+**InkbarMigrations**: the migration journal, as in the reference project.
 
 ### Board-name search (D15)
 
@@ -859,7 +859,7 @@ Edge cases that **must** have tests:
 - MySQL full-text behaviour (gated, as below): stopwords, words under 3
   characters, every word required.
 - MySQL assignment order (section 8): tests run only when
-  `INKYARD_TEST_MYSQL` holds a connection string, and are skipped otherwise.
+  `INKBAR_TEST_MYSQL` holds a connection string, and are skipped otherwise.
   Run them before releases against `docker compose -f dev-compose-mysql.yml up mysql`.
 
 **API / hub (in-process server)**
@@ -871,7 +871,7 @@ Edge cases that **must** have tests:
 Not tested: `Program.cs`, log formatters, Swagger, plain DTOs. Native AOT is
 covered by the `aot-check` skill and a real AOT publish in CI.
 
-**Load test** (`InkYard.LoadTest`): N boards × M bots. A share of them
+**Load test** (`Inkbar.LoadTest`): N boards × M bots. A share of them
 (`--active`, 25%) moves the cursor at 20 Hz and drags shapes half of the time.
 The others watch, and leave and come back. Latency is measured from a
 timestamp embedded in the element, and the run reports p50/p95/p99 edit and
@@ -921,7 +921,7 @@ throwaway database, because the boards it creates stay there.
   loads them from a public CDN, which the organization's network blocks.
 - **CI** (GitHub Actions):
   - On pull requests: build, test, frontend checks, AOT publish.
-  - On `main`: build and push to `ghcr.io/<owner>/inkyard` (`ghcr.io` is
+  - On `main`: build and push to `ghcr.io/<owner>/inkbar` (`ghcr.io` is
     whitelisted on the deployment side).
 - **Hosting is decoupled**: the bundled image is the default, but the pieces
   can also be split. The frontend can run on Cloudflare Pages or any static
@@ -942,11 +942,11 @@ throwaway database, because the boards it creates stay there.
 - **Docker**: stop the container with a grace period of 30 s
   (`stop_grace_period: 30s`, `docker run --stop-timeout 30`). The default of
   10 s can cut off the shutdown flush.
-- **Metrics**: a `System.Diagnostics.Metrics` meter `InkYard`: boards in
-  memory (`inkyard.boards`), their memory (`inkyard.boards.memory`), people
-  (`inkyard.members`), frames sent (`inkyard.frames.sent`), how long a tick
-  takes (`inkyard.tick.duration`), saves (`inkyard.save.duration`,
-  `inkyard.save.failures`) and refused joins (`inkyard.joins.refused`). Read it
+- **Metrics**: a `System.Diagnostics.Metrics` meter `Inkbar`: boards in
+  memory (`inkbar.boards`), their memory (`inkbar.boards.memory`), people
+  (`inkbar.members`), frames sent (`inkbar.frames.sent`), how long a tick
+  takes (`inkbar.tick.duration`), saves (`inkbar.save.duration`,
+  `inkbar.save.failures`) and refused joins (`inkbar.joins.refused`). Read it
   with `dotnet-counters`; the native image keeps `EventSourceSupport` on for it.
   No exporter package in v1.
 - **DBA**: `docs/operations.md` holds queries to find boards
@@ -991,7 +991,7 @@ Each milestone ends with: build without new IL warnings, tests passing,
 6. 🟢 **M5 Realtime**: `BoardHub`, `BoardBroadcaster`, `RawJsonConverter`,
    `BroadcastWorker`, presence, follow and summon; hub integration tests.
 7. 🟢 **M6 Nightly maintenance**: snapshots, restore and cleanup jobs; tests.
-8. 🟡 **M7 Hardening**: `InkYard.LoadTest`, tuning against the NFRs, real AOT
+8. 🟡 **M7 Hardening**: `Inkbar.LoadTest`, tuning against the NFRs, real AOT
    publish in Docker, `docs/operations.md` (hosting, Kubernetes, DBA queries).
 
 Frontend: see [frontend.md](frontend.md), which builds on section 7 of this

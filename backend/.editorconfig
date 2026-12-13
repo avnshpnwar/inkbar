@@ -244,8 +244,8 @@ csharp_preserve_single_line_blocks = true
 # I<Thing>Sql, IDbErrorClassifier, IBoardSearchDialect and IMigrationDialect
 # members implement an interface, so they cannot be static (CS0736).
 #------------------------------------------------------------------------------
-[InkYard/Infra/Repositories/**.cs]
+[Inkbar/Infra/Repositories/**.cs]
 dotnet_diagnostic.CA1822.severity = none
 
-[InkYard/Infra/Utils/Migrators/**.cs]
+[Inkbar/Infra/Utils/Migrators/**.cs]
 dotnet_diagnostic.CA1822.severity = none

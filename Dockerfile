@@ -23,13 +23,13 @@ WORKDIR /src
 RUN apk add --no-cache clang build-base zlib-dev
 
 # 1. Restore: only the project file, so this layer is cached
-COPY ./backend/InkYard/InkYard.csproj ./InkYard/
-RUN dotnet restore ./InkYard/InkYard.csproj -r linux-musl-x64
+COPY ./backend/Inkbar/Inkbar.csproj ./Inkbar/
+RUN dotnet restore ./Inkbar/Inkbar.csproj -r linux-musl-x64
 
 # 2. Publish the native binary
 COPY ./backend/.editorconfig ./
-COPY ./backend/InkYard/ ./InkYard/
-RUN dotnet publish ./InkYard/InkYard.csproj \
+COPY ./backend/Inkbar/ ./Inkbar/
+RUN dotnet publish ./Inkbar/Inkbar.csproj \
     -c Release \
     -r linux-musl-x64 \
     --no-restore \

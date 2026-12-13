@@ -1,5 +1,5 @@
 {
-    "dotnet.defaultSolution": "backend/InkYard.slnx",
+    "dotnet.defaultSolution": "backend/Inkbar.slnx",
     "dotnet.formatting.organizeImportsOnFormat": true,
     "files.watcherExclude": {
         "**/bin/**": true,

@@ -1,4 +1,4 @@
-# InkYard: Requirements Status
+# Inkbar: Requirements Status
 
 Tracks implementation progress against `docs/architecture.md`. Update a row
 when its milestone is finished: tests pass, the build has no new IL warnings,
@@ -64,7 +64,7 @@ and [frontend.md, section 9](frontend.md#9-milestones).
 | FR11 | Nightly snapshots (configurable time, 03:00 UTC by default; newest 3 kept); list them; restore into a new board | M6 | 🟢 |
 | FR12 | Nightly cleanup: tombstones (30 d), orphan files, extra snapshots, stale boards (730 d), deleted boards (30 d) | M6 | 🟢 |
 | FR13 | Health (`/health/live`, `/health/ready`) and version endpoints | M0 | 🟢 |
-| FR13a | Runtime metrics (`InkYard` meter), read with `dotnet-counters`, also from the native image | M7 | 🟢 |
+| FR13a | Runtime metrics (`Inkbar` meter), read with `dotnet-counters`, also from the native image | M7 | 🟢 |
 
 ## Non-functional requirements
 

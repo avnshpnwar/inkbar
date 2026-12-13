@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json.schemastore.org/launchsettings.json",
+  "profiles": {
+    "http": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "launchBrowser": false,
+      "applicationUrl": "http://localhost:5000",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "AllowedHosts": "*",
+        "Logging__LogLevel__Default": "Information",
+        "Logging__LogLevel__System": "Warning",
+        "Logging__LogLevel__Microsoft": "Warning",
+        "Logging__LogLevel__Microsoft.Hosting.Lifetime": "Information",
+        "CorsOptions__AllowedUrls__0": "http://localhost:3000",
+        "Database__Provider": "MySql",
+        "Database__ConnectionString": "Server=localhost;Database=inkbar;User ID=inkbar;Password=inkbar"
+      }
+    }
+  }
+}

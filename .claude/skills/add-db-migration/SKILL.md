@@ -1,6 +1,6 @@
 ---
 name: add-db-migration
-description: Add a database schema change to InkYard as a numbered SQL migration for every supported database (Infra/Migrations/<Db>/NNN_Name.sql). Use when the user asks for a new table, column, index, constraint or any schema change, or mentions migrations.
+description: Add a database schema change to Inkbar as a numbered SQL migration for every supported database (Infra/Migrations/<Db>/NNN_Name.sql). Use when the user asks for a new table, column, index, constraint or any schema change, or mentions migrations.
 ---
 
 # Add a database migration
@@ -17,7 +17,7 @@ same change.
 1. It checks that every folder under `Infra/Migrations/` holds the **same file
    names**. A migration added for one database only stops the app at startup.
 2. It takes the dialect's lock (MySQL `GET_LOCK`, none on SQLite).
-3. It applies each file not yet in `InkYardMigrations`, in ordinal name
+3. It applies each file not yet in `InkbarMigrations`, in ordinal name
    order: it splits the file on `;`, runs each statement in one transaction
    and records the file name.
 
@@ -72,6 +72,6 @@ same change.
    each file once. Add a repository test for the behaviour the change
    enables, and run the MySQL tests against the dev container (see the
    `add-tests` skill).
-5. Verify: `dotnet test backend/InkYard.slnx` with `INKYARD_TEST_MYSQL`
+5. Verify: `dotnet test backend/Inkbar.slnx` with `INKBAR_TEST_MYSQL`
    set. The `.sql` files are copied to the output by the `Content` item in
-   `InkYard.csproj`, so no project change is needed.
+   `Inkbar.csproj`, so no project change is needed.

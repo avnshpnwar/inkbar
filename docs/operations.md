@@ -55,7 +55,7 @@ cd inkbar
 docker compose -f dev-compose-sqlite.yml up -d --build
 ```
 
-The database is in the Docker volume `inkyard-data`. Keep that volume on a
+The database is in the Docker volume `inkbar-data`. Keep that volume on a
 local disk: SQLite files can break on network drives.
 
 `docker compose -f dev-compose-sqlite.yml down` keeps your boards.
@@ -81,7 +81,7 @@ load test used MariaDB.
 2. Create `compose.mariadb.yml`:
 
    ```yaml
-   name: inkyard-mariadb
+   name: inkbar-mariadb
 
    services:
      db:
@@ -91,8 +91,8 @@ load test used MariaDB.
        command: --max-allowed-packet=64M
        environment:
          MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?set it in .env}
-         MARIADB_DATABASE: inkyard
-         MARIADB_USER: inkyard
+         MARIADB_DATABASE: inkbar
+         MARIADB_USER: inkbar
          MARIADB_PASSWORD: ${DB_PASSWORD:?set it in .env}
        volumes:
          - db:/var/lib/mysql
@@ -101,22 +101,22 @@ load test used MariaDB.
          interval: 5s
          retries: 20
 
-     inkyard:
+     inkbar:
        build: .
        restart: unless-stopped
        stop_grace_period: 30s
        ports:
-         - "${INKYARD_PORT:-8080}:8080"
+         - "${INKBAR_PORT:-8080}:8080"
        environment:
          Database__Provider: MariaDb
-         Database__ConnectionString: Server=db;Database=inkyard;User ID=inkyard;Password=${DB_PASSWORD:?set it in .env}
+         Database__ConnectionString: Server=db;Database=inkbar;User ID=inkbar;Password=${DB_PASSWORD:?set it in .env}
        depends_on:
          db:
            condition: service_healthy
 
    volumes:
      db:
-       name: inkyard-db
+       name: inkbar-db
    ```
 
 3. Start it:
@@ -186,21 +186,21 @@ Stop the app for a moment so the copy is complete:
 
 ```bash
 docker compose -f dev-compose-sqlite.yml stop
-docker run --rm -v inkyard-data:/data alpine \
-    tar czf - -C /data . > inkyard-backup.tar.gz
+docker run --rm -v inkbar-data:/data alpine \
+    tar czf - -C /data . > inkbar-backup.tar.gz
 docker compose -f dev-compose-sqlite.yml start
 ```
 
-Check that the file is there and not empty: `tar tzf inkyard-backup.tar.gz` must
-list `inkyard.db`.
+Check that the file is there and not empty: `tar tzf inkbar-backup.tar.gz` must
+list `inkbar.db`.
 
 To restore, which **replaces all current boards**:
 
 ```bash
 docker compose -f dev-compose-sqlite.yml stop
-docker run --rm -i -v inkyard-data:/data alpine \
-    sh -c "mkdir /new && tar xzf - -C /new && rm -f /data/inkyard.db* && cp -p /new/inkyard.db* /data/" \
-    < inkyard-backup.tar.gz
+docker run --rm -i -v inkbar-data:/data alpine \
+    sh -c "mkdir /new && tar xzf - -C /new && rm -f /data/inkbar.db* && cp -p /new/inkbar.db* /data/" \
+    < inkbar-backup.tar.gz
 docker compose -f dev-compose-sqlite.yml start
 ```
 
@@ -210,8 +210,8 @@ This works while people are drawing:
 
 ```bash
 docker compose -f compose.mariadb.yml exec -T db \
-    sh -c 'mariadb-dump --single-transaction --hex-blob -uroot -p"$MARIADB_ROOT_PASSWORD" inkyard' \
-    > inkyard-backup.sql
+    sh -c 'mariadb-dump --single-transaction --hex-blob -uroot -p"$MARIADB_ROOT_PASSWORD" inkbar' \
+    > inkbar-backup.sql
 ```
 
 Check that the last line of the file says `Dump completed`.
@@ -219,11 +219,11 @@ Check that the last line of the file says `Dump completed`.
 To restore, which **replaces all current boards**:
 
 ```bash
-docker compose -f compose.mariadb.yml stop inkyard
+docker compose -f compose.mariadb.yml stop inkbar
 docker compose -f compose.mariadb.yml exec -T db \
-    sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" inkyard' \
-    < inkyard-backup.sql
-docker compose -f compose.mariadb.yml start inkyard
+    sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" inkbar' \
+    < inkbar-backup.sql
+docker compose -f compose.mariadb.yml start inkbar
 ```
 
 **On Windows**, run the backup and restore commands in WSL or Git Bash, not in
@@ -256,8 +256,8 @@ access to install `sqlite3`:
 
 ```bash
 docker compose -f dev-compose-sqlite.yml stop
-docker run --rm -it -v inkyard-data:/data alpine \
-    sh -c "apk add -q sqlite && sqlite3 /data/inkyard.db"
+docker run --rm -it -v inkbar-data:/data alpine \
+    sh -c "apk add -q sqlite && sqlite3 /data/inkbar.db"
 ```
 
 Run the same two commands there, type `.quit`, and start the app again with
@@ -303,7 +303,7 @@ of 10 seconds can cut off the last save.
 | `/api/version` | The version that is running |
 
 ```bash
-docker compose -f dev-compose-sqlite.yml logs -f inkyard
+docker compose -f dev-compose-sqlite.yml logs -f inkbar
 ```
 
 Logs are one JSON object per line, in UTC. They hold ids and counts, never
@@ -312,7 +312,7 @@ changes are still in memory and will be retried, but they are not safe yet.
 
 **Metrics.** The server counts boards in memory and their memory, people, frames
 sent, how long a tick takes, saves, failed saves and refused joins, in a meter
-named `InkYard`. Read it live with `dotnet-counters` from a second container. The
+named `Inkbar`. Read it live with `dotnet-counters` from a second container. The
 first run downloads the tool, so it needs the internet once:
 
 ```bash
@@ -320,23 +320,23 @@ docker run --rm -it --cap-add=SYS_PTRACE --pid=container:<inkbar container> \
     mcr.microsoft.com/dotnet/sdk:11.0-alpine sh -c \
     'dotnet tool install -g dotnet-counters > /dev/null &&
      ln -s /proc/8/root/tmp/dotnet-diagnostic-* /tmp/ &&
-     /root/.dotnet/tools/dotnet-counters monitor -p 8 --counters InkYard'
+     /root/.dotnet/tools/dotnet-counters monitor -p 8 --counters Inkbar'
 ```
 
-In the image the server is process 8. `inkyard.joins.refused` going up means the
+In the image the server is process 8. `inkbar.joins.refused` going up means the
 memory budget or a board's member limit is reached.
 
 ## Kubernetes
 
 A starting point. **We have not tested it on a cluster yet**; tell us how it
-goes. Put the connection string in a secret named `inkyard`, and use an image
+goes. Put the connection string in a secret named `inkbar`, and use an image
 that you built and pushed to your own registry.
 
 ```yaml
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: inkyard
+  name: inkbar
 spec:
   # exactly one copy: an open board lives in one server's memory
   replicas: 1
@@ -344,17 +344,17 @@ spec:
     type: Recreate
   selector:
     matchLabels:
-      app: inkyard
+      app: inkbar
   template:
     metadata:
       labels:
-        app: inkyard
+        app: inkbar
     spec:
       # time to save every board
       terminationGracePeriodSeconds: 30
       containers:
-        - name: inkyard
-          image: registry.example.com/inkyard:1
+        - name: inkbar
+          image: registry.example.com/inkbar:1
           ports:
             - containerPort: 8080
           env:
@@ -363,7 +363,7 @@ spec:
             - name: Database__ConnectionString
               valueFrom:
                 secretKeyRef:
-                  name: inkyard
+                  name: inkbar
                   key: connection-string
           resources:
             requests:
@@ -385,10 +385,10 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: inkyard
+  name: inkbar
 spec:
   selector:
-    app: inkyard
+    app: inkbar
   ports:
     - port: 80
       targetPort: 8080
@@ -439,8 +439,8 @@ run `OPTIMIZE TABLE Boards;`, and restart Inkbar. SQLite has no such limit.
 
 | Problem | What to check |
 |---|---|
-| The container restarts again and again | `docker compose -f dev-compose-sqlite.yml logs inkyard`. The usual reasons are a wrong connection string, a database that isn't reachable, or an invalid `Maintenance__RunAtUtc` |
-| `port is already allocated` | Choose another port, for example `INKYARD_PORT=9000` in `.env` |
+| The container restarts again and again | `docker compose -f dev-compose-sqlite.yml logs inkbar`. The usual reasons are a wrong connection string, a database that isn't reachable, or an invalid `Maintenance__RunAtUtc` |
+| `port is already allocated` | Choose another port, for example `INKBAR_PORT=9000` in `.env` |
 | `502 Bad Gateway` right after starting | The server is still starting. If it lasts longer than a few seconds, read the logs |
 | The page loads, but live updates don't work | Whatever is in front of Inkbar does not pass WebSockets through. See [HTTPS](#https) |
 | An upload fails with `413` | The image is over `Files__MaxFileBytes`, or the board is over `Files__MaxBoardFileBytes` |

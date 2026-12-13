@@ -1,6 +1,6 @@
 ---
 name: style-check
-description: Check C# changes in InkYard against the project's hand-written conventions (naming, 80/120 line length, blank-line rhythm, Global.cs usings, onion layering, UTC time, opaque payloads). Use before finishing any C# change, when reviewing a diff or PR, or when the user asks to check style, lint, conventions, formatting or naming.
+description: Check C# changes in Inkbar against the project's hand-written conventions (naming, 80/120 line length, blank-line rhythm, Global.cs usings, onion layering, UTC time, opaque payloads). Use before finishing any C# change, when reviewing a diff or PR, or when the user asks to check style, lint, conventions, formatting or naming.
 ---
 
 # Style check
@@ -21,10 +21,10 @@ git ls-files --others --exclude-standard -- '*.cs'
 built-in formatter in verify mode. It changes no files:
 
 ```bash
-dotnet format style backend/InkYard.slnx --verify-no-changes --severity info
+dotnet format style backend/Inkbar.slnx --verify-no-changes --severity info
 
 # members that should be static; "format style" does not report these
-dotnet format analyzers backend/InkYard.slnx --verify-no-changes --severity info --diagnostics CA1822
+dotnet format analyzers backend/Inkbar.slnx --verify-no-changes --severity info --diagnostics CA1822
 ```
 
 Report only diagnostics in changed files. Key rules:

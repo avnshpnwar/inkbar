@@ -1,4 +1,4 @@
-# InkYard: Frontend Plan
+# Inkbar: Frontend Plan
 
 Status: **agreed design; all milestones, F0 to F6, are done** (see
 [requirements-status.md](requirements-status.md)). Last updated 2026-12-13.
@@ -43,7 +43,7 @@ When two goals conflict, the higher one wins:
 - Listing all boards, or a trash page for deleted ones (architecture.md, non-goals).
 - Drawing on a board that was never opened online, or installing it as an app.
 - Editing on phones. Phones are view only; tablets and computers can edit.
-- A logo. The product is called **Inkbar**. InkYard is the name of the backend code.
+- A logo. The product is called **Inkbar**.
 
 ---
 

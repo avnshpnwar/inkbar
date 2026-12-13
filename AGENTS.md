@@ -42,8 +42,9 @@ This is the only instruction file. `CLAUDE.md` just imports it
 - In every document, a `docker compose` command names its file with `-f`
   (`dev-compose-sqlite.yml`, `dev-compose-mysql.yml` or `compose.mariadb.yml`),
   so readers always know which stack it runs.
-- The repository is `github.com/avnshpnwar/inkbar`. The product is called
-  **Inkbar** in all prose; `InkYard` appears only in code, paths and settings.
+- The repository is `github.com/avnshpnwar/inkbar`. The product, the backend
+  and the frontend are all called **Inkbar**: `Inkbar` in prose and code,
+  `inkbar` in lowercase names (image, volume, database).
 - `docs/requirements-status.md` tracks implementation. When a milestone is
   finished (tests pass, no new IL warnings, `aot-check` and `style-check`
   clean), mark its rows 🟢. Never mark a row done before that. Change the
@@ -58,7 +59,7 @@ This is the only instruction file. `CLAUDE.md` just imports it
 
 ## Project
 
-InkYard is the backend of Inkbar, a self-hosted, real-time collaborative whiteboard
+This is the backend of Inkbar, a self-hosted, real-time collaborative whiteboard
 built on the `@excalidraw/excalidraw` npm package. It is an ASP.NET Core 11
 minimal API plus a SignalR hub, published with **Native AOT**. There is no
 authentication: anyone with a board link joins with a display name.
@@ -69,9 +70,9 @@ authentication: anyone with a board link joins with a display name.
   `dev-compose-mysql.yml` (local stack with MySQL only), `.gitignore` and
   `.dockerignore` live at the root, next to `README.md`, `CONTRIBUTING.md` and
   `SECURITY.md`.
-- Solution: `backend/InkYard.slnx`, app in `backend/InkYard/`, xUnit
-  tests in `backend/InkYard.Tests/`, load test in
-  `backend/InkYard.LoadTest/`.
+- Solution: `backend/Inkbar.slnx`, app in `backend/Inkbar/`, xUnit
+  tests in `backend/Inkbar.Tests/`, load test in
+  `backend/Inkbar.LoadTest/`.
 - Language: C# 15 (the default for `net11.0`). Use its features where they
   make code clearer: `union` / `closed` types for internal outcomes,
   collection expression arguments (`[with(StringComparer.Ordinal)]`), plus
@@ -97,23 +98,23 @@ authentication: anyone with a board link joins with a display name.
 
 ```bash
 # build (trim/AOT analyzers run because PublishAot=true)
-dotnet build backend/InkYard/InkYard.csproj
+dotnet build backend/Inkbar/Inkbar.csproj
 
 # run all tests (no Docker, network or secrets needed; MySQL tests are skipped)
-dotnet test backend/InkYard.slnx
+dotnet test backend/Inkbar.slnx
 
 # dev MySQL 8.4 on localhost:3306 (the user keeps it running; do not stop it)
 docker compose -f dev-compose-mysql.yml up -d mysql
 
-# also run the MySQL tests against it (PowerShell: $env:INKYARD_TEST_MYSQL = "...")
-INKYARD_TEST_MYSQL="Server=localhost;User ID=root;Password=root" dotnet test backend/InkYard.slnx
+# also run the MySQL tests against it (PowerShell: $env:INKBAR_TEST_MYSQL = "...")
+INKBAR_TEST_MYSQL="Server=localhost;User ID=root;Password=root" dotnet test backend/Inkbar.slnx
 
 # run locally (profile "http", port 5000, Development, dev MySQL above;
 # user-secrets load last and may point it elsewhere)
-dotnet run --project backend/InkYard --launch-profile http
+dotnet run --project backend/Inkbar --launch-profile http
 
 # check style/naming rules from .editorconfig in the build output
-dotnet build backend/InkYard/InkYard.csproj -p:EnforceCodeStyleInBuild=true
+dotnet build backend/Inkbar/Inkbar.csproj -p:EnforceCodeStyleInBuild=true
 
 # frontend: dev server on http://localhost:3000, proxies /api and /hubs to port 5000
 cd frontend && pnpm install && pnpm dev
@@ -125,7 +126,7 @@ cd frontend && pnpm check
 cd frontend && pnpm test
 
 # the real image: frontend + nginx + native AOT backend (Alpine, linux-musl-x64)
-docker build -t inkyard .
+docker build -t inkbar .
 
 # local stack with MySQL 8.4
 docker compose -f dev-compose-mysql.yml up --build
@@ -150,7 +151,7 @@ Swagger UI: `/api/swagger`. OpenAPI document: `/api/openapi/v1.json`.
 ## Architecture: onion layers
 
 ```
-backend/InkYard/
+backend/Inkbar/
 ├── Core/                  <- inner ring: board logic + use cases (no infrastructure)
 │   ├── Entities/          domain entities (Board, BoardSnapshot, BoardFile)
 │   ├── Models/            in-memory models (ElementEntry, BoardSession, frames, outcomes)
@@ -211,7 +212,7 @@ Dependency rules:
   on another: MariaDB has no `INSERT ... AS new` alias (use `VALUES(x)`),
   MySQL commits DDL implicitly, SQLite stores a `Guid` parameter as a BLOB
   (pass ids as text). Every SQL or migration change is tested on SQLite and
-  on the dev MySQL (`INKYARD_TEST_MYSQL`).
+  on the dev MySQL (`INKBAR_TEST_MYSQL`).
 - **Full-text search** uses each database's defaults. InnoDB matches nothing
   when a required word is a stopword or under `innodb_ft_min_token_size`,
   so `MySqlBoardSearchDialect` drops those words using the server's own
@@ -300,9 +301,9 @@ every `dotnet build` because `PublishAot=true`.
 9. Build output reports IL warnings the generators suppress at source
    (`suppressedInSource`) as non-errors, so that is fine. A new unsuppressed
    IL warning is a bug to fix, never something to `#pragma` away.
-10. `<EventSourceSupport>true</EventSourceSupport>` stays in `InkYard.csproj`.
+10. `<EventSourceSupport>true</EventSourceSupport>` stays in `Inkbar.csproj`.
     Native AOT leaves EventSource out by default, and without it `dotnet-counters`
-    cannot read the `InkYard` meter (`Core/Services/BoardMetrics.cs`).
+    cannot read the `Inkbar` meter (`Core/Services/BoardMetrics.cs`).
 
 ## Naming conventions
 
@@ -350,7 +351,7 @@ Naming vocabulary in this repo:
 - 4 spaces, no tabs, **LF line endings for every file** (`.gitattributes`,
   `.editorconfig`), UTF-8 without BOM, Allman braces.
 - File-scoped namespace on line 1 matching the folder path:
-  `namespace InkYard.Core.Services;`
+  `namespace Inkbar.Core.Services;`
 - **No `using` directives in individual files.** Every namespace import goes in
   `Global.cs` as `global using ...;`. Keep that list alphabetical, `System.*`
   first. The one exception: `using static <Area>ApiHandler;` placed directly
@@ -465,7 +466,7 @@ public class BoardService(
   `Extensions/<Thing>Extension.cs` file with a C# 14 extension block:
 
 ```csharp
-namespace InkYard.Extensions;
+namespace Inkbar.Extensions;
 
 public static class ThingExtension
 {
@@ -484,7 +485,7 @@ public static class ThingExtension
 ### Endpoints (Api/Controllers)
 
 ```csharp
-namespace InkYard.Api.Controllers;
+namespace Inkbar.Api.Controllers;
 
 using static BoardApiHandler;
 
@@ -576,7 +577,7 @@ internal static class BoardApiHandler
 - Dispose disposables with `using` / `await using`. The CA2000, CA2213 and
   CA1001 analyzers are warnings.
 
-## Tests (`backend/InkYard.Tests`)
+## Tests (`backend/Inkbar.Tests`)
 
 - Test behaviour that can break: merge and convergence, unsaved-change
   tracking, eviction, limits, seq/delta joins, follow and summon, SQL
@@ -595,14 +596,14 @@ internal static class BoardApiHandler
 - Time-dependent code is tested with `FakeTimeProvider`
   (`Microsoft.Extensions.TimeProvider.Testing`). No test sleeps.
 - Repository, migration, API and hub tests run on a real temporary SQLite
-  file. MySQL-specific tests run only when the `INKYARD_TEST_MYSQL`
+  file. MySQL-specific tests run only when the `INKBAR_TEST_MYSQL`
   environment variable holds a connection string; otherwise they are skipped.
 - **`ApiFactory` must never run as `Development`.** User-secrets load last there
   and override the test settings, so tests would write to the developer's real
   database.
 - Not covered by unit tests: Native AOT (tests run under JIT, so the
   `aot-check` skill and the Docker build are still needed) and load (the
-  `InkYard.LoadTest` project).
+  `Inkbar.LoadTest` project).
 - Build the Docker image only when the user asks. It takes minutes; when a
   change needs it, say so instead.
 
@@ -657,7 +658,7 @@ frontend/
   One component per file, named like the file. Imports across folders use `@/`.
   No `any`, no `!`. Few comments, the same as in C#.
 - **Texts** are short, plain and professional English. The product is
-  called **Inkbar** (`ui/appName.ts`); `InkYard` is only the backend's code name.
+  called **Inkbar** (`ui/appName.ts`).
 
 ## Skills (`.claude/skills/`)
 
@@ -692,9 +693,9 @@ copies or symlinks in other tool folders.
 
 ## Before you finish
 
-1. `dotnet build backend/InkYard/InkYard.csproj` succeeds with no new
+1. `dotnet build backend/Inkbar/Inkbar.csproj` succeeds with no new
    warnings, and **no new IL2xxx/IL3xxx warnings**.
-   `dotnet test backend/InkYard.slnx` passes, and changed behaviour has a
+   `dotnet test backend/Inkbar.slnx` passes, and changed behaviour has a
    test.
 2. New serialized types (HTTP and hub) are in `AppJsonContext`. New
    repository/row classes have `[DapperAot]`.

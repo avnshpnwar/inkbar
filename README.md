@@ -10,6 +10,7 @@ package [`@excalidraw/excalidraw`](https://www.npmjs.com/package/@excalidraw/exc
 and everything stays on your own network.
 
 [![CI](https://github.com/avnshpnwar/inkbar/actions/workflows/ci.yml/badge.svg)](https://github.com/avnshpnwar/inkbar/actions/workflows/ci.yml)
+[![Image: ghcr.io](https://img.shields.io/badge/image-ghcr.io-2496ED.svg?logo=docker&logoColor=white)](https://github.com/users/avnshpnwar/packages/container/package/inkbar)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![.NET 11](https://img.shields.io/badge/.NET-11-512BD4.svg)](https://dotnet.microsoft.com)
 [![Native AOT](https://img.shields.io/badge/Native-AOT-success.svg)](docs/architecture.md)
@@ -95,9 +96,9 @@ curl -X POST http://localhost:8080/api/boards \
 
 | To | Run |
 |---|---|
-| Use another port | `INKYARD_PORT=9000 docker compose -f dev-compose-sqlite.yml up -d --build` (PowerShell: `$env:INKYARD_PORT = "9000"` first) |
-| Stop it | `docker compose -f dev-compose-sqlite.yml down`. Boards stay in the `inkyard-data` volume |
-| See the logs | `docker compose -f dev-compose-sqlite.yml logs -f inkyard` |
+| Use another port | `INKBAR_PORT=9000 docker compose -f dev-compose-sqlite.yml up -d --build` (PowerShell: `$env:INKBAR_PORT = "9000"` first) |
+| Stop it | `docker compose -f dev-compose-sqlite.yml down`. Boards stay in the `inkbar-data` volume |
+| See the logs | `docker compose -f dev-compose-sqlite.yml logs -f inkbar` |
 
 `dev-compose-sqlite.yml` runs Inkbar with SQLite. `dev-compose-mysql.yml` is
 only for working on Inkbar itself. For MariaDB, HTTPS and backups, follow the

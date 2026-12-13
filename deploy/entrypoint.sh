@@ -8,7 +8,7 @@ set -u
 
 cd /app
 
-./InkYard &
+./Inkbar &
 api_pid=$!
 
 nginx -c /app/nginx.conf -e stderr -g 'daemon off;' &
