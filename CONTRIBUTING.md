@@ -46,7 +46,7 @@ terms as any other change, as long as they follow
 | **Less CPU per person**: CPU is the limit today, not memory | People who enjoy profiling |
 
 [requirements-status.md](docs/requirements-status.md) lists everything that is
-done, pending or out of scope.
+done, in progress or out of scope.
 
 **For anything bigger than a small fix, open an issue first.** Ten minutes of
 talking can save you a weekend of work that we can't merge.

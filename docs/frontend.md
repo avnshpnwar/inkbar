@@ -1,7 +1,10 @@
 # InkYard: Frontend Plan
 
-Status: **agreed design; implementation in progress** (see
-`docs/requirements-status.md`). Last updated 2026-12-12.
+Status: **agreed design; F0 to F5 are done, F6 is in progress** (see
+[requirements-status.md](requirements-status.md)). Last updated 2026-12-13.
+
+The tables show where each item stands: 🟢 done, 🟡 in progress or not measured
+yet, 🔴 not started.
 
 This document covers *what* we build in `frontend/` and *why*. The rules for
 talking to the server are in [architecture.md, section 7](architecture.md#7-collaboration-protocol)
@@ -160,31 +163,31 @@ something: where a field came from, or what just changed.
 
 ## 3. Functional requirements
 
-| ID | Requirement | Server |
-|---|---|---|
-| FE-1 | **Landing page** that explains create, share, draw together, with an animation | |
-| FE-2 | **Create a board** with a name and the choice to hide it from search | FR1 |
-| FE-3 | **Search as you type** from an icon that opens into a field. Hidden boards never appear | FR1b, **S1** |
-| FE-4 | **Recent boards** in their own view: the last 20 opened in this browser, hidden ones included. They stay until the browser's data is cleared. A board the server no longer has is removed when it is opened. Removing one from the list does not delete it | |
-| FE-5 | **Enter a name once.** It is remembered on this computer and can be changed on the home page | FR3 |
-| FE-6 | **Open a board by link.** A wrong link, a full board and a busy server each get their own clear message and a way forward | FR2 |
-| FE-7 | **Share from the home page**: right after creating a board, and from each board's menu. If the browser forbids copying, the link is shown selected | |
-| FE-8 | **Draw together live.** My undo never undoes someone else's work | FR4 |
-| FE-9 | **Save status and save now** in one icon | **S2** |
-| FE-10 | **Reconnect by itself** after a network drop or server restart, and send what I drew meanwhile | FR4 |
-| FE-11 | **Warn when leaving** while changes are not in the database yet, and save at once (section 7) | **S2** |
-| FE-12 | **See others**: cursor with name, laser pointer, selection, idle state | FR5 |
-| FE-13 | **Follow** someone's view, stop by moving my own, and see who follows me | FR6 |
-| FE-14 | **Bring everyone here**, once | FR7 |
-| FE-15 | **Present**: lock everyone's view to mine until I stop. People who join later are included. It ends by itself when the presenter leaves, and anyone else can end it after confirming twice | **S3** |
-| FE-16 | **Images**: paste, drop or pick one. Others see a placeholder, then the image. A failed upload says why | FR8 |
-| FE-17 | **Rename** a board, and **hide or show** it in search at any time, from the menu on the board page. People on the board see both changes at once | FR1a |
-| FE-17a | **Copy a board** into a new one with its own link, for example a hidden one for fewer people | FR1c |
-| FE-17b | **Delete a board** for everyone, after typing its name. People on the board are told at once | FR1d |
-| FE-18 | **Snapshots**, from the menu on the board page: list them and restore one into a new board, which then opens | FR11 |
-| FE-19 | **Export and import** with Excalidraw's own menu. Opening a file asks before it replaces everyone's drawing | |
-| FE-20 | **Light and dark theme**, following the computer until the user chooses | |
-| FE-21 | **Phones are view only**, with a short note that says so | |
+| ID | Requirement | Server | Status |
+|---|---|---|---|
+| FE-1 | **Landing page** that explains create, share, draw together, with an animation | | 🟢 |
+| FE-2 | **Create a board** with a name and the choice to hide it from search | FR1 | 🟢 |
+| FE-3 | **Search as you type** from an icon that opens into a field. Hidden boards never appear | FR1b, **S1** | 🟢 |
+| FE-4 | **Recent boards** in their own view: the last 20 opened in this browser, hidden ones included. They stay until the browser's data is cleared. A board the server no longer has is removed when it is opened. Removing one from the list does not delete it | | 🟢 |
+| FE-5 | **Enter a name once.** It is remembered on this computer and can be changed on the home page | FR3 | 🟢 |
+| FE-6 | **Open a board by link.** A wrong link, a full board and a busy server each get their own clear message and a way forward | FR2 | 🟢 |
+| FE-7 | **Share from the home page**: right after creating a board, and from each board's menu. If the browser forbids copying, the link is shown selected | | 🟢 |
+| FE-8 | **Draw together live.** My undo never undoes someone else's work | FR4 | 🟢 |
+| FE-9 | **Save status and save now** in one icon | **S2** | 🟢 |
+| FE-10 | **Reconnect by itself** after a network drop or server restart, and send what I drew meanwhile | FR4 | 🟢 |
+| FE-11 | **Warn when leaving** while changes are not in the database yet, and save at once (section 7) | **S2** | 🟢 |
+| FE-12 | **See others**: cursor with name, laser pointer, selection, idle state | FR5 | 🟢 |
+| FE-13 | **Follow** someone's view, stop by moving my own, and see who follows me | FR6 | 🟢 |
+| FE-14 | **Bring everyone here**, once | FR7 | 🟢 |
+| FE-15 | **Present**: lock everyone's view to mine until I stop. People who join later are included. It ends by itself when the presenter leaves, and anyone else can end it after confirming twice | **S3** | 🟢 |
+| FE-16 | **Images**: paste, drop or pick one. Others see a placeholder, then the image. A failed upload says why | FR8 | 🟢 |
+| FE-17 | **Rename** a board, and **hide or show** it in search at any time, from the menu on the board page. People on the board see both changes at once | FR1a | 🟢 |
+| FE-17a | **Copy a board** into a new one with its own link, for example a hidden one for fewer people | FR1c | 🟢 |
+| FE-17b | **Delete a board** for everyone, after typing its name. People on the board are told at once | FR1d | 🟢 |
+| FE-18 | **Snapshots**, from the menu on the board page: list them and restore one into a new board, which then opens | FR11 | 🟢 |
+| FE-19 | **Export and import** with Excalidraw's own menu. Opening a file asks before it replaces everyone's drawing | | 🟢 |
+| FE-20 | **Light and dark theme**, following the computer until the user chooses | | 🟢 |
+| FE-21 | **Phones are view only**, with a short note that says so | | 🟢 |
 
 S1 to S3 are small additions to the server (section 8).
 
@@ -193,23 +196,24 @@ S1 to S3 are small additions to the server (section 8).
 ## 4. Non-functional requirements
 
 Targets are for a normal office laptop on a LAN. They are goals until we measure
-them. The milestone that checks each one is in the last column.
+them. The milestone that checks each one is in the Checked column. A target
+stays 🟡 until F6 has measured it.
 
-| ID | Requirement | Target | Checked |
-|---|---|---|---|
-| FN-1 | **No lost work** | Nothing drawn is lost after 60 s offline, or after a server restart, while the tab stays open | F2 |
-| FN-2 | **Same picture for everyone** | After people stop drawing, all browsers hold identical shapes | F2 |
-| FN-3 | **Smooth** | 20 people, 5 drawing, 2,000 shapes: 95% of frames under 33 ms | F3, F6 |
-| FN-4 | **Fast first page** | Home is under 250 KB compressed, MUI included, and does not load the editor | F1 |
-| FN-5 | **Fast board** | First visit under 3 s, later visits under 1.5 s, with 1,000 shapes. Excalidraw alone is about 1 MB compressed | F2, F6 |
-| FN-6 | **No internet needed** | Zero requests to any other server, enforced by a Content Security Policy | F0, F6 |
-| FN-7 | **Browsers** | Latest two versions of Chrome and Edge. Others may work, but we do not test them; problems are handled as issues | F6 |
-| FN-8 | **Plain HTTP works** | Everything above works on `http://server:8080` too, with simple replacements for what browsers block there | F4, F6 |
-| FN-9 | **Accessible** | Our own screens work with the keyboard and a screen reader, with WCAG AA contrast | F5, F6 |
-| FN-10 | **Tested** | The rules in `core` have automated tests that run without React, a browser or a network | always |
-| FN-11 | **Few packages** | At run time only React, MUI (with Emotion), Lucide icons, Excalidraw, SignalR and React Router. A new one needs a reason | always |
-| FN-12 | **Room to draw** | The board page adds no bars or panels of its own. The only exception is the thin bar during a presentation | F2, F3 |
-| FN-13 | **Safe** | Names and board titles are always shown as text, never as HTML | always |
+| ID | Requirement | Target | Checked | Status |
+|---|---|---|---|---|
+| FN-1 | **No lost work** | Nothing drawn is lost after 60 s offline, or after a server restart, while the tab stays open | F2 | 🟢 |
+| FN-2 | **Same picture for everyone** | After people stop drawing, all browsers hold identical shapes | F2 | 🟢 |
+| FN-3 | **Smooth** | 20 people, 5 drawing, 2,000 shapes: 95% of frames under 33 ms | F3, F6 | 🟡 |
+| FN-4 | **Fast first page** | Home is under 250 KB compressed, MUI included, and does not load the editor | F1 | 🟢 |
+| FN-5 | **Fast board** | First visit under 3 s, later visits under 1.5 s, with 1,000 shapes. Excalidraw alone is about 1 MB compressed | F2, F6 | 🟡 |
+| FN-6 | **No internet needed** | Zero requests to any other server, enforced by a Content Security Policy | F0, F6 | 🟡 |
+| FN-7 | **Browsers** | Latest two versions of Chrome and Edge. Others may work, but we do not test them; problems are handled as issues | F6 | 🟡 |
+| FN-8 | **Plain HTTP works** | Everything above works on `http://server:8080` too, with simple replacements for what browsers block there | F4, F6 | 🟡 |
+| FN-9 | **Accessible** | Our own screens work with the keyboard and a screen reader, with WCAG AA contrast | F5, F6 | 🟡 |
+| FN-10 | **Tested** | The rules in `core` have automated tests that run without React, a browser or a network | always | 🟢 |
+| FN-11 | **Few packages** | At run time only React, MUI (with Emotion), Lucide icons, Excalidraw, SignalR and React Router. A new one needs a reason | always | 🟢 |
+| FN-12 | **Room to draw** | The board page adds no bars or panels of its own. The only exception is the thin bar during a presentation | F2, F3 | 🟢 |
+| FN-13 | **Safe** | Names and board titles are always shown as text, never as HTML | always | 🟢 |
 
 ---
 
@@ -301,13 +305,10 @@ components and how the editor behaves are checked in real browsers (section 9).
 
 ## 7. How live drawing works
 
-```mermaid
-flowchart LR
-    E["Excalidraw"] -->|"changed"| S["ElementSync<br/>(core)"]
-    S -->|"only newer shapes"| C["Connection<br/>(SignalR)"]
-    C -->|"combined update<br/>every 100 ms"| S
-    S -->|"merged, not undoable"| E
-```
+<p align="center">
+  <img src="images/live-drawing.svg" width="900"
+       alt="In the browser, Excalidraw reports a change to ElementSync in core, which sends only the newer shapes through the SignalR connection. The server sends one combined update every 100 ms, which ElementSync merges into the drawing without adding it to my undo history.">
+</p>
 
 1. **Sending.** When something changes, `ElementSync` compares each shape's
    version with the last one the server confirmed and sends only the newer ones,
@@ -386,15 +387,15 @@ Each one ends with something you can open and try. "Done" means the list works i
 real browsers against the real server (run locally, without Docker) and the code
 checks are clean. The Docker image is built and checked again in F6, or when asked.
 
-| | Milestone | Done when |
-|---|---|---|
-| **F0** | **Foundation**: project setup, folder rules, MUI theme, proxy, Docker stage with fonts, CI, frontend rules in `AGENTS.md` | `docker compose -f dev-compose-sqlite.yml up --build` shows our page and an empty Excalidraw board, and the browser makes no request to another server |
-| **F1** | **Home and boards**: landing page with animation, create, hide, copy link, search (S1), recent, name prompt, opening a board and its errors | You can create a board, find it again, and open a saved drawing. What you draw is **not saved yet** |
-| **F2** | **Live drawing**: send, receive, reconnect, save icon and leave warning (S2) | Two browsers draw together. Turn Wi-Fi off, keep drawing, turn it on: both show everything. The same after a server restart |
-| **F3** | **People**: cursors, laser, selection, idle, follow, bring everyone here, present (S3) | You can present a drawing to the team |
-| **F4** | **Images** | Paste a screenshot and others see it, also on plain HTTP |
-| **F5** | **Board care**: rename, hide or show, copy, delete, snapshots, safe import, phone view | You can bring back last night's drawing without help |
-| **F6** | **Ready to show**: speed with many people and shapes, Chrome and Edge, keyboard, security policy, README screenshots | Every target in section 4 is measured, and the README no longer says that features are missing |
+| | Milestone | Done when | Status |
+|---|---|---|---|
+| **F0** | **Foundation**: project setup, folder rules, MUI theme, proxy, Docker stage with fonts, CI, frontend rules in `AGENTS.md` | `docker compose -f dev-compose-sqlite.yml up --build` shows our page and an empty Excalidraw board, and the browser makes no request to another server | 🟢 |
+| **F1** | **Home and boards**: landing page with animation, create, hide, copy link, search (S1), recent, name prompt, opening a board and its errors | You can create a board, find it again, and open a saved drawing. What you draw is **not saved yet** | 🟢 |
+| **F2** | **Live drawing**: send, receive, reconnect, save icon and leave warning (S2) | Two browsers draw together. Turn Wi-Fi off, keep drawing, turn it on: both show everything. The same after a server restart | 🟢 |
+| **F3** | **People**: cursors, laser, selection, idle, follow, bring everyone here, present (S3) | You can present a drawing to the team | 🟢 |
+| **F4** | **Images** | Paste a screenshot and others see it, also on plain HTTP | 🟢 |
+| **F5** | **Board care**: rename, hide or show, copy, delete, snapshots, safe import, phone view | You can bring back last night's drawing without help | 🟢 |
+| **F6** | **Ready to show**: speed with many people and shapes, Chrome and Edge, keyboard, security policy, README screenshots | Every target in section 4 is measured, and the README no longer says that features are missing | 🟡 |
 
 **F2 is the heart and the hardest part.** It gets the most time. After F2 the team
 can start using it. **After F6 it is ready to announce.**

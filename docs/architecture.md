@@ -1,6 +1,10 @@
 # InkYard: Backend Architecture and Collaboration Contract
 
-Status: **agreed design; implementation in progress** (see `docs/requirements-status.md`). Last updated 2026-12-12.
+Status: **agreed design; M0 to M6 are done, M7 is in progress** (see
+[requirements-status.md](requirements-status.md)). Last updated 2026-12-13.
+
+The tables show where each item stands: 🟢 done, 🟡 in progress or not measured
+yet, 🔴 not started.
 
 This document is the source of truth for the backend (`InkYard`) and for the
 contract the frontend must follow. Code conventions live in `AGENTS.md`. This
@@ -69,44 +73,43 @@ organization with limited public network access, running on a secure LAN.
 
 ## 3. Functional requirements
 
-Implementation status for each requirement is tracked in
-`docs/requirements-status.md`.
-
-| ID | Requirement |
-|---|---|
-| FR1 | Create a board (`POST /api/boards`) with a **name** (1–100 characters, not unique) and an **isSearchable** flag (default `true`). It returns a new UUIDv7 id. |
-| FR1a | Rename a board and change `isSearchable` at any time (`PATCH`). Members on the board receive a `BoardUpdated` event. Either change counts as activity. |
-| FR1b | Search searchable boards by name. Every query word must match the start of a word of the name ("rev si" finds "Revenge of the Sith"; "ith" does not), so results appear while typing. Results are ordered by relevance, then latest activity, and paged. An empty query returns `400`. |
-| FR1c | Copy a board into a new one with its own id, name and `isSearchable` flag: the drawing as it is now and the files it uses, without deleted elements and snapshots. With it, a team moves to a new link that people with the old one do not know. |
-| FR1d | Delete a board for everyone (`DELETE`). Members receive a `BoardDeleted` event, and every endpoint, search and the hub treat the board as unknown. It is removed for good after `DeletedBoardRetentionDays` (D18). |
-| FR2 | Check that a board exists, and fetch its scene. An unknown id returns **404**; a board is never created implicitly. |
-| FR3 | Join a board over SignalR with a display name (1–50 characters, duplicates allowed). The server assigns a `userId` per connection. |
-| FR4 | Sync elements in real time between all members of a board. |
-| FR5 | Presence: cursor, laser pointer, selection, username and idle state, relayed as opaque payloads. Members are notified when someone joins or leaves. |
-| FR6 | **Follow mode**: a user can follow another member's viewport. Viewport updates go only to that member's followers, and the member learns who follows them. |
-| FR7 | **Summon** ("bring them to me"): a user sends their viewport to every member of the board once. |
-| FR7a | **Present**: one member at a time shows their viewport to everyone on the board, including members who join later, until they stop or leave. Anyone can end it. |
-| FR8 | Upload images and other binary files to a board, and download them. Uploads are idempotent per `fileId`. |
-| FR9 | Autosave changed elements to the DB. Flush everything on last leave and on graceful shutdown. |
-| FR10 | Evict boards from memory when nobody is connected, everything is saved, and a grace period has passed. Also evict when the memory budget requires it. |
-| FR11 | Nightly snapshots (D11). List a board's snapshots, and restore one into a new board, including its files. |
-| FR12 | Nightly cleanup: purge deleted elements older than 30 days, unreferenced files, extra snapshots, boards inactive for 730 days, and boards deleted more than 30 days ago. |
-| FR13 | Health endpoints (`/health/live`, `/health/ready`), a version endpoint, and runtime metrics. |
+| ID | Requirement | Status |
+|---|---|---|
+| FR1 | Create a board (`POST /api/boards`) with a **name** (1–100 characters, not unique) and an **isSearchable** flag (default `true`). It returns a new UUIDv7 id. | 🟢 |
+| FR1a | Rename a board and change `isSearchable` at any time (`PATCH`). Members on the board receive a `BoardUpdated` event. Either change counts as activity. | 🟢 |
+| FR1b | Search searchable boards by name. Every query word must match the start of a word of the name ("rev si" finds "Revenge of the Sith"; "ith" does not), so results appear while typing. Results are ordered by relevance, then latest activity, and paged. An empty query returns `400`. | 🟢 |
+| FR1c | Copy a board into a new one with its own id, name and `isSearchable` flag: the drawing as it is now and the files it uses, without deleted elements and snapshots. With it, a team moves to a new link that people with the old one do not know. | 🟢 |
+| FR1d | Delete a board for everyone (`DELETE`). Members receive a `BoardDeleted` event, and every endpoint, search and the hub treat the board as unknown. It is removed for good after `DeletedBoardRetentionDays` (D18). | 🟢 |
+| FR2 | Check that a board exists, and fetch its scene. An unknown id returns **404**; a board is never created implicitly. | 🟢 |
+| FR3 | Join a board over SignalR with a display name (1–50 characters, duplicates allowed). The server assigns a `userId` per connection. | 🟢 |
+| FR4 | Sync elements in real time between all members of a board. | 🟢 |
+| FR5 | Presence: cursor, laser pointer, selection, username and idle state, relayed as opaque payloads. Members are notified when someone joins or leaves. | 🟢 |
+| FR6 | **Follow mode**: a user can follow another member's viewport. Viewport updates go only to that member's followers, and the member learns who follows them. | 🟢 |
+| FR7 | **Summon** ("bring them to me"): a user sends their viewport to every member of the board once. | 🟢 |
+| FR7a | **Present**: one member at a time shows their viewport to everyone on the board, including members who join later, until they stop or leave. Anyone can end it. | 🟢 |
+| FR8 | Upload images and other binary files to a board, and download them. Uploads are idempotent per `fileId`. | 🟢 |
+| FR9 | Autosave changed elements to the DB. Flush everything on last leave and on graceful shutdown. | 🟢 |
+| FR10 | Evict boards from memory when nobody is connected, everything is saved, and a grace period has passed. Also evict when the memory budget requires it. | 🟢 |
+| FR11 | Nightly snapshots (D11). List a board's snapshots, and restore one into a new board, including its files. | 🟢 |
+| FR12 | Nightly cleanup: purge deleted elements older than 30 days, unreferenced files, extra snapshots, boards inactive for 730 days, and boards deleted more than 30 days ago. | 🟢 |
+| FR13 | Health endpoints (`/health/live`, `/health/ready`), a version endpoint, and runtime metrics. | 🟡 Health and version are done; metrics are not built yet |
 
 ## 4. Non-functional requirements
 
-| ID | Requirement | Target |
-|---|---|---|
-| NFR1 | Hardware envelope | 2 vCPU, 4 GB RAM, 1 instance |
-| NFR2 | Design load | 50 active boards × 20 members = 1,000 connections |
-| NFR3 | Survivable load | 300 boards / 6,000 connections, slower but not crashing. Admission control prevents running out of memory. |
-| NFR4 | Edit latency (LAN, design load) | p95 < 250 ms end to end (100 ms tick + network + render) |
-| NFR5 | Durability | Crash: ≤ 10 s of edits at risk, and recovered from any open client (section 7.5). Graceful shutdown: no loss. |
-| NFR6 | Board limits (configurable) | 50 members, 20,000 elements, 50 MB element data, 200 MB files |
-| NFR7 | Cold board load | p95 < 500 ms for 5,000 elements |
-| NFR8 | Memory | Board memory budget 1.5 GB; process stays below ~3 GB |
-| NFR9 | Startup | < 1 s to ready (AOT), excluding migrations |
-| NFR10 | Verification | NFR2–NFR8 are measured with `InkYard.LoadTest` against the container limited to `--cpus=2 --memory=4g` |
+A target stays 🟡 until the load test in M7 has measured it.
+
+| ID | Requirement | Target | Status |
+|---|---|---|---|
+| NFR1 | Hardware envelope | 2 vCPU, 4 GB RAM, 1 instance | 🟡 |
+| NFR2 | Design load | 50 active boards × 20 members = 1,000 connections | 🟡 |
+| NFR3 | Survivable load | 300 boards / 6,000 connections, slower but not crashing. Admission control prevents running out of memory. | 🟡 |
+| NFR4 | Edit latency (LAN, design load) | p95 < 250 ms end to end (100 ms tick + network + render) | 🟡 |
+| NFR5 | Durability | Crash: ≤ 10 s of edits at risk, and recovered from any open client (section 7.5). Graceful shutdown: no loss. | 🟢 |
+| NFR6 | Board limits (configurable) | 50 members, 20,000 elements, 50 MB element data, 200 MB files | 🟢 |
+| NFR7 | Cold board load | p95 < 500 ms for 5,000 elements | 🟡 |
+| NFR8 | Memory | Board memory budget 1.5 GB; process stays below ~3 GB | 🟡 |
+| NFR9 | Startup | < 1 s to ready (AOT), excluding migrations | 🟡 |
+| NFR10 | Verification | NFR2–NFR8 are measured with `InkYard.LoadTest` against the container limited to `--cpus=2 --memory=4g` | 🟡 |
 
 ### Capacity reasoning (estimates; the load test confirms or corrects them)
 
@@ -928,10 +931,9 @@ throwaway database, because the boards it creates stay there.
   through `CorsOptions:AllowedUrls`. Note: Cloudflare D1 is an HTTP API, not something .NET can
   reach with a normal database driver, so it would need its own adapter. The
   ports allow that, but it isn't v1.
-- **Reverse proxy**: forward WebSocket upgrade headers, and set
-  `proxy_read_timeout` ≥ 120 s. SignalR's 15 s keep-alive stays under
-  Cloudflare's 100 s idle timeout. Forwarded headers are enabled so logs show
-  the real client address.
+- **Connections**: SignalR's 15 s keep-alive keeps an idle WebSocket open
+  through anything in front of the image that allows 120 s. Forwarded headers
+  are enabled so logs show the real client address.
 - **Kubernetes**:
   - `replicas: 1` with `strategy: Recreate` (D14).
   - Limits: 2 CPU, 4 Gi.
@@ -964,7 +966,7 @@ only built if needed: handing boards over when pods are added or removed
 Each milestone ends with: build without new IL warnings, tests passing,
 `aot-check` and `style-check`.
 
-1. **M0 Scaffold**:
+1. 🟢 **M0 Scaffold**:
    - Root files (`LICENSE` exists, `.gitignore`, `.dockerignore`,
      `Dockerfile` with a placeholder frontend stage, `dev-compose-mysql.yml`,
      `deploy/nginx.conf`, `deploy/entrypoint.sh`).
@@ -973,21 +975,21 @@ Each milestone ends with: build without new IL warnings, tests passing,
    - The solution, `.editorconfig`, `Global.cs`, `AppJsonContext`, options,
      logging, version and health endpoints.
    - CI workflow.
-2. **M1 Database layer**: migrator and dialects (MySQL, SQLite), migration
+2. 🟢 **M1 Database layer**: migrator and dialects (MySQL, SQLite), migration
    `001_Init`, repositories with conditional upsert, repository and migration
    tests.
-3. **M2 Board core**: `ElementReader`, `ElementMerge`, `BoardSession` (merge,
+3. 🟢 **M2 Board core**: `ElementReader`, `ElementMerge`, `BoardSession` (merge,
    seq, frames, delta, unsaved tracking). The heaviest test suite.
-4. **M3 Memory management and saving**: `BoardRegistry` (single load,
+4. 🟢 **M3 Memory management and saving**: `BoardRegistry` (single load,
    eviction, budget), `BoardPersistenceService`, `PersistenceWorker`,
    shutdown flush, tests with the fake clock.
-5. **M4 HTTP API**: boards (create, get, rename, change `isSearchable`),
+5. 🟢 **M4 HTTP API**: boards (create, get, rename, change `isSearchable`),
    name search with the search dialects, scene streaming, files; API tests.
-6. **M5 Realtime**: `BoardHub`, `BoardBroadcaster`, `RawJsonConverter`,
+6. 🟢 **M5 Realtime**: `BoardHub`, `BoardBroadcaster`, `RawJsonConverter`,
    `BroadcastWorker`, presence, follow and summon; hub integration tests.
-7. **M6 Nightly maintenance**: snapshots, restore and cleanup jobs; tests.
-8. **M7 Hardening**: `InkYard.LoadTest`, tuning against the NFRs, real AOT
-   publish in Docker, `docs/operations.md` (nginx, Kubernetes, DBA queries).
+7. 🟢 **M6 Nightly maintenance**: snapshots, restore and cleanup jobs; tests.
+8. 🟡 **M7 Hardening**: `InkYard.LoadTest`, tuning against the NFRs, real AOT
+   publish in Docker, `docs/operations.md` (hosting, Kubernetes, DBA queries).
 
 Frontend: see [frontend.md](frontend.md), which builds on section 7 of this
 document.

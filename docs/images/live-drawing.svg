@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 260" width="900" height="260" role="img" aria-labelledby="title desc">
+  <title id="title">How live drawing works</title>
+  <desc id="desc">In the browser, Excalidraw reports a change to ElementSync in core, which sends only the shapes that are newer than what the server confirmed, through the SignalR connection. The server sends one combined update every 100 ms. ElementSync merges it and gives it to Excalidraw without adding it to my undo history.</desc>
+  <style>
+    svg {
+      --fg: #1b1b1f;
+      --muted: #5b5b66;
+      --line: #c9c9d6;
+      --card: #ffffff;
+      --accent: #6965db;
+      --accent-soft: #ecebff;
+      --ann: #e8590c;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      svg {
+        --fg: #e3e3e8;
+        --muted: #a9a9b4;
+        --line: #4a4a56;
+        --card: #232329;
+        --accent: #a8a5ff;
+        --accent-soft: #2e2d4d;
+        --ann: #ff922b;
+      }
+    }
+    .card { fill: var(--card); stroke: var(--line); stroke-width: 1.5; }
+    .sketch { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-linecap: round; }
+    .title { fill: var(--fg); font-size: 15px; font-weight: 650; }
+    .label { fill: var(--muted); font-size: 12px; }
+    .small { fill: var(--muted); font-size: 11px; }
+    .heading { fill: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: 0.04em; }
+    .box { fill: none; stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 6 5; }
+    .chip { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+    .wire {
+      fill: none;
+      stroke: var(--line);
+      stroke-width: 1.5;
+      stroke-dasharray: 4 8;
+      animation: flow 1s linear infinite;
+    }
+    .dot { opacity: 0; offset-rotate: 0deg; }
+    .send { fill: var(--ann); animation: send 4s linear infinite; }
+    .receive { fill: var(--accent); animation: receive 4s linear infinite; }
+    .pulse {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 2.5;
+      opacity: 0;
+      animation: pulse 4s ease-out infinite;
+    }
+    .cursor { animation: wiggle 4s ease-in-out infinite; }
+    @keyframes flow { to { stroke-dashoffset: -12; } }
+    @keyframes send {
+      0% { offset-distance: 0%; opacity: 0; }
+      3% { opacity: 1; }
+      40% { offset-distance: 100%; opacity: 1; }
+      43%, 100% { offset-distance: 100%; opacity: 0; }
+    }
+    @keyframes pulse {
+      0%, 42% { opacity: 0; }
+      46% { opacity: 1; }
+      56%, 100% { opacity: 0; }
+    }
+    @keyframes receive {
+      0%, 50% { offset-distance: 0%; opacity: 0; }
+      53% { opacity: 1; }
+      90% { offset-distance: 100%; opacity: 1; }
+      93%, 100% { offset-distance: 100%; opacity: 0; }
+    }
+    @keyframes wiggle {
+      0%, 100% { transform: translate(0, 0); }
+      25% { transform: translate(6px, -4px); }
+      50% { transform: translate(2px, 5px); }
+      75% { transform: translate(-5px, 1px); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .wire, .dot, .pulse, .cursor { animation: none; }
+    }
+  </style>
+
+  <!-- wires: drawn first, so they disappear behind the boxes -->
+  <path class="wire" d="M170,110 L770,110"/>
+  <path class="wire" d="M770,150 L170,150"/>
+
+  <!-- moving dots: my change goes out, then everyone's changes come back -->
+  <circle class="dot send" r="5" style="offset-path: path('M170,110 L770,110');"/>
+  <circle class="dot receive" r="5" style="offset-path: path('M770,150 L170,150');"/>
+
+  <!-- this browser -->
+  <rect class="box" x="8" y="28" width="680" height="190" rx="18"/>
+  <text class="heading" x="26" y="52">THIS BROWSER</text>
+
+  <rect class="card" x="20" y="70" width="150" height="120" rx="10"/>
+  <text class="title" x="95" y="100" text-anchor="middle">Excalidraw</text>
+  <text class="small" x="95" y="118" text-anchor="middle">the editor</text>
+  <rect class="sketch" x="45" y="140" width="44" height="28" rx="4"/>
+  <g transform="translate(110,144)">
+    <path class="cursor" d="M0,0 L0,15 L4,11 L7,17 L9.5,16 L6.5,10 L12,10 Z" fill="var(--ann)" stroke="var(--card)"/>
+  </g>
+
+  <rect class="card" x="270" y="70" width="160" height="120" rx="10"/>
+  <text class="title" x="350" y="100" text-anchor="middle">ElementSync</text>
+  <text class="small" x="350" y="118" text-anchor="middle">core</text>
+  <text class="small" x="350" y="164" text-anchor="middle">compares versions</text>
+  <text class="small" x="350" y="179" text-anchor="middle">with the server's</text>
+
+  <rect class="card" x="530" y="70" width="140" height="120" rx="10"/>
+  <text class="title" x="600" y="100" text-anchor="middle">Connection</text>
+  <text class="small" x="600" y="118" text-anchor="middle">SignalR</text>
+  <text class="small" x="600" y="164" text-anchor="middle">reconnects</text>
+  <text class="small" x="600" y="179" text-anchor="middle">by itself</text>
+
+  <!-- the server -->
+  <rect class="pulse" x="765" y="65" width="120" height="130" rx="14"/>
+  <rect class="card" x="770" y="70" width="110" height="120" rx="10"/>
+  <text class="title" x="825" y="100" text-anchor="middle">Inkbar</text>
+  <text class="small" x="825" y="118" text-anchor="middle">server</text>
+  <rect class="chip" x="790" y="150" width="20" height="18" rx="3"/>
+  <rect class="chip" x="815" y="150" width="20" height="18" rx="3"/>
+  <rect class="chip" x="840" y="150" width="20" height="18" rx="3"/>
+
+  <!-- what travels between them -->
+  <text class="small" x="220" y="100" text-anchor="middle">changed</text>
+  <text class="small" x="480" y="86" text-anchor="middle">only newer</text>
+  <text class="small" x="480" y="100" text-anchor="middle">shapes</text>
+  <text class="small" x="731" y="86" text-anchor="middle">at most</text>
+  <text class="small" x="731" y="100" text-anchor="middle">every 50 ms</text>
+
+  <text class="small" x="731" y="168" text-anchor="middle">one update</text>
+  <text class="small" x="731" y="182" text-anchor="middle">every 100 ms</text>
+  <text class="small" x="480" y="168" text-anchor="middle">everyone's</text>
+  <text class="small" x="480" y="182" text-anchor="middle">changes</text>
+  <text class="small" x="220" y="168" text-anchor="middle">merged, not</text>
+  <text class="small" x="220" y="182" text-anchor="middle">in my undo</text>
+
+  <!-- legend -->
+  <circle cx="190" cy="242" r="5" fill="var(--ann)"/>
+  <text class="label" x="201" y="246">my change</text>
+  <circle cx="300" cy="242" r="5" fill="var(--accent)"/>
+  <text class="label" x="311" y="246">everyone's changes, merged into my drawing</text>
+</svg>

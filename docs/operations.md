@@ -38,8 +38,8 @@ two copies, people on the same board would not see each other.
 search their names. Anyone with a board's link can edit it.
 
 - Keep it on your private network or behind a VPN.
-- If it must be reachable from outside, put a reverse proxy with its own login
-  in front of it.
+- If people outside the office need it, give them VPN access. Never open it to
+  the internet.
 - Never publish the database port.
 - For a board that others shouldn't find by name, set `isSearchable` to `false`.
   This hides it from search. It does not protect it from someone with the link.
@@ -138,36 +138,15 @@ Boards are not moved when you switch from SQLite to another database.
 Use HTTPS for a real installation. Browsers turn off some features, such as
 parts of the clipboard, on plain HTTP pages.
 
-Put a reverse proxy in front. With [Caddy](https://caddyserver.com), the whole
-configuration for a server on the same machine is:
+The container serves plain HTTP on port 8080, so HTTPS comes from whatever your
+network already uses in front of web applications. It must:
 
-```caddyfile
-boards.example.com {
-    reverse_proxy localhost:8080
-}
-```
+- pass WebSocket connections through,
+- keep idle connections open for at least 120 seconds,
+- accept uploads of up to 6 MB.
 
-For a name that exists only on your private network, add the line `tls internal`
-and install Caddy's root certificate on your computers.
-
-With nginx, forward WebSockets and allow long connections. Put this inside your
-`server` block:
-
-```nginx
-location / {
-    proxy_pass http://localhost:8080;
-    proxy_http_version 1.1;
-    proxy_set_header Host $http_host;
-    proxy_set_header Upgrade $http_upgrade;
-    proxy_set_header Connection "upgrade";
-    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-    proxy_read_timeout 120s;
-    client_max_body_size 6m;
-}
-```
-
-Then make port 8080 reachable from this machine only. In the compose file,
-change the port line to `"127.0.0.1:8080:8080"`.
+If it runs on the same machine, make port 8080 reachable from that machine only.
+In the compose file, change the port line to `"127.0.0.1:8080:8080"`.
 
 ## Settings
 
@@ -447,7 +426,7 @@ run `OPTIMIZE TABLE Boards;`, and restart Inkbar. SQLite has no such limit.
 | The container restarts again and again | `docker compose -f dev-compose-sqlite.yml logs inkyard`. The usual reasons are a wrong connection string, a database that isn't reachable, or an invalid `Maintenance__RunAtUtc` |
 | `port is already allocated` | Choose another port, for example `INKYARD_PORT=9000` in `.env` |
 | `502 Bad Gateway` right after starting | The server is still starting. If it lasts longer than a few seconds, read the logs |
-| The page loads, but live updates don't work | Your reverse proxy is not forwarding WebSockets. See [HTTPS](#https) |
+| The page loads, but live updates don't work | Whatever is in front of Inkbar does not pass WebSockets through. See [HTTPS](#https) |
 | An upload fails with `413` | The image is over `Files__MaxFileBytes`, or the board is over `Files__MaxBoardFileBytes` |
 | `ServerBusy` when opening a board | Open boards use all of `Residency__MaxResidentBytes`. Add memory and raise it |
 | A search finds nothing | A word must match from its start ("print" does not find "Sprint"). MariaDB and MySQL do not index common words and words under 3 letters |

@@ -46,7 +46,15 @@ This is the only instruction file. `CLAUDE.md` just imports it
   **Inkbar** in all prose; `InkYard` appears only in code, paths and settings.
 - `docs/requirements-status.md` tracks implementation. When a milestone is
   finished (tests pass, no new IL warnings, `aot-check` and `style-check`
-  clean), mark its rows ✅. Never mark a row done before that.
+  clean), mark its rows 🟢. Never mark a row done before that. Change the
+  same dot in the Status column of `docs/architecture.md` or
+  `docs/frontend.md`, so the three never disagree.
+- Diagrams in documents are SVG files in `docs/images/`, drawn like
+  `how-it-works.svg` (light and dark, gentle animation that stops for
+  reduced motion). No Mermaid.
+- Hosting documents do not explain how to set up or configure a reverse proxy
+  and do not recommend one product. They say only what anything in front of
+  Inkbar must allow.
 
 ## Project
 

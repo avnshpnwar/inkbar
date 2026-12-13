@@ -136,7 +136,7 @@ of each delay is the server's update interval. You can
 | [Hosting guide](docs/operations.md) | Running Inkbar for a team: databases, HTTPS, settings, backups, updates |
 | [Architecture](docs/architecture.md) | The server design, the collaboration protocol and the data model |
 | [Frontend design](docs/frontend.md) | The screens, how live drawing works, and the frontend decisions |
-| [Requirements status](docs/requirements-status.md) | What is done, what is pending and what is out of scope |
+| [Requirements status](docs/requirements-status.md) | What is done, what is in progress and what is out of scope |
 | [Contributing](CONTRIBUTING.md) | Setting up a machine, making a change, using AI assistants |
 | [Security](SECURITY.md) | Reporting a vulnerability, and what is not one |
 
