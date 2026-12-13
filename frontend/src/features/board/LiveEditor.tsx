@@ -8,6 +8,7 @@ import type { BoardManager } from '@/core/boardManager';
 import type { BoardScreen } from '@/core/ports';
 import { LiveBoard, type LiveBoardServices } from '@/core/sync/liveBoard';
 import { useObservable } from '@/ui/useObservable';
+import { type BoardDialog, BoardDialogs } from './BoardDialogs';
 import { BoardEditor } from './BoardEditor';
 import { BoardFailure } from './BoardFailure';
 import { BoardMenu } from './BoardMenu';
@@ -16,9 +17,7 @@ import { focusEditor } from './focusEditor';
 import { LeaveGuard } from './LeaveGuard';
 import { PresentationBar } from './PresentationBar';
 import { PresentButton } from './PresentButton';
-import { RenameBoardDialog } from './RenameBoardDialog';
 import { SaveButton } from './SaveButton';
-import { SnapshotsDialog } from './SnapshotsDialog';
 import { usePageActivity } from './usePageActivity';
 
 const NOTICE_MS = 4_000;
@@ -40,7 +39,7 @@ export function LiveEditor(props: LiveEditorProps) {
   const [screen, setScreen] = useState<BoardScreen | null>(null);
   const { board, error, saveStatus, hasRefusedChanges, imageError } = useObservable(liveBoard);
   const { presenter, summonedBy } = useObservable(people);
-  const [dialog, setDialog] = useState<'rename' | 'snapshots' | null>(null);
+  const [dialog, setDialog] = useState<BoardDialog | null>(null);
   const [notice, setNotice] = useState('');
   const [isNoticeOpen, setIsNoticeOpen] = useState(false);
   const isPresentation = presenter !== null;
@@ -121,6 +120,7 @@ export function LiveEditor(props: LiveEditorProps) {
               onHome={onHome}
               onRename={() => setDialog('rename')}
               onToggleSearch={toggleSearch}
+              onCopy={() => setDialog('copy')}
               onSnapshots={() => setDialog('snapshots')}
             />
           }
@@ -134,28 +134,14 @@ export function LiveEditor(props: LiveEditorProps) {
         />
       </Box>
       <LeaveGuard liveBoard={liveBoard} />
-      {dialog === 'rename' && (
-        <RenameBoardDialog
-          currentName={board.name}
-          rename={(name) => boardManager.rename(board.id, name)}
-          onRenamed={() => {
-            closeDialog();
-            showNotice('Board renamed');
-          }}
-          onClose={closeDialog}
-        />
-      )}
-      {dialog === 'snapshots' && (
-        <SnapshotsDialog
-          loadSnapshots={() => boardManager.getSnapshots(board.id)}
-          restore={(snapshotId) => boardManager.restoreSnapshot(board.id, snapshotId)}
-          onRestored={(newBoardId) => {
-            setDialog(null);
-            onOpenBoard(newBoardId);
-          }}
-          onClose={closeDialog}
-        />
-      )}
+      <BoardDialogs
+        openDialog={dialog}
+        liveBoard={liveBoard}
+        boardManager={boardManager}
+        onOpenBoard={onOpenBoard}
+        onNotice={showNotice}
+        onClose={closeDialog}
+      />
       <Snackbar
         open={isNoticeOpen}
         message={notice}

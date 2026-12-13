@@ -34,6 +34,10 @@ public sealed class BoardFileRepositoryTests : IAsyncLifetime, IDisposable
         BoardFileRepositoryScenarios.FileIdsAreCaseSensitiveAsync(boardRepository, fileRepository);
 
     [Fact]
+    public Task CopyTakesOnlyTheFilesItsElementsUseAsync() =>
+        BoardFileRepositoryScenarios.CopyTakesOnlyTheFilesItsElementsUseAsync(boardRepository, fileRepository);
+
+    [Fact]
     public Task TotalFileBytesCountsOnlyTheBoardAsync() =>
         BoardFileRepositoryScenarios.TotalFileBytesCountsOnlyTheBoardAsync(boardRepository, fileRepository);
 

@@ -1,5 +1,17 @@
-import { expect, it } from 'vitest';
-import { shortenBoardName } from './board';
+import { describe, expect, it } from 'vitest';
+import { getCopyName, MAX_BOARD_NAME_LENGTH, shortenBoardName } from './board';
+
+describe('the name of a copy', () => {
+  it('says that it is a copy', () => {
+    expect(getCopyName('Sprint plan')).toBe('Sprint plan (copy)');
+  });
+
+  it('is never too long', () => {
+    const copyName = getCopyName('🎨'.repeat(MAX_BOARD_NAME_LENGTH / 2));
+
+    expect(copyName).toBe(`${'🎨'.repeat(46)} (copy)`);
+  });
+});
 
 it('keeps a short name as it is', () => {
   expect(shortenBoardName('Sprint plan')).toBe('Sprint plan');

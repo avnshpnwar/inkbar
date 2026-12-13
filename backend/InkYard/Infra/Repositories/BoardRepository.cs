@@ -32,6 +32,48 @@ public class BoardRepository(
         }
     }
 
+    public async Task CopyBoardAsync(
+        Guid boardId,
+        Board newBoard,
+        IReadOnlyList<ElementEntry> elements,
+        CancellationToken cancellationToken)
+    {
+        using TimeIt timeIt = new("BoardRepository:CopyBoard", logger);
+
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+
+        try
+        {
+            await BoardCommands.InsertBoardAsync(connection, transaction, boardSql, searchDialect, newBoard);
+
+            await BoardCommands.UpsertElementsAsync(
+                connection,
+                transaction,
+                boardSql,
+                newBoard.Id,
+                elements,
+                newBoard.CreatedAt);
+
+            await connection.ExecuteAsync(
+                boardSql.CopyFiles,
+                new
+                {
+                    newBoardId = newBoard.Id.ToString(),
+                    createdAt = newBoard.CreatedAt.UtcDateTime,
+                    boardId = boardId.ToString()
+                },
+                transaction);
+
+            await transaction.CommitAsync(cancellationToken);
+        }
+        catch
+        {
+            await transaction.RollbackAsync(CancellationToken.None);
+            throw;
+        }
+    }
+
     public async Task<Board?> GetBoardAsync(Guid boardId, CancellationToken cancellationToken)
     {
         using TimeIt timeIt = new("BoardRepository:GetBoard", logger);

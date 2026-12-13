@@ -59,6 +59,18 @@ public sealed class MySqlBoardSql : IBoardSql
             Version = IF(VALUES(Version) > Version, VALUES(Version), Version);
         """;
 
+    // runs after the new board has its elements
+    public string CopyFiles => """
+        INSERT INTO BoardFiles (BoardId, FileId, MimeType, Size, Data, CreatedAt)
+        SELECT @newBoardId, f.FileId, f.MimeType, f.Size, f.Data, @createdAt
+        FROM BoardFiles f
+        WHERE f.BoardId = @boardId
+            AND EXISTS (
+                SELECT 1
+                FROM BoardElements e
+                WHERE e.BoardId = @newBoardId AND e.FileId = f.FileId);
+        """;
+
     public string SelectBoardIds => """
         SELECT Id
         FROM Boards

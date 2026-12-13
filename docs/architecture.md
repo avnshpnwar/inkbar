@@ -76,6 +76,7 @@ Implementation status for each requirement is tracked in
 | FR1 | Create a board (`POST /api/boards`) with a **name** (1–100 characters, not unique) and an **isSearchable** flag (default `true`). It returns a new UUIDv7 id. |
 | FR1a | Rename a board and change `isSearchable` at any time (`PATCH`). Members on the board receive a `BoardUpdated` event. Either change counts as activity. |
 | FR1b | Search searchable boards by name. Every query word must match the start of a word of the name ("rev si" finds "Revenge of the Sith"; "ith" does not), so results appear while typing. Results are ordered by relevance, then latest activity, and paged. An empty query returns `400`. |
+| FR1c | Copy a board into a new one with its own id, name and `isSearchable` flag: the drawing as it is now and the files it uses, without deleted elements and snapshots. With it, a team moves to a new link that people with the old one do not know. |
 | FR2 | Check that a board exists, and fetch its scene. An unknown id returns **404**; a board is never created implicitly. |
 | FR3 | Join a board over SignalR with a display name (1–50 characters, duplicates allowed). The server assigns a `userId` per connection. |
 | FR4 | Sync elements in real time between all members of a board. |
@@ -340,6 +341,7 @@ Dependency rules (in addition to `AGENTS.md`):
 | POST | `/boards` | Body `{ name, isSearchable? }` → `201 { id }`, or `400` |
 | GET | `/boards/{id}` | `200 { id, name, isSearchable, createdAt, updatedAt }`, or `404` |
 | PATCH | `/boards/{id}` | Body `{ name?, isSearchable? }` → `200` board, `400` (also when both are missing), or `404` |
+| POST | `/boards/{id}/copy` | Body `{ name, isSearchable? }` → `201 { id: newBoardId }`, `400`, `404`, or `503` (busy) |
 | GET | `/boards/search?q=&page=&pageSize=` | `200 { items: [ { id, name, updatedAt } ], page, pageSize }`. `400` if `q` has no words. `page` starts at 1, maximum 1000. `pageSize` defaults to 20, maximum 50. |
 | GET | `/boards/{id}/scene` | `200 { epoch, seq, elements: [ ...raw ] }` (gzip by nginx), `404`, or `503` (busy) |
 | PUT | `/boards/{id}/files/{fileId}` | Raw bytes, `Content-Type` = mime. `201` new, `200` already present (even on a full board), `400` empty body or invalid `fileId`, `404`, `413` too large (file or board total), `415` mime type not allowed |
@@ -350,7 +352,9 @@ Dependency rules (in addition to `AGENTS.md`):
 | GET | `/health/live`, `/health/ready` | Liveness; readiness (DB reachable; degraded while saves fail or boards exceed the memory budget) |
 
 - Elements in `/scene` include tombstones, so clients can reconcile deletes.
-- `/scene` loads the board into memory if it isn't already there.
+- `/scene` loads the board into memory if it isn't already there. So does
+  `/copy`, which takes the elements from memory, because the newest changes may
+  not be in the database yet.
 - The response is written by streaming stored bytes through `Utf8JsonWriter`,
   so the whole scene is never built as one string.
 - Files are served with `X-Content-Type-Options: nosniff` and
@@ -812,6 +816,7 @@ Edge cases that **must** have tests:
   references.
 - Unchanged boards get no new snapshot, and only 3 snapshots are kept.
 - Restore creates a new board with its files. An unknown snapshot returns 404.
+- A copy has the unsaved changes and only the files it uses.
 - Stale-board purge skips boards in memory and boards with recent joins.
 
 **Board name and search**

@@ -1,4 +1,4 @@
-import type { BoardChanges, BoardSnapshot } from './board';
+import type { Board, BoardChanges, BoardSnapshot } from './board';
 import { toBoardError } from './boardError';
 import type { BoardApi } from './ports';
 import type { RecentBoards } from './recentBoards';
@@ -24,6 +24,18 @@ export class BoardManager {
 
   async hideFromSearch(boardId: string) {
     await this.#update(boardId, { isSearchable: false });
+  }
+
+  // Returns the new board.
+  async copy(boardId: string, name: string, isSearchable: boolean): Promise<Board> {
+    const copy = await this.#forgetIfGone(boardId, () =>
+      this.#api.copyBoard(boardId, name, isSearchable),
+    );
+
+    // a hidden copy could not be found again without its link
+    this.#recentBoards.add(copy);
+
+    return copy;
   }
 
   // the newest first

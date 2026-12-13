@@ -44,6 +44,14 @@ it('hides a board from search and shows it again', async () => {
   expect(recentBoards.getSnapshot()).toMatchObject([{ isSearchable: true }]);
 });
 
+it('keeps a copy in the recent boards, because a hidden one is not in search', async () => {
+  const copy = await manager.copy(server.board.id, 'Private plan', false);
+
+  expect(copy).toMatchObject({ name: 'Private plan', isSearchable: false });
+  expect(copy.id).not.toBe(server.board.id);
+  expect(recentBoards.getSnapshot()).toMatchObject([{ id: copy.id, isSearchable: false }]);
+});
+
 it('restores a snapshot into a new board', async () => {
   server.snapshots = [{ id: 'last night', takenAt: '2026-12-12T03:00:00Z', elementCount: 5 }];
 

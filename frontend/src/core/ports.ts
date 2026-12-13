@@ -15,6 +15,8 @@ export interface BoardApi {
   createBoard(name: string, isSearchable: boolean): Promise<Board>;
   getBoard(boardId: string): Promise<Board>;
   updateBoard(boardId: string, changes: BoardChanges): Promise<Board>;
+  // returns the new board
+  copyBoard(boardId: string, name: string, isSearchable: boolean): Promise<Board>;
   // the newest first
   getSnapshots(boardId: string): Promise<BoardSnapshot[]>;
   // returns the id of the new board

@@ -7,20 +7,19 @@ import DialogTitle from '@mui/material/DialogTitle';
 import { Check, Copy } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { type Board, getBoardPath } from '@/core/board';
-import { copyText } from '@/ui/copyText';
-import { getBoardLink } from './boardLink';
+import { copyText } from './copyText';
 import { LinkField } from './LinkField';
 
-interface ShareBoardDialogProps {
-  board: Board;
+interface ShareLinkDialogProps {
   title: string;
+  // of the board, without the name of the server
+  path: string;
   onClose: () => void;
 }
 
-export function ShareBoardDialog({ board, title, onClose }: ShareBoardDialogProps) {
+export function ShareLinkDialog({ title, path, onClose }: ShareLinkDialogProps) {
   const [copyResult, setCopyResult] = useState<'copied' | 'forbidden'>();
-  const link = getBoardLink(board.id);
+  const link = window.location.origin + path;
 
   const handleCopy = async () => {
     setCopyResult((await copyText(link)) ? 'copied' : 'forbidden');
@@ -42,7 +41,7 @@ export function ShareBoardDialog({ board, title, onClose }: ShareBoardDialogProp
         )}
       </DialogContent>
       <DialogActions>
-        <Button component={Link} to={getBoardPath(board.id)}>
+        <Button component={Link} to={path}>
           Open board
         </Button>
         <Button

@@ -4,6 +4,14 @@ public interface IBoardRepository
 {
     Task CreateBoardAsync(Board board, CancellationToken cancellationToken);
 
+    // creates newBoard with the elements and the files they use, which are copied
+    // from the board; all or nothing
+    Task CopyBoardAsync(
+        Guid boardId,
+        Board newBoard,
+        IReadOnlyList<ElementEntry> elements,
+        CancellationToken cancellationToken);
+
     Task<Board?> GetBoardAsync(Guid boardId, CancellationToken cancellationToken);
 
     Task<bool> UpdateBoardAsync(

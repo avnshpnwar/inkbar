@@ -65,6 +65,16 @@ public sealed class InMemoryBoardRepository : IBoardRepository
         return Task.CompletedTask;
     }
 
+    // copying is tested on SQLite
+    public Task CopyBoardAsync(
+        Guid boardId,
+        Board newBoard,
+        IReadOnlyList<ElementEntry> elementsToCopy,
+        CancellationToken cancellationToken)
+    {
+        throw new NotSupportedException();
+    }
+
     public Task<Board?> GetBoardAsync(Guid boardId, CancellationToken cancellationToken)
     {
         lock (sync)

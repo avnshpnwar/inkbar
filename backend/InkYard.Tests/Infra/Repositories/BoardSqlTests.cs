@@ -89,6 +89,7 @@ public sealed partial class BoardSqlTests
         sql.SelectSearch,
         sql.SelectElements,
         sql.UpsertElement,
+        sql.CopyFiles,
         sql.SelectBoardIds,
         sql.SelectStaleBoardIds,
         sql.DeleteTombstones,

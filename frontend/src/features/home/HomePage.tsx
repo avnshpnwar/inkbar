@@ -15,6 +15,7 @@ import { MAX_USER_NAME_LENGTH, type UserName } from '@/core/userName';
 import { APP_NAME } from '@/ui/appName';
 import { copyText } from '@/ui/copyText';
 import { NameDialog } from '@/ui/NameDialog';
+import { ShareLinkDialog } from '@/ui/ShareLinkDialog';
 import { SlidingViews } from '@/ui/SlidingViews';
 import { ThemeToggle } from '@/ui/ThemeToggle';
 import { useObservable } from '@/ui/useObservable';
@@ -22,7 +23,6 @@ import { getBoardLink } from './boardLink';
 import { CreateBoardDialog } from './CreateBoardDialog';
 import { RecentView } from './RecentView';
 import { SearchBox } from './SearchBox';
-import { ShareBoardDialog } from './ShareBoardDialog';
 import { StartView } from './StartView';
 
 interface HomePageProps {
@@ -154,7 +154,11 @@ export function HomePage({ boardApi, boardSearch, recentBoards, userName }: Home
         />
       )}
       {dialog?.kind === 'share' && (
-        <ShareBoardDialog board={dialog.board} title={dialog.title} onClose={closeDialog} />
+        <ShareLinkDialog
+          title={dialog.title}
+          path={getBoardPath(dialog.board.id)}
+          onClose={closeDialog}
+        />
       )}
       {dialog?.kind === 'name' && (
         <NameDialog

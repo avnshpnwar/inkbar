@@ -27,23 +27,31 @@ public class BoardService(
         bool isSearchable,
         CancellationToken cancellationToken)
     {
-        var boardName = EnsureBoardName(name);
-
-        var now = timeProvider.GetUtcNow();
-
-        Board board = new()
-        {
-            Id = Guid.CreateVersion7(now),
-            Name = boardName,
-            IsSearchable = isSearchable,
-            CreatedAt = now,
-            UpdatedAt = now,
-            LastActivityAt = now
-        };
+        var board = NewBoard(name, isSearchable);
 
         await repository.CreateBoardAsync(board, cancellationToken);
 
         return board;
+    }
+
+    // the drawing as it is now, without its history: no deleted elements and no
+    // snapshots
+    public async Task<Board> CopyBoardAsync(
+        Guid boardId,
+        string? name,
+        bool isSearchable,
+        CancellationToken cancellationToken)
+    {
+        var newBoard = NewBoard(name, isSearchable);
+
+        // from memory, because the newest changes may not be in the database yet
+        var boardScene = await GetSceneAsync(boardId, cancellationToken);
+
+        List<ElementEntry> elements = [.. boardScene.Elements.Where(e => !e.IsDeleted)];
+
+        await repository.CopyBoardAsync(boardId, newBoard, elements, cancellationToken);
+
+        return newBoard;
     }
 
     public async Task<Board> GetBoardAsync(Guid boardId, CancellationToken cancellationToken)
@@ -189,6 +197,23 @@ public class BoardService(
             throw ValidationFailed("pageSize", $"pageSize must be between 1 and {MAX_PAGE_SIZE}.");
 
         return (pageNumber, size);
+    }
+
+    private Board NewBoard(string? name, bool isSearchable)
+    {
+        var boardName = EnsureBoardName(name);
+
+        var now = timeProvider.GetUtcNow();
+
+        return new Board
+        {
+            Id = Guid.CreateVersion7(now),
+            Name = boardName,
+            IsSearchable = isSearchable,
+            CreatedAt = now,
+            UpdatedAt = now,
+            LastActivityAt = now
+        };
     }
 
     private static ProblemException ValidationFailed(string key, string message)

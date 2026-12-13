@@ -53,6 +53,7 @@ public sealed class BoardApiTests(ApiFactory factory) : IClassFixture<ApiFactory
     [Theory]
     [InlineData("GET", "")]
     [InlineData("PATCH", "")]
+    [InlineData("POST", "/copy")]
     [InlineData("GET", "/scene")]
     [InlineData("GET", "/files/file-1")]
     [InlineData("PUT", "/files/file-1")]
@@ -62,7 +63,7 @@ public sealed class BoardApiTests(ApiFactory factory) : IClassFixture<ApiFactory
     {
         using HttpRequestMessage request = new(new HttpMethod(method), $"/api/boards/{Guid.CreateVersion7()}{path}");
 
-        if (method == "PATCH")
+        if (method == "PATCH" || path == "/copy")
         {
             request.Content = JsonContent.Create(new { name = "Renamed" });
         }
@@ -184,6 +185,68 @@ public sealed class BoardApiTests(ApiFactory factory) : IClassFixture<ApiFactory
         var response = await client.GetAsync($"/api/boards/search?{queryString}");
 
         await AssertValidationErrorAsync(response, key);
+    }
+
+    [Fact]
+    public async Task CopyHasTheDrawingAsItIsNowAsync()
+    {
+        const string image = """{"id":"img","version":3,"versionNonce":1, "fileId":"f1","x":1.50}""";
+
+        const string unsaved = """{"id":"new","version":1,"versionNonce":4}""";
+
+        var boardId = await CreateBoardAsync("Original");
+
+        await client.PutAsync($"/api/boards/{boardId}/files/f1", PngContent([1, 2, 3]));
+
+        await SaveElementsAsync(
+            factory,
+            boardId,
+            [image, """{"id":"gone","version":2,"versionNonce":1,"isDeleted":true}"""]);
+
+        await using var ann = await HubClient.JoinAsync(factory, boardId, "Ann");
+
+        // the server has it, the database does not
+        await ann.PushAsync(unsaved);
+
+        var response = await client.PostAsJsonAsync(
+            $"/api/boards/{boardId}/copy",
+            new { name = "  Private copy ", isSearchable = false });
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+
+        var newBoardId = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+
+        Assert.NotEqual(boardId, newBoardId);
+
+        Assert.Equal($"/api/boards/{newBoardId}", response.Headers.Location?.OriginalString);
+
+        var newBoard = await client.GetFromJsonAsync<JsonElement>($"/api/boards/{newBoardId}");
+
+        Assert.Equal("Private copy", newBoard.GetProperty("name").GetString());
+
+        Assert.False(newBoard.GetProperty("isSearchable").GetBoolean());
+
+        var scene = await client.GetFromJsonAsync<JsonElement>($"/api/boards/{newBoardId}/scene");
+
+        var elements = scene
+            .GetProperty("elements")
+            .EnumerateArray()
+            .Select(e => e.GetRawText())
+            .Order(StringComparer.Ordinal);
+
+        Assert.Equal([image, unsaved], elements);
+
+        Assert.Equal([1, 2, 3], await client.GetByteArrayAsync($"/api/boards/{newBoardId}/files/f1"));
+    }
+
+    [Fact]
+    public async Task CopyNeedsANameAsync()
+    {
+        var boardId = await CreateBoardAsync("Original");
+
+        var response = await client.PostAsJsonAsync($"/api/boards/{boardId}/copy", new { name = " " });
+
+        await AssertValidationErrorAsync(response, "name");
     }
 
     [Fact]

@@ -18,6 +18,8 @@ public interface IBoardSql
 
     string UpsertElement { get; }
 
+    string CopyFiles { get; }
+
     string SelectBoardIds { get; }
 
     string SelectStaleBoardIds { get; }

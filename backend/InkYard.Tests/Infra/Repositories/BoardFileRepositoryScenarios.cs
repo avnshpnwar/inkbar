@@ -74,6 +74,46 @@ public static class BoardFileRepositoryScenarios
         Assert.Null(await fileRepository.GetFileAsync(board.Id, "missing", CancellationToken.None));
     }
 
+    public static async Task CopyTakesOnlyTheFilesItsElementsUseAsync(
+        IBoardRepository boardRepository,
+        IBoardFileRepository fileRepository)
+    {
+        var board = await CreateBoardAsync(boardRepository);
+
+        var file = NewFile(board.Id, "used");
+
+        await fileRepository.InsertFileAsync(file, CancellationToken.None);
+
+        await fileRepository.InsertFileAsync(NewFile(board.Id, "USED"), CancellationToken.None);
+
+        var newBoard = NewBoard("Nebula copy");
+
+        // two elements may show the same image
+        ElementEntry[] elements =
+        [
+            Element("a", 4, 9, """{ "id":"a", "x":1.50 }""", fileId: "used"),
+            Element("b", 1, 1, fileId: "used")
+        ];
+
+        await boardRepository.CopyBoardAsync(board.Id, newBoard, elements, CancellationToken.None);
+
+        var stored = await boardRepository.GetElementsAsync(newBoard.Id, CancellationToken.None);
+
+        Assert.Equal(elements[0].Data, stored.Single(e => e.ElementId == "a").Data);
+
+        Assert.Equal(2, stored.Count);
+
+        var copiedFile = await fileRepository.GetFileAsync(newBoard.Id, "used", CancellationToken.None);
+
+        Assert.Equal(file.Data, copiedFile?.Data);
+
+        Assert.Null(await fileRepository.GetFileAsync(newBoard.Id, "USED", CancellationToken.None));
+
+        Assert.Equal([newBoard.Name], await SearchNamesAsync(boardRepository, "nebula"));
+
+        Assert.NotNull(await fileRepository.GetFileAsync(board.Id, "used", CancellationToken.None));
+    }
+
     public static async Task TotalFileBytesCountsOnlyTheBoardAsync(
         IBoardRepository boardRepository,
         IBoardFileRepository fileRepository)

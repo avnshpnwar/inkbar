@@ -193,6 +193,12 @@ export class FakeServer implements BoardApi, BoardConnector {
     return this.board;
   }
 
+  async copyBoard(_boardId: string, name: string, isSearchable: boolean): Promise<Board> {
+    this.#ensureReachable();
+
+    return { id: 'copied board', name, isSearchable };
+  }
+
   async getSnapshots(): Promise<BoardSnapshot[]> {
     this.#ensureReachable();
 

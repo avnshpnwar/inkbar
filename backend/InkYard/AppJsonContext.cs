@@ -6,6 +6,7 @@ namespace InkYard;
 [JsonSerializable(typeof(AppVersion))]
 [JsonSerializable(typeof(CreateBoardRequest))]
 [JsonSerializable(typeof(UpdateBoardRequest))]
+[JsonSerializable(typeof(CopyBoardRequest))]
 [JsonSerializable(typeof(BoardResponse))]
 [JsonSerializable(typeof(CreateBoardResponse))]
 [JsonSerializable(typeof(SearchBoardsResponse))]

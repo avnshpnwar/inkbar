@@ -28,6 +28,18 @@ it('creates a board', async () => {
   });
 });
 
+it('copies a board', async () => {
+  const fakeFetch = answerWith(Response.json({ id: 'board-2' }));
+
+  const copy = await api.copyBoard('board-1', 'Private plan', false);
+
+  expect(copy).toEqual({ id: 'board-2', name: 'Private plan', isSearchable: false });
+  expect(fakeFetch).toHaveBeenCalledWith(
+    '/api/boards/board-1/copy',
+    expect.objectContaining({ method: 'POST' }),
+  );
+});
+
 it('changes only what was asked for', async () => {
   const fakeFetch = answerWith(Response.json({}));
 

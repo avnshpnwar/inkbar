@@ -66,6 +66,16 @@ export function shortenBoardName(name: string): string {
     .trimEnd()}...`;
 }
 
+const COPY_SUFFIX = ' (copy)';
+
+export function getCopyName(name: string): string {
+  const characters = [...name];
+
+  while (characters.join('').length + COPY_SUFFIX.length > MAX_BOARD_NAME_LENGTH) characters.pop();
+
+  return characters.join('') + COPY_SUFFIX;
+}
+
 export function getBoardPath(boardId: string): string {
   return `/board/${boardId}`;
 }

@@ -105,6 +105,7 @@ There are two pages. Everything else is a small dialog.
 | **Home** | Excalidraw's own menu | Goes back to the home page |
 | **Rename board** | Excalidraw's own menu | Changes the name for everyone |
 | **Hide from search** or **Show in search** | Excalidraw's own menu | Changes it for everyone. A hidden board is shown again here, so the link is always enough |
+| **Copy board** | Excalidraw's own menu | Asks for a name and whether to hide the copy, like **Create board**, and then shows the link of the copy. People on this board are not told |
 | **Snapshots** | Excalidraw's own menu | Lists the nightly copies. Restoring one opens it as a new board, and this board stays as it is |
 
 Snapshots are here and not on the home page, because only someone who sees the drawing
@@ -167,6 +168,7 @@ something: where a field came from, or what just changed.
 | FE-15 | **Present**: lock everyone's view to mine until I stop. People who join later are included. It ends by itself when the presenter leaves, and anyone else can end it after confirming twice | **S3** |
 | FE-16 | **Images**: paste, drop or pick one. Others see a placeholder, then the image. A failed upload says why | FR8 |
 | FE-17 | **Rename** a board, and **hide or show** it in search at any time, from the menu on the board page. People on the board see both changes at once | FR1a |
+| FE-17a | **Copy a board** into a new one with its own link, for example a hidden one for fewer people | FR1c |
 | FE-18 | **Snapshots**, from the menu on the board page: list them and restore one into a new board, which then opens | FR11 |
 | FE-19 | **Export and import** with Excalidraw's own menu. Importing asks before it replaces everyone's drawing | |
 | FE-20 | **Light and dark theme**, following the computer until the user chooses | |

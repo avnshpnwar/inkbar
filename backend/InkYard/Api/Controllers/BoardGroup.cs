@@ -66,6 +66,22 @@ public static class BoardGroup
                     "its value.");
 
             boardApi
+                .MapPost("/{boardId:guid}/copy", (
+                    Guid boardId,
+                    [FromBody] CopyBoardRequest copyBoardRequest,
+                    BoardService boardService,
+                    CancellationToken cancellationToken) =>
+                    CopyBoardAsync(boardId, copyBoardRequest, boardService, cancellationToken))
+                .Produces<CreateBoardResponse>(StatusCodes.Status201Created)
+                .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)
+                .Produces<ProblemDetails>(StatusCodes.Status404NotFound)
+                .Produces<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)
+                .WithName("CopyBoard")
+                .WithSummary("Copy board")
+                .WithDescription("Create a new board with the current drawing and its files, but without the " +
+                    "snapshots. Returns the new board id; 503 when there is no room to load the board.");
+
+            boardApi
                 .MapGet("/{boardId:guid}/scene", (
                     Guid boardId,
                     BoardService boardService,
@@ -142,6 +158,23 @@ internal static class BoardApiHandler
         var result = await BoardResponse.FromBoardAsync(board);
 
         return TypedResults.Ok(result);
+    }
+
+    internal static async Task<IResult> CopyBoardAsync(
+        Guid boardId,
+        CopyBoardRequest copyBoardRequest,
+        BoardService boardService,
+        CancellationToken cancellationToken)
+    {
+        var newBoard = await boardService.CopyBoardAsync(
+            boardId,
+            copyBoardRequest.Name,
+            copyBoardRequest.IsSearchable,
+            cancellationToken);
+
+        var result = await CreateBoardResponse.FromBoardAsync(newBoard);
+
+        return TypedResults.Created($"/api/boards/{newBoard.Id}", result);
     }
 
     internal static async Task<IResult> GetSceneAsync(

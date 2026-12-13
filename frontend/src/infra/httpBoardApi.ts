@@ -20,14 +20,8 @@ const reasons: Record<number, BoardErrorReason> = {
 };
 
 export class HttpBoardApi implements BoardApi {
-  async createBoard(name: string, isSearchable: boolean): Promise<Board> {
-    const { id } = await send<{ id: string }>('/boards', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, isSearchable }),
-    });
-
-    return { id, name, isSearchable };
+  createBoard(name: string, isSearchable: boolean): Promise<Board> {
+    return sendNewBoard('/boards', name, isSearchable);
   }
 
   getBoard(boardId: string): Promise<Board> {
@@ -40,6 +34,10 @@ export class HttpBoardApi implements BoardApi {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(changes),
     });
+  }
+
+  copyBoard(boardId: string, name: string, isSearchable: boolean): Promise<Board> {
+    return sendNewBoard(`/boards/${encodeURIComponent(boardId)}/copy`, name, isSearchable);
   }
 
   getSnapshots(boardId: string): Promise<BoardSnapshot[]> {
@@ -82,6 +80,16 @@ export class HttpBoardApi implements BoardApi {
 
     return result.items;
   }
+}
+
+async function sendNewBoard(path: string, name: string, isSearchable: boolean): Promise<Board> {
+  const { id } = await send<{ id: string }>(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, isSearchable }),
+  });
+
+  return { id, name, isSearchable };
 }
 
 function getFilePath(boardId: string, fileId: string): string {

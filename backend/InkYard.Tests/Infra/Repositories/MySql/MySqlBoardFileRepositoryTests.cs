@@ -44,6 +44,10 @@ public sealed class MySqlBoardFileRepositoryTests : IAsyncLifetime
         BoardFileRepositoryScenarios.FileIdsAreCaseSensitiveAsync(boardRepository, fileRepository);
 
     [MySqlFact]
+    public Task CopyTakesOnlyTheFilesItsElementsUseAsync() =>
+        BoardFileRepositoryScenarios.CopyTakesOnlyTheFilesItsElementsUseAsync(boardRepository, fileRepository);
+
+    [MySqlFact]
     public Task TotalFileBytesCountsOnlyTheBoardAsync() =>
         BoardFileRepositoryScenarios.TotalFileBytesCountsOnlyTheBoardAsync(boardRepository, fileRepository);
 }
