@@ -83,6 +83,7 @@ pnpm dev
 ```
 
 `pnpm check` checks style, folder rules and types. `pnpm fix` formats the code.
+`pnpm test` runs the tests, and `pnpm vitest` runs them again whenever you save a file.
 
 ### Where things are
 
@@ -107,6 +108,14 @@ pnpm dev
    and AI assistants. The [skills](.claude/skills) are short step-by-step guides
    for common tasks: a new endpoint, a query, a migration, a database.
 4. Add a test. A bug fix needs a test that fails without the fix.
+
+### Frontend tests
+
+Start with [liveBoard.test.ts](frontend/src/core/sync/liveBoard.test.ts). It opens a
+board for Ann and Bob on a fake server, and shows how drawing, saving and reconnecting
+work. The fakes are in [frontend/src/testing](frontend/src/testing). Tests need no
+browser and no backend. How a page looks is not tested, so please try that yourself
+in a browser.
 
 ### Changes to SQL
 
@@ -152,13 +161,13 @@ Start small: the simulated people need CPU too.
 
 - [ ] It does one thing, and the description says what and why.
 - [ ] `dotnet test backend/InkYard.slnx` passes, with no new warnings.
-- [ ] Frontend changes: `pnpm check` and `pnpm build` pass in `frontend/`.
+- [ ] Frontend changes: `pnpm check`, `pnpm test` and `pnpm build` pass in `frontend/`.
 - [ ] New behaviour has a test.
 - [ ] SQL changes were tested on MySQL or MariaDB too. Say which.
 - [ ] The docs match the new behaviour.
 - [ ] Commit messages have a short subject line and say why.
 
-CI runs the tests and the frontend checks, and builds the native image for every pull request.
+CI runs all tests and the frontend checks, and builds the native image for every pull request.
 
 ## Using AI assistants
 

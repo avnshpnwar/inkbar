@@ -95,6 +95,9 @@ cd frontend && pnpm install && pnpm dev
 # frontend: style, folder rules and types (what CI runs); "pnpm fix" formats
 cd frontend && pnpm check
 
+# frontend: tests (no browser or backend needed)
+cd frontend && pnpm test
+
 # the real image: frontend + nginx + native AOT backend (Alpine, linux-musl-x64)
 docker build -t inkyard .
 
@@ -582,6 +585,7 @@ frontend/
     ├── infra/               SignalR, fetch, localStorage
     ├── features/home|board/ pages with their own components
     ├── ui/                  theme and shared components
+    ├── testing/             fakes for the tests, never used by the app
     └── app/                 start-up, routes; creates and connects everything
 ```
 
@@ -591,8 +595,14 @@ frontend/
   rule off to make an import work. Add an interface to `core/ports.ts`. A new
   feature folder needs its own block in `biome.json`.
 - **Decisions live in `core`, components only show things.** `core` gets its
-  connection, editor and clock from outside, so it can be tested later without a
-  browser. No automated frontend tests for now.
+  connection, editor and clock from outside, so it is tested without a browser.
+- **Tests** (Vitest) are next to the file they test: `liveBoard.test.ts`. New
+  behaviour in `core` needs one, and a bug fix needs one that fails without the fix.
+  Use the fakes in `src/testing` and move time with `FakeClock`; no test sleeps.
+  The name says what a person notices ("sends what was drawn offline after
+  reconnecting"), and the test reads from top to bottom without clever helpers.
+- **People read this code first.** Choose the plain solution over the clever one,
+  and names that need no explanation.
 - **Excalidraw** is used only in `features/board`, only through its public API,
   and stays on an exact version.
 - **No request to another server.** Fonts, icons and scripts come from our own
@@ -659,5 +669,6 @@ copies or symlinks in other tool folders.
    calls Core services only.
 8. Time comes from `TimeProvider` and is UTC. Element and presence payloads
    stay opaque.
-9. Frontend changes: `pnpm check` and `pnpm build` pass in `frontend/`.
+9. Frontend changes: `pnpm check`, `pnpm test` and `pnpm build` pass in
+   `frontend/`.
 10. `docs/requirements-status.md` reflects what is now done.

@@ -50,6 +50,9 @@ jobs:
       - name: Check style, folder rules and types
         run: pnpm check
 
+      - name: Test
+        run: pnpm test
+
   image:
     needs: [test, frontend]
     runs-on: ubuntu-latest

@@ -41,7 +41,6 @@ When two goals conflict, the higher one wins:
 - Drawing on a board that was never opened online, or installing it as an app.
 - Editing on phones. Phones are view only; tablets and computers can edit.
 - A logo. The product is called **Inkbar**. InkYard is the name of the backend code.
-- Automated tests. The code is structured so they can be added (section 6).
 
 ---
 
@@ -189,7 +188,7 @@ them. The milestone that checks each one is in the last column.
 | FN-7 | **Browsers** | Latest two versions of Chrome, Edge, Firefox and Safari | F6 |
 | FN-8 | **Plain HTTP works** | Everything above works on `http://server:8080` too, with simple replacements for what browsers block there | F4, F6 |
 | FN-9 | **Accessible** | Our own screens work with the keyboard and a screen reader, with WCAG AA contrast | F5, F6 |
-| FN-10 | **Testable** | The sync logic runs without React, a browser or a network | F2 |
+| FN-10 | **Tested** | The rules in `core` have automated tests that run without React, a browser or a network | always |
 | FN-11 | **Few packages** | At run time only React, MUI (with Emotion), Lucide icons, Excalidraw, SignalR and React Router. A new one needs a reason | always |
 | FN-12 | **Room to draw** | The board page adds no bars or panels of its own. The only exception is the thin bar during a presentation | F2, F3 |
 | FN-13 | **Safe** | Names and board titles are always shown as text, never as HTML | always |
@@ -202,7 +201,7 @@ Versions are the current ones, checked on 2026-12-12.
 
 | # | Decision | Why |
 |---|---|---|
-| FD1 | **React 19, TypeScript 7 (strict), Vite 8, pnpm 12** | Excalidraw is a React component. `any` is not allowed, so the compiler catches what tests don't yet |
+| FD1 | **React 19, TypeScript 7 (strict), Vite 8, pnpm 12** | Excalidraw is a React component. `any` is not allowed, so the compiler finds many mistakes before a test does |
 | FD2 | **A plain static site**, no server-side rendering | nginx in our image already serves it. Nothing else to run |
 | FD3 | **`@excalidraw/excalidraw` 0.18.1, exact version**, used only through its public API | It is before 1.0, so any update may break us. We update on purpose, not by accident |
 | FD4 | **No state library.** Live state is in small plain classes that React subscribes to | The state that matters is the connection and the drawing. Neither belongs to React |
@@ -213,6 +212,7 @@ Versions are the current ones, checked on 2026-12-12.
 | FD9 | **Ship all of Excalidraw's fonts. The image has no size limit** | Excalidraw gets a missing font from a public CDN, which breaks FN-6. The fonts are 14 MB, of which 13 MB is one font for Chinese and Japanese |
 | FD10 | **English only, with Excalidraw's own menus in the browser's language** | Translation can be added later. Until then it would only slow us down |
 | FD11 | **Everyone on a board has the same rights**: draw, present, rename, hide and restore | There are no accounts, so a board has no owner |
+| FD12 | **Vitest** for the tests, with our own small fakes | It uses our Vite setup, so it needs no configuration. Fakes we write ourselves behave like the real thing and are easy to read |
 
 ---
 
@@ -231,6 +231,7 @@ frontend/src/
 │   ├── home/       create, search, recent
 │   └── board/      the page, the Excalidraw adapter, dialogs
 ├── ui/             theme and shared dialogs
+├── testing/        fakes for the tests: server, editor, clock
 └── app/            start-up: creates everything and connects it; routes
 ```
 
@@ -240,7 +241,8 @@ frontend/src/
 | `infra` | `core` | `features`, React |
 | `ui` | React, MUI | `core`, `infra`, `features` |
 | `features` | `core`, `ui` | `infra`, other features |
-| `app` | everything | |
+| `app` | everything except `testing` | |
+| `testing` | `core` | Used only by tests |
 
 **SOLID and DRY, in practice**
 
@@ -257,10 +259,25 @@ frontend/src/
 - **Not too much.** Two similar lines are fine. We share code when the same
   *reason to change* appears twice.
 
-**Ready for tests.** `core` gets its connection, editor and clock from outside.
-A test can pass in fakes, drop the connection, move the clock 5 seconds and check
-what was sent, without a browser. When we want tests, we add Vitest and no code
-has to move.
+**Tests.** `core` gets its connection, editor and clock from outside, so a test
+passes in fakes from `src/testing`. It can open a board for two people, drop the
+connection, move the clock 5 seconds and check what each of them sees. A test is
+next to the file it tests and describes what a person notices:
+
+```ts
+it('shows what one person draws to the other', async () => {
+  const ann = await openBoard(server, clock, 'Ann');
+  const bob = await openBoard(server, clock, 'Bob');
+
+  ann.editor.draw(createShape('circle'));
+  await clock.advance(MOMENT);
+
+  expect(bob.editor.getShape('circle')).toEqual(createShape('circle'));
+});
+```
+
+The tests do not cover React components and Excalidraw itself. Those are checked in
+real browsers (section 9).
 
 ---
 
@@ -364,10 +381,9 @@ checks are clean. The Docker image is built and checked again in F6, or when ask
 **F2 is the heart and the hardest part.** It gets the most time. After F2 the team
 can start using it. **After F6 it is ready to announce.**
 
-**Checking without automated tests.** For each milestone I will drive two or more
-real browsers with scripts kept outside the repository, and report what passed and
-what did not. You then get a short list of things to try by hand. The server
-additions get normal automated tests, like the rest of the backend.
+**Checking.** The rules in `core` and the server additions have automated tests. For
+each milestone, two or more real browsers are also driven with scripts kept outside
+the repository, followed by a short list of things to try by hand.
 
 ---
 
@@ -375,7 +391,7 @@ additions get normal automated tests, like the rest of the backend.
 
 | Risk | What we do |
 |---|---|
-| **No automated tests** for the sync code, where bugs lose work | The weakest point of this plan. Keep `core` separate, check F2 hardest, and add tests for `core/sync` before version 1.0 |
+| **The tests use a fake editor and a fake server**, which can differ from the real ones | Keep the fakes small, and check every milestone in real browsers too |
 | **The locked view is our own work.** Excalidraw has no setting for it, and even its view-only mode lets people move around | Works since F3: the editor is `inert` and gets no keys, and the view is put back if it still moves. Check it at every Excalidraw update |
 | **Our icons next to `?`** depend on how Excalidraw lays out its corner | Keep the placement in one file, and check it at every Excalidraw update |
 | **The leave warning may appear often**, because a board being drawn on is nearly always a few seconds behind | Saving starts as soon as someone tries to leave. If it still annoys people, warn only for changes that have not reached the server |
