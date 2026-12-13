@@ -18,8 +18,8 @@ Harassment is not accepted.
 
 | What | Good for |
 |---|---|
-| **The frontend**: React + `@excalidraw/excalidraw`. Start with the [plan](docs/frontend.md) and the [protocol](docs/architecture.md#7-collaboration-protocol) | React developers; the biggest gap |
-| **Try it and tell us** what was confusing in the [hosting guide](docs/operations.md) | Everyone |
+| **Try it and tell us** what was confusing, on a board or in the [hosting guide](docs/operations.md) | Everyone |
+| **The frontend**: React + `@excalidraw/excalidraw`. Start with the [plan](docs/frontend.md) and [liveBoard.test.ts](frontend/src/core/sync/liveBoard.test.ts) | React developers |
 | **Runtime metrics**: boards in memory, people, save failures (FR13a) | .NET developers |
 | **Less CPU per person**: CPU is the limit today, not memory | People who enjoy profiling |
 | **An ARM64 image**, for example for a Raspberry Pi | Docker users |
@@ -56,8 +56,8 @@ You need the [.NET 11 SDK](https://dotnet.microsoft.com/download) and Git.
 Docker is only needed for MySQL, MariaDB and the image.
 
 ```bash
-git clone https://github.com/avnshpnwar/realtime-excalidraw-collab.git
-cd realtime-excalidraw-collab
+git clone https://github.com/avnshpnwar/inkbar.git
+cd inkbar
 
 # build and test: no Docker or database needed
 dotnet test backend/InkYard.slnx
@@ -141,7 +141,7 @@ Fix them; don't silence them. Tests don't run natively, so try bigger changes in
 the real image too:
 
 ```bash
-docker compose up -d --build
+docker compose -f compose.yml up -d --build
 ```
 
 ### Load test

@@ -1,6 +1,6 @@
-# Hosting InkYard
+# Hosting Inkbar
 
-How to run InkYard for your team and keep it healthy. To just try it, use the
+How to run Inkbar for your team and keep it healthy. To just try it, use the
 [quick start](../README.md#quick-start).
 
 - [Before you start](#before-you-start)
@@ -34,7 +34,7 @@ two copies, people on the same board would not see each other.
 
 ## Who can reach it
 
-**InkYard has no login.** Anyone who can open the address can create boards and
+**Inkbar has no login.** Anyone who can open the address can create boards and
 search their names. Anyone with a board's link can edit it.
 
 - Keep it on your private network or behind a VPN.
@@ -50,16 +50,19 @@ The simplest setup: one container and one file. It is the
 [`compose.yml`](../compose.yml) in this repository.
 
 ```bash
-git clone https://github.com/avnshpnwar/realtime-excalidraw-collab.git
-cd realtime-excalidraw-collab
-docker compose up -d --build
+git clone https://github.com/avnshpnwar/inkbar.git
+cd inkbar
+docker compose -f compose.yml up -d --build
 ```
 
 The database is in the Docker volume `inkyard-data`. Keep that volume on a
 local disk: SQLite files can break on network drives.
 
-`docker compose down` keeps your boards. **`docker compose down -v` deletes
-them.**
+`docker compose -f compose.yml down` keeps your boards.
+**`docker compose -f compose.yml down -v` deletes them.**
+
+The commands in this guide use `-f compose.yml`. If you run MariaDB or MySQL
+(below), use `-f compose.mariadb.yml` instead.
 
 ## Run it with MariaDB or MySQL
 
@@ -124,7 +127,7 @@ load test used MariaDB.
 
 **Your own database server.** Leave out the `db` service and the `depends_on`
 part, and point `Server=` at your server. Create an empty database and a user
-with all rights on that database only. InkYard creates its tables on the first
+with all rights on that database only. Inkbar creates its tables on the first
 start. Set `max_allowed_packet` to at least 64 MB. For MySQL 8.4 or newer, set
 `Database__Provider` to `MySql`.
 
@@ -169,8 +172,8 @@ change the port line to `"127.0.0.1:8080:8080"`.
 ## Settings
 
 Add settings to `environment:` in your compose file, then run
-`docker compose up -d` again. Write two underscores between the group and the
-name.
+`docker compose -f compose.yml up -d` again. Write two underscores between the
+group and the name.
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -203,10 +206,10 @@ regularly, and test a restore before you need one.
 Stop the app for a moment so the copy is complete:
 
 ```bash
-docker compose stop
+docker compose -f compose.yml stop
 docker run --rm -v inkyard-data:/data alpine \
     tar czf - -C /data . > inkyard-backup.tar.gz
-docker compose start
+docker compose -f compose.yml start
 ```
 
 Check that the file is there and not empty: `tar tzf inkyard-backup.tar.gz` must
@@ -215,11 +218,11 @@ list `inkyard.db`.
 To restore, which **replaces all current boards**:
 
 ```bash
-docker compose stop
+docker compose -f compose.yml stop
 docker run --rm -i -v inkyard-data:/data alpine \
     sh -c "mkdir /new && tar xzf - -C /new && rm -f /data/inkyard.db* && cp -p /new/inkyard.db* /data/" \
     < inkyard-backup.tar.gz
-docker compose start
+docker compose -f compose.yml start
 ```
 
 ### MariaDB
@@ -273,13 +276,13 @@ With SQLite, stop the app and open the database. The container needs internet
 access to install `sqlite3`:
 
 ```bash
-docker compose stop
+docker compose -f compose.yml stop
 docker run --rm -it -v inkyard-data:/data alpine \
     sh -c "apk add -q sqlite && sqlite3 /data/inkyard.db"
 ```
 
 Run the same two commands there, type `.quit`, and start the app again with
-`docker compose start`.
+`docker compose -f compose.yml start`.
 
 ### Restore one board from a snapshot
 
@@ -301,10 +304,10 @@ curl -X POST http://localhost:8080/api/boards/BOARD_ID/snapshots/SNAPSHOT_ID/res
 
    ```bash
    git pull
-   docker compose up -d --build
+   docker compose -f compose.yml up -d --build
    ```
 
-   With MariaDB, add `-f compose.mariadb.yml` after `docker compose`.
+   With MariaDB, use `-f compose.mariadb.yml` instead.
 
 The server saves all boards before it stops. Connections drop for a few seconds.
 
@@ -321,7 +324,7 @@ of 10 seconds can cut off the last save.
 | `/api/version` | The version that is running |
 
 ```bash
-docker compose logs -f inkyard
+docker compose -f compose.yml logs -f inkyard
 ```
 
 Logs are one JSON object per line, in UTC. They hold ids and counts, never
@@ -435,13 +438,13 @@ DELETE FROM Boards WHERE Id = 'BOARD_ID';
 letters or very common words, so a search for "AI" does not find "AI roadmap". It
 finds only longer words that start with it, such as "Airport". To change that,
 set `innodb_ft_min_token_size` in the server configuration, restart the database,
-run `OPTIMIZE TABLE Boards;`, and restart InkYard. SQLite has no such limit.
+run `OPTIMIZE TABLE Boards;`, and restart Inkbar. SQLite has no such limit.
 
 ## Troubleshooting
 
 | Problem | What to check |
 |---|---|
-| The container restarts again and again | `docker compose logs inkyard`. The usual reasons are a wrong connection string, a database that isn't reachable, or an invalid `Maintenance__RunAtUtc` |
+| The container restarts again and again | `docker compose -f compose.yml logs inkyard`. The usual reasons are a wrong connection string, a database that isn't reachable, or an invalid `Maintenance__RunAtUtc` |
 | `port is already allocated` | Choose another port, for example `INKYARD_PORT=9000` in `.env` |
 | `502 Bad Gateway` right after starting | The server is still starting. If it lasts longer than a few seconds, read the logs |
 | The page loads, but live updates don't work | Your reverse proxy is not forwarding WebSockets. See [HTTPS](#https) |
@@ -450,5 +453,5 @@ run `OPTIMIZE TABLE Boards;`, and restart InkYard. SQLite has no such limit.
 | A search finds nothing | A word must match from its start ("print" does not find "Sprint"). MariaDB and MySQL do not index common words and words under 3 letters |
 
 Still stuck? Open an
-[issue](https://github.com/avnshpnwar/realtime-excalidraw-collab/issues) with
+[issue](https://github.com/avnshpnwar/inkbar/issues) with
 your version, your database and the log lines. Remove passwords first.

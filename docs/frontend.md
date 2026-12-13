@@ -388,7 +388,7 @@ checks are clean. The Docker image is built and checked again in F6, or when ask
 
 | | Milestone | Done when |
 |---|---|---|
-| **F0** | **Foundation**: project setup, folder rules, MUI theme, proxy, Docker stage with fonts, CI, frontend rules in `AGENTS.md` | `docker compose up --build` shows our page and an empty Excalidraw board, and the browser makes no request to another server |
+| **F0** | **Foundation**: project setup, folder rules, MUI theme, proxy, Docker stage with fonts, CI, frontend rules in `AGENTS.md` | `docker compose -f compose.yml up --build` shows our page and an empty Excalidraw board, and the browser makes no request to another server |
 | **F1** | **Home and boards**: landing page with animation, create, hide, copy link, search (S1), recent, name prompt, opening a board and its errors | You can create a board, find it again, and open a saved drawing. What you draw is **not saved yet** |
 | **F2** | **Live drawing**: send, receive, reconnect, save icon and leave warning (S2) | Two browsers draw together. Turn Wi-Fi off, keep drawing, turn it on: both show everything. The same after a server restart |
 | **F3** | **People**: cursors, laser, selection, idle, follow, bring everyone here, present (S3) | You can present a drawing to the team |
