@@ -57,5 +57,9 @@ public sealed class MySqlMaintenanceRepositoryTests : IAsyncLifetime
         scenarios.StaleBoardIsDeletedWithEverythingItOwnsAsync();
 
     [MySqlFact]
+    public Task DeletedBoardIsHiddenUntilItIsRemovedAsync() =>
+        scenarios.DeletedBoardIsHiddenUntilItIsRemovedAsync();
+
+    [MySqlFact]
     public Task PagesContinueAfterTheLastIdAsync() => scenarios.PagesContinueAfterTheLastIdAsync();
 }

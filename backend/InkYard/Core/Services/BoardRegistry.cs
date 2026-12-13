@@ -42,6 +42,9 @@ public sealed class BoardRegistry(
             if (outcome.Value is null)
                 continue;
 
+            if (outcome.Value is BoardSession { IsEvicted: false, IsDeleted: true })
+                return new BoardNotFound(boardId);
+
             if (outcome.Value is BoardSession { IsEvicted: false })
                 return outcome;
 
@@ -77,7 +80,7 @@ public sealed class BoardRegistry(
                     if (admission == MemberAdmission.BoardFull)
                         return new BoardFull(boardId);
 
-                    // evicted between open and join: load it again
+                    // evicted or deleted between open and join: open it again
                     break;
             }
         }
@@ -102,12 +105,34 @@ public sealed class BoardRegistry(
         });
     }
 
+    // called after the board was marked in the database: a load that starts now
+    // does not find it, and one that is still running is waited for
+    public async Task MarkDeletedAsync(Guid boardId)
+    {
+        if (!entries.TryGetValue(boardId, out var entry))
+            return;
+
+        try
+        {
+            var outcome = await entry.Value;
+
+            if (outcome.Value is BoardSession boardSession)
+            {
+                boardSession.MarkDeleted();
+            }
+        }
+        catch when (entry.Value.IsFaulted)
+        {
+            // the load failed, so the board is not in memory
+        }
+    }
+
     public bool IsInMemory(Guid boardId)
     {
         return entries.TryGetValue(boardId, out var entry)
             && entry.IsValueCreated
             && entry.Value.IsCompletedSuccessfully
-            && entry.Value.Result.Value is BoardSession { IsEvicted: false };
+            && entry.Value.Result.Value is BoardSession { IsEvicted: false, IsDeleted: false };
     }
 
     public IReadOnlyList<BoardSession> GetSessions()

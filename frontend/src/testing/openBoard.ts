@@ -1,3 +1,4 @@
+import { RecentBoards } from '@/core/recentBoards';
 import { LiveBoard } from '@/core/sync/liveBoard';
 import { UserName } from '@/core/userName';
 import { type FakeClock, settle } from './fakeClock';
@@ -12,6 +13,7 @@ export interface OpenedBoard {
   editor: FakeEditor;
   files: FakeFiles;
   view: FakeView;
+  recentBoards: RecentBoards;
 }
 
 // Opens the server's board the way the board page does, for one person.
@@ -25,12 +27,14 @@ export async function openBoard(
   const editor = new FakeEditor(scene.elements);
   const files = new FakeFiles(editor);
   const view = new FakeView();
+  const recentBoards = new RecentBoards(new FakeStore(), clock);
 
   userName.change(name);
 
   const board = new LiveBoard(server.board, scene, {
     boardApi: server,
     boardConnector: server,
+    recentBoards,
     userName,
     clock,
   });
@@ -39,5 +43,5 @@ export async function openBoard(
   board.start({ editor, files, view });
   await settle();
 
-  return { board, editor, files, view };
+  return { board, editor, files, view, recentBoards };
 }

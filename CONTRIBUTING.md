@@ -47,9 +47,8 @@ These settle most discussions.
 8. **Say what is true.** We publish what we measured and how, and we write down
    what doesn't work yet.
 
-**What we will say no to:** deleting boards from the UI or API (people would lose
-each other's work), listing all boards, and accounts or permissions in version
-1. The reasons are in [architecture.md](docs/architecture.md#non-goals-v1).
+**What we will say no to:** listing all boards, and accounts or permissions in
+version 1. The reasons are in [architecture.md](docs/architecture.md#non-goals-v1).
 
 ## Set up your machine
 

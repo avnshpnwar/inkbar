@@ -40,8 +40,9 @@ public sealed class SqliteBoardFileSql : IBoardFileSql
         """;
 
     public string SelectFile => """
-        SELECT BoardId, FileId, MimeType, Data, CreatedAt
-        FROM BoardFiles
-        WHERE BoardId = @boardId AND FileId = @fileId;
+        SELECT f.BoardId, f.FileId, f.MimeType, f.Data, f.CreatedAt
+        FROM BoardFiles f
+        INNER JOIN Boards b ON b.Id = f.BoardId
+        WHERE f.BoardId = @boardId AND f.FileId = @fileId AND b.DeletedAt IS NULL;
         """;
 }

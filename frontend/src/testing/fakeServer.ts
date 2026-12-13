@@ -113,7 +113,9 @@ export class FakeServer implements BoardApi, BoardConnector {
 
   async connect(_boardId: string, events: BoardEvents): Promise<BoardConnection> {
     this.connectCount++;
-    this.#ensureReachable();
+
+    // SignalR does not say that the board is gone
+    if (!this.isReachable || this.isDeleted) throw new BoardError('unreachable');
 
     const connection = new FakeConnection(this, events, `user-${++this.#userCount}`);
 
@@ -191,6 +193,13 @@ export class FakeServer implements BoardApi, BoardConnector {
     for (const { events } of this.#connections) events.onBoardUpdated(this.board);
 
     return this.board;
+  }
+
+  async deleteBoard(): Promise<void> {
+    this.#ensureReachable();
+    this.isDeleted = true;
+
+    for (const { events } of [...this.#connections]) events.onBoardDeleted();
   }
 
   async copyBoard(_boardId: string, name: string, isSearchable: boolean): Promise<Board> {

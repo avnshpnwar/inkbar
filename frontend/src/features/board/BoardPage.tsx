@@ -4,7 +4,6 @@ import { useNavigate } from 'react-router';
 import { getBoardPath } from '@/core/board';
 import type { BoardManager } from '@/core/boardManager';
 import { BoardOpening } from '@/core/boardOpening';
-import type { RecentBoards } from '@/core/recentBoards';
 import type { LiveBoardServices } from '@/core/sync/liveBoard';
 import { MAX_USER_NAME_LENGTH } from '@/core/userName';
 import { LoadingPage } from '@/ui/LoadingPage';
@@ -16,12 +15,11 @@ import { LiveEditor } from './LiveEditor';
 export interface BoardPageProps extends LiveBoardServices {
   boardId: string;
   boardManager: BoardManager;
-  recentBoards: RecentBoards;
 }
 
 export function BoardPage(props: BoardPageProps) {
-  const { boardId, boardManager, recentBoards, ...services } = props;
-  const { boardApi, userName } = services;
+  const { boardId, boardManager, ...services } = props;
+  const { boardApi, recentBoards, userName } = services;
   const navigate = useNavigate();
   const [boardOpening] = useState(() => new BoardOpening(boardId, boardApi, recentBoards));
   const state = useObservable(boardOpening);

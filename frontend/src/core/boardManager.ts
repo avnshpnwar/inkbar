@@ -38,6 +38,13 @@ export class BoardManager {
     return copy;
   }
 
+  // For everyone, at once.
+  async delete(boardId: string) {
+    await this.#forgetIfGone(boardId, () => this.#api.deleteBoard(boardId));
+
+    this.#recentBoards.remove(boardId);
+  }
+
   // the newest first
   getSnapshots(boardId: string): Promise<BoardSnapshot[]> {
     return this.#forgetIfGone(boardId, () => this.#api.getSnapshots(boardId));

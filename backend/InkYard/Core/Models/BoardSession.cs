@@ -31,6 +31,8 @@ public sealed class BoardSession(
 
     private bool isEvicted;
 
+    private bool isDeleted;
+
     private int pendingSends;
 
     private long seq;
@@ -130,6 +132,19 @@ public sealed class BoardSession(
         }
     }
 
+    // someone deleted the board: nobody can join or change it, but it stays in
+    // memory until its last changes are saved
+    public bool IsDeleted
+    {
+        get
+        {
+            lock (sync)
+            {
+                return isDeleted;
+            }
+        }
+    }
+
     // broadcasts handed to the transport that not every client has taken yet
     public int PendingSends => Volatile.Read(ref pendingSends);
 
@@ -137,14 +152,22 @@ public sealed class BoardSession(
 
     public void EndSend() => Interlocked.Decrement(ref pendingSends);
 
-    // checked under the same lock as eviction, so a member never joins a board
-    // that is being dropped from memory
+    public void MarkDeleted()
+    {
+        lock (sync)
+        {
+            isDeleted = true;
+        }
+    }
+
+    // checked under the same lock as eviction and deletion, so a member never joins
+    // a board that is going away
     public MemberAdmission TryAddMember(BoardMember member)
     {
         lock (sync)
         {
-            if (isEvicted)
-                return MemberAdmission.Evicted;
+            if (isEvicted || isDeleted)
+                return MemberAdmission.Unavailable;
 
             if (members.Count >= collabOptions.MaxMembersPerBoard && !members.ContainsKey(member.UserId))
                 return MemberAdmission.BoardFull;

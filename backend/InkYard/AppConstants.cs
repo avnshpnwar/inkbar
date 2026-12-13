@@ -30,6 +30,7 @@ public static class AppConstant
     public static readonly string EVENT_SUMMONED = "Summoned";
     public static readonly string EVENT_PRESENTING = "Presenting";
     public static readonly string EVENT_BOARD_UPDATED = "BoardUpdated";
+    public static readonly string EVENT_BOARD_DELETED = "BoardDeleted";
     public static readonly string EVENT_ERROR = "Error";
 
     // codes of the Error event

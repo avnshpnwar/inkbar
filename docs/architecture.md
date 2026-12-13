@@ -32,8 +32,8 @@ organization with limited public network access, running on a secure LAN.
 ### Non-goals (v1)
 
 - User accounts, permissions, SSO.
-- Deleting boards from the UI or the API. This will **never** be added.
-  Boards are cleaned up only by retention (section 9).
+- A trash page or an undo for deleted boards. Whoever runs the server can bring
+  one back in the database (D18).
 - Browsing all boards. Search needs at least one word, and boards marked not
   searchable never appear in results. "Recent boards" is a frontend
   `localStorage` concern.
@@ -63,6 +63,7 @@ organization with limited public network access, running on a secure LAN.
 | D15 | Board-name search uses each **database's own full-text search with its default settings** (MySQL `FULLTEXT` in boolean mode, SQLite FTS5). Every query word must match the start of a word. | No home-made search engine. Defaults apply: MySQL ignores stopwords ("of", "the") and words shorter than 3 characters (`innodb_ft_min_token_size`). |
 | D16 | **UTC everywhere.** The code reads time only from `TimeProvider.GetUtcNow()`. The app writes every timestamp itself; DB defaults are UTC as a safety net. The API returns ISO 8601 with `Z`. | One clock, testable with a fake clock, and no time-zone conversion anywhere. |
 | D17 | One Alpine image: built frontend + nginx + AOT backend, with `tini` as the container's first process and a small entrypoint script. | One artifact to deploy, same origin (no CORS). It stays small without a fixed limit: ~68 MB today, plus the frontend with all of Excalidraw's fonts. The supervisor makes SIGTERM reach Kestrel, so the shutdown flush runs, and stops the container when either process dies. |
+| D18 | **Deleting a board only marks it** (`Boards.DeletedAt`). From then on it is gone for everyone, and nightly cleanup removes it 30 days later. Until then one database command brings it back. | There are no accounts, so anyone with the link can delete a board. A mistake must not destroy the work of a whole team. |
 
 ---
 
@@ -77,6 +78,7 @@ Implementation status for each requirement is tracked in
 | FR1a | Rename a board and change `isSearchable` at any time (`PATCH`). Members on the board receive a `BoardUpdated` event. Either change counts as activity. |
 | FR1b | Search searchable boards by name. Every query word must match the start of a word of the name ("rev si" finds "Revenge of the Sith"; "ith" does not), so results appear while typing. Results are ordered by relevance, then latest activity, and paged. An empty query returns `400`. |
 | FR1c | Copy a board into a new one with its own id, name and `isSearchable` flag: the drawing as it is now and the files it uses, without deleted elements and snapshots. With it, a team moves to a new link that people with the old one do not know. |
+| FR1d | Delete a board for everyone (`DELETE`). Members receive a `BoardDeleted` event, and every endpoint, search and the hub treat the board as unknown. It is removed for good after `DeletedBoardRetentionDays` (D18). |
 | FR2 | Check that a board exists, and fetch its scene. An unknown id returns **404**; a board is never created implicitly. |
 | FR3 | Join a board over SignalR with a display name (1–50 characters, duplicates allowed). The server assigns a `userId` per connection. |
 | FR4 | Sync elements in real time between all members of a board. |
@@ -88,7 +90,7 @@ Implementation status for each requirement is tracked in
 | FR9 | Autosave changed elements to the DB. Flush everything on last leave and on graceful shutdown. |
 | FR10 | Evict boards from memory when nobody is connected, everything is saved, and a grace period has passed. Also evict when the memory budget requires it. |
 | FR11 | Nightly snapshots (D11). List a board's snapshots, and restore one into a new board, including its files. |
-| FR12 | Nightly cleanup: purge deleted elements older than 30 days, unreferenced files, extra snapshots, and boards inactive for 730 days. |
+| FR12 | Nightly cleanup: purge deleted elements older than 30 days, unreferenced files, extra snapshots, boards inactive for 730 days, and boards deleted more than 30 days ago. |
 | FR13 | Health endpoints (`/health/live`, `/health/ready`), a version endpoint, and runtime metrics. |
 
 ## 4. Non-functional requirements
@@ -210,6 +212,8 @@ BoardSession
   LastActivityAt  last edit, join or leave
   IsEvicted       set once under the lock; an evicted session is never used
                   again
+  IsDeleted       set once when someone deletes the board; nobody can join or
+                  change it any more
 ```
 
 - **One lock per board** (`System.Threading.Lock`), held only for CPU work
@@ -246,6 +250,10 @@ ends in a session, `BoardNotFound` or `ServerBusy` (a `readonly union`).
   deletes from it (`TryHold`). Opening a held board waits until the cleanup
   of that board is done, so nobody joins a board that is being deleted. A
   board that is in memory cannot be held, and cleanup skips it.
+- **Deletion**: the board is marked in the database first, then in memory. A
+  load that is still running is waited for, so it cannot bring the board back.
+  The session stays in memory until its last changes are saved, because the
+  board may be brought back later, and is then evicted like any other.
 - **Budget**: when loading a board would exceed `MaxResidentBytes`, idle saved
   boards are evicted first, least recently active, ignoring the grace period.
   If that isn't enough, the load is refused: HTTP **503** and hub error
@@ -341,6 +349,7 @@ Dependency rules (in addition to `AGENTS.md`):
 | POST | `/boards` | Body `{ name, isSearchable? }` → `201 { id }`, or `400` |
 | GET | `/boards/{id}` | `200 { id, name, isSearchable, createdAt, updatedAt }`, or `404` |
 | PATCH | `/boards/{id}` | Body `{ name?, isSearchable? }` → `200` board, `400` (also when both are missing), or `404` |
+| DELETE | `/boards/{id}` | `204`, or `404` (also when it is already deleted) |
 | POST | `/boards/{id}/copy` | Body `{ name, isSearchable? }` → `201 { id: newBoardId }`, `400`, `404`, or `503` (busy) |
 | GET | `/boards/search?q=&page=&pageSize=` | `200 { items: [ { id, name, updatedAt } ], page, pageSize }`. `400` if `q` has no words. `page` starts at 1, maximum 1000. `pageSize` defaults to 20, maximum 50. |
 | GET | `/boards/{id}/scene` | `200 { epoch, seq, elements: [ ...raw ] }` (gzip by nginx), `404`, or `503` (busy) |
@@ -406,6 +415,7 @@ or unknown (`404`). One connection belongs to exactly one board.
 |---|---|---|
 | `InvalidName`, `NotFound`, `BoardFull`, `ServerBusy` | `Join` failed (it returns `null`) | closed |
 | `NotJoined` | Another method was called before `Join` | closed |
+| `NotFound` | Another method was called after the board was deleted | closed |
 | `ElementsRejected` | Elements of a push were skipped (5.1); the rest was applied. One error per push | stays open |
 | `PayloadTooLarge` | A presence, viewport, summon or presenting payload is over its limit | stays open |
 | `InvalidFollow` | `Follow` named the caller or someone not on the board | stays open |
@@ -427,6 +437,7 @@ A message over `MaxReceiveMessageBytes` closes the connection without an
 | `Summoned` | `{ userId, payload }` | Immediately |
 | `Presenting` | `{ presenter: { userId, payload } }`, or `{ presenter: null }` when it ended | On the next presence tick after someone started, stopped or left, to everyone |
 | `BoardUpdated` | `{ name, isSearchable }` | After a successful `PATCH` |
+| `BoardDeleted` | none | After a successful `DELETE`. The client leaves and does not reconnect |
 | `Error` | `{ code, message }` | Rejected input or failed join |
 
 When a leader leaves, its followers receive `MemberLeft` and the server drops
@@ -532,6 +543,7 @@ store a `Guid` as a BLOB.
 | CreatedAt | DATETIME(3) | Set once at creation. Informational for the API and DBAs; the UUIDv7 encodes the same time, but not readably |
 | UpdatedAt | DATETIME(3) | Last saved **content** change (written in the same transaction as the element upserts). Used for snapshot detection and shown in search results. Kept on the board so the nightly job reads only `Boards`, not millions of element rows |
 | LastActivityAt | DATETIME(3) | Last edit, join or rename. Used **only** for 730-day retention. Indexed. A join writes it only if the stored value is more than 1 hour old, so reconnect storms don't cause write storms |
+| DeletedAt | DATETIME(3) NULL | When someone deleted the board, otherwise `NULL`. Indexed. Setting it back to `NULL` brings the board back (D18) |
 
 **BoardElements**: primary key `(BoardId, ElementId)`, clustered per board, so
 loading a board is a range scan.
@@ -674,7 +686,9 @@ again the next night; the other boards continue.
    before its element is first saved.
 6. **Purge stale boards**: delete boards whose `LastActivityAt` is older than
    `BoardRetentionDays` (730), one board per transaction. Their elements,
-   files and snapshots cascade. With 0, boards are never deleted.
+   files and snapshots cascade. With 0, unused boards are kept forever. Boards
+   that someone deleted more than `DeletedBoardRetentionDays` (30) ago are
+   removed in the same step, whatever `BoardRetentionDays` is.
 
 Restoring a snapshot creates a new board. It inserts the snapshot's elements
 (versions preserved) and copies the referenced `BoardFiles` rows with
@@ -741,7 +755,8 @@ Development and from environment variables in production.
 | `Maintenance:SnapshotsToKeep` | 3 | |
 | `Maintenance:TombstoneRetentionDays` | 30 | |
 | `Maintenance:OrphanFileGraceHours` | 24 | |
-| `Maintenance:BoardRetentionDays` | 730 | 0 or less: boards are never deleted |
+| `Maintenance:BoardRetentionDays` | 730 | 0 or less: unused boards are kept forever |
+| `Maintenance:DeletedBoardRetentionDays` | 30 | How long a deleted board can be brought back. 0: the next nightly run removes it |
 | `Maintenance:DeleteBatchSize` | 1000 | |
 
 Runtime settings:
@@ -801,6 +816,8 @@ Edge cases that **must** have tests:
 - Under budget pressure, the least recently used idle board is evicted. If
   nothing can be evicted, the join gets `ServerBusy`.
 - A full board returns `BoardFull`.
+- A deleted board cannot be joined, also when it was being loaded at that
+  moment. Its last changes are still saved.
 
 **Follow / summon / present**
 - Viewport goes only to followers. Following yourself, or a user on another
@@ -843,7 +860,8 @@ Edge cases that **must** have tests:
   Run them before releases against `docker compose -f dev-compose.yml up mysql`.
 
 **API / hub (in-process server)**
-- `404` for an unknown board on every endpoint and on hub connect.
+- `404` for an unknown or deleted board on every endpoint and on hub connect.
+- Everyone on a board is told when it is deleted.
 - Two SignalR clients: A pushes and B receives a frame. The join, reconnect
   and delta flows work end to end.
 
@@ -926,8 +944,8 @@ throwaway database, because the boards it creates stay there.
   failures, and refused joins. Read it with `dotnet-counters`. No exporter
   package in v1.
 - **DBA**: `docs/operations.md` holds queries to find boards
-  by `LastActivityAt` and to delete them manually. Deleting a board row
-  cascades to everything that belongs to it.
+  by `LastActivityAt`, to bring a deleted board back, and to remove one for
+  good. Removing a board row cascades to everything that belongs to it.
 
 ### Path to multiple instances (not built, not blocked)
 

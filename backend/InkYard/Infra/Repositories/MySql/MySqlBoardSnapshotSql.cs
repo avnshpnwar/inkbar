@@ -6,6 +6,7 @@ public sealed class MySqlBoardSnapshotSql : IBoardSnapshotSql
         SELECT b.Id
         FROM Boards b
         WHERE b.Id > @afterId
+            AND b.DeletedAt IS NULL
             AND EXISTS (SELECT 1 FROM BoardElements e WHERE e.BoardId = b.Id)
             AND NOT EXISTS (SELECT 1 FROM BoardSnapshots s WHERE s.BoardId = b.Id AND s.TakenAt > b.UpdatedAt)
         ORDER BY b.Id

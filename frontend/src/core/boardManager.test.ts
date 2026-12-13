@@ -61,6 +61,15 @@ it('restores a snapshot into a new board', async () => {
   expect(newBoardId).not.toBe(server.board.id);
 });
 
+it('deletes a board, also from the recent boards', async () => {
+  recentBoards.add(server.board);
+
+  await manager.delete(server.board.id);
+
+  expect(server.isDeleted).toBe(true);
+  expect(recentBoards.getSnapshot()).toEqual([]);
+});
+
 it('removes a deleted board from the recent boards', async () => {
   recentBoards.add(server.board);
   server.isDeleted = true;

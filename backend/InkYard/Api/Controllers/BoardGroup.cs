@@ -66,6 +66,19 @@ public static class BoardGroup
                     "its value.");
 
             boardApi
+                .MapDelete("/{boardId:guid}", (
+                    Guid boardId,
+                    BoardService boardService,
+                    CancellationToken cancellationToken) =>
+                    DeleteBoardAsync(boardId, boardService, cancellationToken))
+                .Produces(StatusCodes.Status204NoContent)
+                .Produces<ProblemDetails>(StatusCodes.Status404NotFound)
+                .WithName("DeleteBoard")
+                .WithSummary("Delete board")
+                .WithDescription("Nobody can open the board any more, and everyone on it is told. The server " +
+                    "keeps its data for Maintenance:DeletedBoardRetentionDays.");
+
+            boardApi
                 .MapPost("/{boardId:guid}/copy", (
                     Guid boardId,
                     [FromBody] CopyBoardRequest copyBoardRequest,
@@ -158,6 +171,16 @@ internal static class BoardApiHandler
         var result = await BoardResponse.FromBoardAsync(board);
 
         return TypedResults.Ok(result);
+    }
+
+    internal static async Task<IResult> DeleteBoardAsync(
+        Guid boardId,
+        BoardService boardService,
+        CancellationToken cancellationToken)
+    {
+        await boardService.DeleteBoardAsync(boardId, cancellationToken);
+
+        return TypedResults.NoContent();
     }
 
     internal static async Task<IResult> CopyBoardAsync(

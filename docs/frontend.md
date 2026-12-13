@@ -37,7 +37,7 @@ When two goals conflict, the higher one wins:
 ### Not in version 1
 
 - Accounts, permissions, comments, chat, voice or video.
-- Deleting boards, or listing all of them (architecture.md, non-goals).
+- Listing all boards, or a trash page for deleted ones (architecture.md, non-goals).
 - Drawing on a board that was never opened online, or installing it as an app.
 - Editing on phones. Phones are view only; tablets and computers can edit.
 - A logo. The product is called **Inkbar**. InkYard is the name of the backend code.
@@ -107,9 +107,15 @@ There are two pages. Everything else is a small dialog.
 | **Hide from search** or **Show in search** | Excalidraw's own menu | Changes it for everyone. A hidden board is shown again here, so the link is always enough |
 | **Copy board** | Excalidraw's own menu | Asks for a name and whether to hide the copy, like **Create board**, and then shows the link of the copy. People on this board are not told |
 | **Snapshots** | Excalidraw's own menu | Lists the nightly copies. Restoring one opens it as a new board, and this board stays as it is |
+| **Delete board** | Excalidraw's own menu, last | Asks to type the board's name, and says how many other people are on the board. Then it is gone for everyone |
 
 Snapshots are here and not on the home page, because only someone who sees the drawing
 knows what is missing. The browser's back button returns to the first board.
+
+**When a board is deleted**, everyone on it sees "This board was deleted" instead of the
+drawing, and it leaves their recent boards. Someone who was offline sees it when they are
+back. After that, the link shows "Board not found". There is no undo in the app; whoever
+runs the server can bring the board back for 30 days (architecture.md, D18).
 
 The browser tab shows the board's name, cut after about 30 characters.
 
@@ -169,6 +175,7 @@ something: where a field came from, or what just changed.
 | FE-16 | **Images**: paste, drop or pick one. Others see a placeholder, then the image. A failed upload says why | FR8 |
 | FE-17 | **Rename** a board, and **hide or show** it in search at any time, from the menu on the board page. People on the board see both changes at once | FR1a |
 | FE-17a | **Copy a board** into a new one with its own link, for example a hidden one for fewer people | FR1c |
+| FE-17b | **Delete a board** for everyone, after typing its name. People on the board are told at once | FR1d |
 | FE-18 | **Snapshots**, from the menu on the board page: list them and restore one into a new board, which then opens | FR11 |
 | FE-19 | **Export and import** with Excalidraw's own menu. Importing asks before it replaces everyone's drawing | |
 | FE-20 | **Light and dark theme**, following the computer until the user chooses | |
@@ -381,7 +388,7 @@ checks are clean. The Docker image is built and checked again in F6, or when ask
 | **F2** | **Live drawing**: send, receive, reconnect, save icon and leave warning (S2) | Two browsers draw together. Turn Wi-Fi off, keep drawing, turn it on: both show everything. The same after a server restart |
 | **F3** | **People**: cursors, laser, selection, idle, follow, bring everyone here, present (S3) | You can present a drawing to the team |
 | **F4** | **Images** | Paste a screenshot and others see it, also on plain HTTP |
-| **F5** | **Board care**: rename, hide or show, snapshots, safe import, phone view | You can bring back last night's drawing without help |
+| **F5** | **Board care**: rename, hide or show, copy, delete, snapshots, safe import, phone view | You can bring back last night's drawing without help |
 | **F6** | **Ready to show**: speed with many people and shapes, Chrome and Edge, keyboard, security policy, README screenshots | Every target in section 4 is measured, and the README no longer says that features are missing |
 
 **F2 is the heart and the hardest part.** It gets the most time. After F2 the team

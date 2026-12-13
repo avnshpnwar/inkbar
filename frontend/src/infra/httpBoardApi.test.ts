@@ -28,6 +28,14 @@ it('creates a board', async () => {
   });
 });
 
+it('deletes a board, which has no answer to read', async () => {
+  const fakeFetch = answerWith(new Response(null, { status: 204 }));
+
+  await api.deleteBoard('board-1');
+
+  expect(fakeFetch).toHaveBeenCalledWith('/api/boards/board-1', { method: 'DELETE' });
+});
+
 it('copies a board', async () => {
   const fakeFetch = answerWith(Response.json({ id: 'board-2' }));
 

@@ -17,6 +17,7 @@ public sealed class HubClient : IAsyncDisposable
         "Summoned",
         "Presenting",
         "BoardUpdated",
+        "BoardDeleted",
         "Error"
     ];
 
@@ -38,10 +39,13 @@ public sealed class HubClient : IAsyncDisposable
             })
             .Build();
 
-        foreach (var (name, channel) in events)
+        foreach (var (name, channel) in events.Where(e => e.Key != "BoardDeleted"))
         {
             Connection.On<JsonElement>(name, payload => channel.Writer.TryWrite(payload));
         }
+
+        // the only event without a payload
+        Connection.On("BoardDeleted", () => events["BoardDeleted"].Writer.TryWrite(default));
 
         Connection.Closed += _ =>
         {

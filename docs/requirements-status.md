@@ -45,6 +45,7 @@ Scope and requirements are in [frontend.md](frontend.md).
 | FR1a | Rename a board and change `isSearchable`; members receive a `BoardUpdated` event | M4, M5 | ✅ |
 | FR1b | Search board names by the start of every word (MySQL `FULLTEXT`, searchable boards only) | M4, F1 | ✅ |
 | FR1c | Copy a board into a new one, with its files | F5 | ✅ |
+| FR1d | Delete a board for everyone; it can be brought back in the database for 30 days | F5 | ✅ |
 | FR2 | Get a board and its scene; unknown id returns `404`, never created implicitly | M4 | ✅ |
 | FR3 | Join a board over SignalR with a display name; server-assigned `userId` | M5 | ✅ |
 | FR4 | Real-time element sync (merge rule, server tick, echo, delta reconnect) | M2, M5 | ✅ |
@@ -56,7 +57,7 @@ Scope and requirements are in [frontend.md](frontend.md).
 | FR9 | Autosave changed elements; flush on last leave and on graceful shutdown | M3 | ✅ |
 | FR10 | Evict idle boards; memory budget with admission control (`ServerBusy`) | M3 | ✅ |
 | FR11 | Nightly snapshots (configurable time, 03:00 UTC by default; newest 3 kept); list them; restore into a new board | M6 | ✅ |
-| FR12 | Nightly cleanup: tombstones (30 d), orphan files, extra snapshots, stale boards (730 d) | M6 | ✅ |
+| FR12 | Nightly cleanup: tombstones (30 d), orphan files, extra snapshots, stale boards (730 d), deleted boards (30 d) | M6 | ✅ |
 | FR13 | Health (`/health/live`, `/health/ready`) and version endpoints | M0 | ✅ |
 | FR13a | Runtime metrics (`InkYard` meter) | M7 | 🟡 |
 
@@ -82,7 +83,7 @@ Scope and requirements are in [frontend.md](frontend.md).
 | Item | Reason | Status |
 |---|---|---|
 | Authentication, accounts, SSO | Trusted LAN, by design | 🔴 |
-| Deleting a board from the UI or the API | Never: retention cleanup or a DBA only | 🔴 |
+| A trash page or undo for deleted boards | Whoever runs the server can bring one back in the database | 🔴 |
 | Browsing or listing all boards | Search requires at least one word | 🔴 |
 | Server-side "recent boards" | Frontend `localStorage` | 🔴 |
 | More than one backend instance | Path documented (pin each board to one pod); not built | 🔴 |

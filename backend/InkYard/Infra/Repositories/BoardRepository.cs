@@ -124,6 +124,22 @@ public class BoardRepository(
         }
     }
 
+    public async Task<bool> MarkDeletedAsync(
+        Guid boardId,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        using TimeIt timeIt = new("BoardRepository:MarkDeleted", logger);
+
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+
+        var updated = await connection.ExecuteAsync(
+            boardSql.UpdateDeletedAt,
+            new { boardId = boardId.ToString(), now = now.UtcDateTime });
+
+        return updated > 0;
+    }
+
     public async Task<bool> TouchActivityAsync(
         Guid boardId,
         DateTimeOffset now,
@@ -217,7 +233,8 @@ public class BoardRepository(
     }
 
     public async Task<IReadOnlyList<Guid>> GetStaleBoardIdsAsync(
-        DateTimeOffset cutoff,
+        DateTimeOffset unusedSince,
+        DateTimeOffset deletedBefore,
         Guid? afterId,
         int limit,
         CancellationToken cancellationToken)
@@ -228,7 +245,13 @@ public class BoardRepository(
 
         var ids = await connection.QueryAsync<string>(
             boardSql.SelectStaleBoardIds,
-            new { cutoff = cutoff.UtcDateTime, afterId = afterId?.ToString() ?? "", limit });
+            new
+            {
+                unusedSince = unusedSince.UtcDateTime,
+                deletedBefore = deletedBefore.UtcDateTime,
+                afterId = afterId?.ToString() ?? "",
+                limit
+            });
 
         return [.. ids.Select(Guid.Parse)];
     }
@@ -249,7 +272,8 @@ public class BoardRepository(
 
     public async Task<bool> DeleteStaleBoardAsync(
         Guid boardId,
-        DateTimeOffset cutoff,
+        DateTimeOffset unusedSince,
+        DateTimeOffset deletedBefore,
         CancellationToken cancellationToken)
     {
         using TimeIt timeIt = new("BoardRepository:DeleteStaleBoard", logger);
@@ -263,7 +287,12 @@ public class BoardRepository(
 
             var deleted = await connection.ExecuteAsync(
                 boardSql.DeleteStaleBoard,
-                new { boardId = id, cutoff = cutoff.UtcDateTime },
+                new
+                {
+                    boardId = id,
+                    unusedSince = unusedSince.UtcDateTime,
+                    deletedBefore = deletedBefore.UtcDateTime
+                },
                 transaction);
 
             if (deleted > 0)

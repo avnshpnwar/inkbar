@@ -53,6 +53,7 @@ public sealed class BoardApiTests(ApiFactory factory) : IClassFixture<ApiFactory
     [Theory]
     [InlineData("GET", "")]
     [InlineData("PATCH", "")]
+    [InlineData("DELETE", "")]
     [InlineData("POST", "/copy")]
     [InlineData("GET", "/scene")]
     [InlineData("GET", "/files/file-1")]
@@ -237,6 +238,39 @@ public sealed class BoardApiTests(ApiFactory factory) : IClassFixture<ApiFactory
         Assert.Equal([image, unsaved], elements);
 
         Assert.Equal([1, 2, 3], await client.GetByteArrayAsync($"/api/boards/{newBoardId}/files/f1"));
+    }
+
+    [Fact]
+    public async Task DeletedBoardCannotBeReachedInAnyWayAsync()
+    {
+        var boardId = await CreateBoardAsync($"Secret {tag}");
+
+        await client.PutAsync($"/api/boards/{boardId}/files/f1", PngContent([1, 2, 3]));
+
+        // in memory, as it is while people are on the board
+        await client.GetAsync($"/api/boards/{boardId}/scene");
+
+        var response = await client.DeleteAsync($"/api/boards/{boardId}");
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+
+        foreach (var path in (string[])["", "/scene", "/files/f1", "/snapshots"])
+        {
+            var result = await client.GetAsync($"/api/boards/{boardId}{path}");
+
+            Assert.Equal(HttpStatusCode.NotFound, result.StatusCode);
+        }
+
+        var copy = await client.PostAsJsonAsync($"/api/boards/{boardId}/copy", new { name = "Copy" });
+
+        Assert.Equal(HttpStatusCode.NotFound, copy.StatusCode);
+
+        Assert.Empty(await SearchAsync(tag));
+
+        var exception = await Assert.ThrowsAsync<HttpRequestException>(() =>
+            HubClient.ConnectAsync(factory, $"?boardId={boardId}"));
+
+        Assert.Equal(HttpStatusCode.NotFound, exception.StatusCode);
     }
 
     [Fact]

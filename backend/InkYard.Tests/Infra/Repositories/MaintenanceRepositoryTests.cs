@@ -47,5 +47,9 @@ public sealed class MaintenanceRepositoryTests : IAsyncLifetime, IDisposable
         scenarios.StaleBoardIsDeletedWithEverythingItOwnsAsync();
 
     [Fact]
+    public Task DeletedBoardIsHiddenUntilItIsRemovedAsync() =>
+        scenarios.DeletedBoardIsHiddenUntilItIsRemovedAsync();
+
+    [Fact]
     public Task PagesContinueAfterTheLastIdAsync() => scenarios.PagesContinueAfterTheLastIdAsync();
 }

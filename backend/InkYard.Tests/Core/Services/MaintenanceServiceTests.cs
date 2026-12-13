@@ -280,6 +280,29 @@ public sealed class MaintenanceServiceTests : IAsyncLifetime, IDisposable
     }
 
     [Fact]
+    public async Task DeletedBoardIsRemovedAfterItsOwnRetentionAsync()
+    {
+        var board = await CreateBoardAsync(boardRepository);
+
+        await boardRepository.MarkDeletedAsync(board.Id, timeProvider.GetUtcNow(), CancellationToken.None);
+
+        timeProvider.Advance(TimeSpan.FromDays(30));
+
+        // unused boards are kept forever, deleted ones are not
+        MaintenanceOptions maintenanceOptions = new() { BoardRetentionDays = 0 };
+
+        await RunCleanupAsync(maintenanceOptions);
+
+        Assert.Equal(1, await database.CountAsync("Boards"));
+
+        timeProvider.Advance(TimeSpan.FromMinutes(1));
+
+        await RunCleanupAsync(maintenanceOptions);
+
+        Assert.Equal(0, await database.CountAsync("Boards"));
+    }
+
+    [Fact]
     public async Task BoardThatFailsDoesNotStopTheOthersAsync()
     {
         var brokenBoard = await CreateBoardAsync(boardRepository);

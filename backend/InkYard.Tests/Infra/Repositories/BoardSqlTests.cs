@@ -84,6 +84,7 @@ public sealed partial class BoardSqlTests
         sql.InsertBoard,
         sql.SelectBoard,
         sql.UpdateBoard,
+        sql.UpdateDeletedAt,
         sql.UpdateLastActivity,
         sql.UpdateContentTime,
         sql.SelectSearch,

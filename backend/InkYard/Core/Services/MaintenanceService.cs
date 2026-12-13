@@ -237,14 +237,14 @@ public sealed class MaintenanceService(
 
     private async Task<int> PurgeStaleBoardsAsync(CancellationToken cancellationToken)
     {
+        var now = timeProvider.GetUtcNow();
+
         var retentionDays = maintenanceOptions.Value.BoardRetentionDays;
 
-        if (retentionDays <= 0)
-            return 0;
+        // no board is older than the epoch, so without a retention all are kept
+        var unusedSince = retentionDays > 0 ? now.AddDays(-retentionDays) : DateTimeOffset.UnixEpoch;
 
-        var cutoff = timeProvider
-            .GetUtcNow()
-            .AddDays(-retentionDays);
+        var deletedBefore = now.AddDays(-maintenanceOptions.Value.DeletedBoardRetentionDays);
 
         var boardCount = 0;
 
@@ -252,7 +252,12 @@ public sealed class MaintenanceService(
 
         while (true)
         {
-            var boardIds = await boardRepository.GetStaleBoardIdsAsync(cutoff, afterId, PAGE_SIZE, cancellationToken);
+            var boardIds = await boardRepository.GetStaleBoardIdsAsync(
+                unusedSince,
+                deletedBefore,
+                afterId,
+                PAGE_SIZE,
+                cancellationToken);
 
             if (boardIds.Count == 0)
                 return boardCount;
@@ -268,20 +273,23 @@ public sealed class MaintenanceService(
 
                 try
                 {
-                    // checks the cutoff again: a rename may have come in between
-                    if (await boardRepository.DeleteStaleBoardAsync(boardId, cutoff, cancellationToken))
+                    // checks the times again: a rename may have come in between
+                    var isDeleted = await boardRepository.DeleteStaleBoardAsync(
+                        boardId,
+                        unusedSince,
+                        deletedBefore,
+                        cancellationToken);
+
+                    if (isDeleted)
                     {
                         boardCount++;
 
-                        logger.LogInformation(
-                            "Deleted board {BoardId}, unused since before {Cutoff:u}",
-                            boardId,
-                            cutoff);
+                        logger.LogInformation("Removed board {BoardId} for good", boardId);
                     }
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
-                    logger.LogError(ex, "Deleting the unused board {BoardId} failed", boardId);
+                    logger.LogError(ex, "Removing board {BoardId} failed", boardId);
                 }
             }
 

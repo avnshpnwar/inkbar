@@ -36,6 +36,10 @@ export class HttpBoardApi implements BoardApi {
     });
   }
 
+  async deleteBoard(boardId: string): Promise<void> {
+    await request(`/boards/${encodeURIComponent(boardId)}`, { method: 'DELETE' });
+  }
+
   copyBoard(boardId: string, name: string, isSearchable: boolean): Promise<Board> {
     return sendNewBoard(`/boards/${encodeURIComponent(boardId)}/copy`, name, isSearchable);
   }

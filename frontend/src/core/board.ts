@@ -76,6 +76,15 @@ export function getCopyName(name: string): string {
   return characters.join('') + COPY_SUFFIX;
 }
 
+// The page shows several spaces in a name as one, so nobody could type them.
+export function isSameBoardName(first: string, second: string): boolean {
+  return simplifySpaces(first) === simplifySpaces(second);
+}
+
+function simplifySpaces(name: string): string {
+  return name.trim().replace(/\s+/g, ' ');
+}
+
 export function getBoardPath(boardId: string): string {
   return `/board/${boardId}`;
 }

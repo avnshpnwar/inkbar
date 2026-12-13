@@ -211,15 +211,15 @@ public sealed class MaintenanceScenarios(
         var snapshot = await InsertSnapshotAsync(board.Id, T0, "f1");
 
         // used exactly at the cutoff: not stale
-        Assert.Empty(await GetStaleAsync(T0));
+        Assert.Empty(await GetStaleAsync(T0, DateTimeOffset.UnixEpoch));
 
-        Assert.False(await boardRepository.DeleteStaleBoardAsync(board.Id, T0, CancellationToken.None));
+        Assert.False(await DeleteStaleAsync(board.Id, T0, DateTimeOffset.UnixEpoch));
 
         Assert.Equal(["Forgotten nebula"], await SearchNamesAsync(boardRepository, "nebula"));
 
-        Assert.Equal([board.Id], await GetStaleAsync(T0.AddSeconds(1)));
+        Assert.Equal([board.Id], await GetStaleAsync(T0.AddSeconds(1), DateTimeOffset.UnixEpoch));
 
-        Assert.True(await boardRepository.DeleteStaleBoardAsync(board.Id, T0.AddSeconds(1), CancellationToken.None));
+        Assert.True(await DeleteStaleAsync(board.Id, T0.AddSeconds(1), DateTimeOffset.UnixEpoch));
 
         Assert.Null(await boardRepository.GetBoardAsync(board.Id, CancellationToken.None));
 
@@ -230,6 +230,48 @@ public sealed class MaintenanceScenarios(
         Assert.Null(await snapshotRepository.GetSnapshotAsync(board.Id, snapshot.Id, CancellationToken.None));
 
         Assert.Empty(await SearchNamesAsync(boardRepository, "nebula"));
+    }
+
+    public async Task DeletedBoardIsHiddenUntilItIsRemovedAsync()
+    {
+        var board = await CreateBoardAsync(boardRepository, "Secret comet");
+
+        await SaveAsync(board.Id, T0, Element("a", 1, 1, fileId: "f1"));
+
+        await fileRepository.InsertFileAsync(
+            BoardFileRepositoryScenarios.NewFile(board.Id, "f1"),
+            CancellationToken.None);
+
+        Assert.True(await boardRepository.MarkDeletedAsync(board.Id, T0, CancellationToken.None));
+
+        // a second delete must not restart the retention
+        Assert.False(await boardRepository.MarkDeletedAsync(board.Id, T0.AddDays(1), CancellationToken.None));
+
+        Assert.Null(await boardRepository.GetBoardAsync(board.Id, CancellationToken.None));
+
+        Assert.Null(await fileRepository.GetFileAsync(board.Id, "f1", CancellationToken.None));
+
+        Assert.Empty(await SearchNamesAsync(boardRepository, "comet"));
+
+        Assert.Empty(await GetDueAsync());
+
+        Assert.False(
+            await boardRepository.UpdateBoardAsync(board.Id, "New", true, T0.AddDays(1), CancellationToken.None));
+
+        // the drawing is still there, for someone with access to the database
+        Assert.Single(await boardRepository.GetElementsAsync(board.Id, CancellationToken.None));
+
+        Assert.Empty(await GetStaleAsync(DateTimeOffset.UnixEpoch, deletedBefore: T0));
+
+        Assert.False(await DeleteStaleAsync(board.Id, DateTimeOffset.UnixEpoch, deletedBefore: T0));
+
+        var later = T0.AddSeconds(1);
+
+        Assert.Equal([board.Id], await GetStaleAsync(DateTimeOffset.UnixEpoch, deletedBefore: later));
+
+        Assert.True(await DeleteStaleAsync(board.Id, DateTimeOffset.UnixEpoch, deletedBefore: later));
+
+        Assert.Empty(await boardRepository.GetElementsAsync(board.Id, CancellationToken.None));
     }
 
     public async Task PagesContinueAfterTheLastIdAsync()
@@ -257,9 +299,13 @@ public sealed class MaintenanceScenarios(
 
         Assert.Equal(secondPage, await boardRepository.GetBoardIdsAsync(last, 2, CancellationToken.None));
 
-        Assert.Equal(firstPage, await boardRepository.GetStaleBoardIdsAsync(cutoff, null, 2, CancellationToken.None));
+        Assert.Equal(
+            firstPage,
+            await boardRepository.GetStaleBoardIdsAsync(cutoff, cutoff, null, 2, CancellationToken.None));
 
-        Assert.Equal(secondPage, await boardRepository.GetStaleBoardIdsAsync(cutoff, last, 2, CancellationToken.None));
+        Assert.Equal(
+            secondPage,
+            await boardRepository.GetStaleBoardIdsAsync(cutoff, cutoff, last, 2, CancellationToken.None));
 
         Assert.Equal(firstPage, await snapshotRepository.GetBoardIdsToSnapshotAsync(null, 2, CancellationToken.None));
 
@@ -299,8 +345,16 @@ public sealed class MaintenanceScenarios(
     private Task<IReadOnlyList<Guid>> GetExcessAsync(int snapshotsToKeep) =>
         snapshotRepository.GetBoardIdsWithMoreSnapshotsAsync(snapshotsToKeep, null, LIMIT, CancellationToken.None);
 
-    private Task<IReadOnlyList<Guid>> GetStaleAsync(DateTimeOffset cutoff) =>
-        boardRepository.GetStaleBoardIdsAsync(cutoff, null, LIMIT, CancellationToken.None);
+    private Task<IReadOnlyList<Guid>> GetStaleAsync(DateTimeOffset unusedSince, DateTimeOffset deletedBefore) =>
+        boardRepository.GetStaleBoardIdsAsync(unusedSince, deletedBefore, null, LIMIT, CancellationToken.None);
+
+    private Task<bool> DeleteStaleAsync(
+        Guid boardId,
+        DateTimeOffset unusedSince,
+        DateTimeOffset deletedBefore)
+    {
+        return boardRepository.DeleteStaleBoardAsync(boardId, unusedSince, deletedBefore, CancellationToken.None);
+    }
 
     private Task<int> DeleteTombstonesAsync(Guid boardId, int limit) =>
         boardRepository.DeleteTombstonesAsync(boardId, T0.AddDays(-1), limit, CancellationToken.None);

@@ -107,6 +107,18 @@ public class BoardService(
         return board;
     }
 
+    // nobody can open the board any more, but it stays in the database for
+    // Maintenance:DeletedBoardRetentionDays (docs/architecture.md D18)
+    public async Task DeleteBoardAsync(Guid boardId, CancellationToken cancellationToken)
+    {
+        if (!await repository.MarkDeletedAsync(boardId, timeProvider.GetUtcNow(), cancellationToken))
+            throw new ProblemException(HttpStatusCode.NotFound, "Unable to find the board.");
+
+        await boardRegistry.MarkDeletedAsync(boardId);
+
+        boardBroadcaster.SendBoardDeleted(boardId);
+    }
+
     public async Task<BoardSearchResult> SearchBoardsAsync(
         string? query,
         int? page,

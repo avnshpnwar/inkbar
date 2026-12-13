@@ -21,4 +21,6 @@ public interface IBoardBroadcaster
     void SendSummoned(Guid boardId, BoardMember member, byte[] viewport);
 
     void SendBoardUpdated(Board board);
+
+    void SendBoardDeleted(Guid boardId);
 }

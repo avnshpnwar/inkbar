@@ -10,19 +10,25 @@ public sealed class MySqlBoardSql : IBoardSql
     public string SelectBoard => """
         SELECT Id, Name, IsSearchable, CreatedAt, UpdatedAt, LastActivityAt
         FROM Boards
-        WHERE Id = @boardId;
+        WHERE Id = @boardId AND DeletedAt IS NULL;
         """;
 
     public string UpdateBoard => """
         UPDATE Boards
         SET Name = @name, IsSearchable = @isSearchable, LastActivityAt = @now
-        WHERE Id = @boardId;
+        WHERE Id = @boardId AND DeletedAt IS NULL;
+        """;
+
+    public string UpdateDeletedAt => """
+        UPDATE Boards
+        SET DeletedAt = @now
+        WHERE Id = @boardId AND DeletedAt IS NULL;
         """;
 
     public string UpdateLastActivity => """
         UPDATE Boards
         SET LastActivityAt = @now
-        WHERE Id = @boardId AND LastActivityAt < @staleBefore;
+        WHERE Id = @boardId AND LastActivityAt < @staleBefore AND DeletedAt IS NULL;
         """;
 
     public string UpdateContentTime => """
@@ -34,7 +40,7 @@ public sealed class MySqlBoardSql : IBoardSql
     public string SelectSearch => """
         SELECT Id, Name, IsSearchable, CreatedAt, UpdatedAt, LastActivityAt
         FROM Boards
-        WHERE IsSearchable = 1 AND MATCH (Name) AGAINST (@query IN BOOLEAN MODE)
+        WHERE IsSearchable = 1 AND DeletedAt IS NULL AND MATCH (Name) AGAINST (@query IN BOOLEAN MODE)
         ORDER BY MATCH (Name) AGAINST (@query IN BOOLEAN MODE) DESC, LastActivityAt DESC
         LIMIT @limit OFFSET @offset;
         """;
@@ -82,7 +88,7 @@ public sealed class MySqlBoardSql : IBoardSql
     public string SelectStaleBoardIds => """
         SELECT Id
         FROM Boards
-        WHERE LastActivityAt < @cutoff AND Id > @afterId
+        WHERE (LastActivityAt < @unusedSince OR DeletedAt < @deletedBefore) AND Id > @afterId
         ORDER BY Id
         LIMIT @limit;
         """;
@@ -95,6 +101,6 @@ public sealed class MySqlBoardSql : IBoardSql
 
     public string DeleteStaleBoard => """
         DELETE FROM Boards
-        WHERE Id = @boardId AND LastActivityAt < @cutoff;
+        WHERE Id = @boardId AND (LastActivityAt < @unusedSince OR DeletedAt < @deletedBefore);
         """;
 }

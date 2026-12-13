@@ -122,6 +122,7 @@ export function LiveEditor(props: LiveEditorProps) {
               onToggleSearch={toggleSearch}
               onCopy={() => setDialog('copy')}
               onSnapshots={() => setDialog('snapshots')}
+              onDelete={() => setDialog('delete')}
             />
           }
           footer={

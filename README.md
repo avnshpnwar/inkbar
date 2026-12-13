@@ -53,6 +53,7 @@ your own network.
 | **Quick reconnect** | After a Wi-Fi drop, a client gets only what it missed |
 | **Images** | Stored with the board, with size and type limits |
 | **Snapshots** | Taken nightly; restored into a new board, so nothing is overwritten |
+| **Copy and delete** | Move to a new link with a copy. A deleted board can be brought back by whoever runs the server, for 30 days |
 | **Search** | Find boards by name, or keep a board out of search |
 | **Cleanup** | Old unused data and boards are removed on a schedule you control |
 
@@ -113,6 +114,11 @@ A few things that may surprise you.
 - **Recent boards are kept in your browser,** not on the server. Clearing the
   browser's data empties the list, but the boards still exist. Keep the link of a
   board that is hidden from search: there is no other way to find it.
+- **Anyone with the link can delete a board**, after typing its name. It is gone for
+  everyone at once. Whoever runs the server can
+  [bring it back](docs/operations.md#bring-back-a-deleted-board) for 30 days.
+- **To keep earlier people out,** copy the board, hide the copy, share its link only
+  with the right people, and delete the old board.
 
 ## Quick start
 

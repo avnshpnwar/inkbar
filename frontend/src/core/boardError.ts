@@ -1,6 +1,7 @@
 export type BoardErrorReason =
   | 'invalid'
   | 'notFound'
+  | 'deleted'
   | 'tooLarge'
   | 'unsupportedType'
   | 'full'
@@ -11,6 +12,7 @@ export type BoardErrorReason =
 const messages: Record<BoardErrorReason, string> = {
   invalid: 'The server did not accept this. Please check what you entered.',
   notFound: 'This board does not exist.',
+  deleted: 'Someone deleted this board, and its link no longer works.',
   tooLarge: 'It is too large, or this board has no room for more images.',
   unsupportedType: 'Please use a PNG, JPEG, GIF, WebP or SVG image.',
   full: 'This board has reached its limit of people. Please try again when someone has left.',

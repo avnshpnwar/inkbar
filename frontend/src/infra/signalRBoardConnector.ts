@@ -54,6 +54,8 @@ class SignalRBoardConnection implements BoardConnection {
   readonly #hub: HubConnection;
   #refusal: BoardErrorReason | null = null;
   #isClosing = false;
+  // a failed join reports the reason itself
+  #isJoining = false;
 
   constructor(hub: HubConnection, events: BoardEvents) {
     this.#hub = hub;
@@ -61,6 +63,7 @@ class SignalRBoardConnection implements BoardConnection {
     hub.on('Elements', (frame: SceneFrame) => events.onFrame(frame));
     hub.on('Saved', (saved: SavedPosition) => events.onSaved(saved));
     hub.on('BoardUpdated', (changes: BoardChanges) => events.onBoardUpdated(changes));
+    hub.on('BoardDeleted', () => events.onBoardDeleted());
     hub.on('MemberJoined', (member: Member) => events.onPeople({ type: 'joined', member }));
     hub.on('MemberLeft', ({ userId }: { userId: string }) =>
       events.onPeople({ type: 'left', userId }),
@@ -82,13 +85,14 @@ class SignalRBoardConnection implements BoardConnection {
       this.#refusal = refusals[code] ?? this.#refusal;
     });
     hub.onclose(() => {
-      // a refused join reports the reason itself
-      if (!this.#isClosing && this.#refusal === null) events.onClosed();
+      if (!this.#isClosing && !this.#isJoining) events.onClosed();
     });
   }
 
   async join(request: JoinRequest): Promise<JoinAnswer> {
     let result: JoinResult | null = null;
+
+    this.#isJoining = true;
 
     try {
       result = await this.#hub.invoke<JoinResult | null>('Join', request);
@@ -97,6 +101,8 @@ class SignalRBoardConnection implements BoardConnection {
     }
 
     if (result === null) throw new BoardError(this.#refusal ?? 'unreachable');
+
+    this.#isJoining = false;
 
     return { ...result, elements: result.elements ?? null };
   }

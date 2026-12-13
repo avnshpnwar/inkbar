@@ -93,6 +93,11 @@ public sealed class BoardBroadcaster(
         _ = LogFailureAsync(Board(board.Id).SendAsync(EVENT_BOARD_UPDATED, boardUpdatedResponse));
     }
 
+    public void SendBoardDeleted(Guid boardId)
+    {
+        _ = LogFailureAsync(Board(boardId).SendAsync(EVENT_BOARD_DELETED));
+    }
+
     private IClientProxy Board(Guid boardId) => hubContext.Clients.Group(GroupName(boardId));
 
     private IClientProxy BoardExcept(Guid boardId, string connectionId)

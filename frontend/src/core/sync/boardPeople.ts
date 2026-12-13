@@ -28,6 +28,8 @@ export interface Presenter extends Member {
 
 export interface BoardPeopleState {
   isConnected: boolean;
+  // people on the board without me
+  otherCount: number;
   // while someone else presents, this browser shows their view and cannot draw
   presenter: Presenter | null;
   // who follows me
@@ -38,6 +40,7 @@ export interface BoardPeopleState {
 
 const disconnectedState: BoardPeopleState = {
   isConnected: false,
+  otherCount: 0,
   presenter: null,
   followers: [],
   summonedBy: null,
@@ -387,6 +390,11 @@ export class BoardPeople extends Observable<BoardPeopleState> {
     );
 
     this.#view?.showPeople(people);
+
+    const otherCount = people.filter((person) => !person.isMe).length;
+
+    // this runs for every move of a pointer
+    if (otherCount !== this.getSnapshot().otherCount) this.#setState({ otherCount });
   }
 
   #setState(change: Partial<BoardPeopleState>) {

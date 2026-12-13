@@ -2,10 +2,11 @@ import type { BoardManager } from '@/core/boardManager';
 import type { LiveBoard } from '@/core/sync/liveBoard';
 import { useObservable } from '@/ui/useObservable';
 import { CopyBoardDialog } from './CopyBoardDialog';
+import { DeleteBoardDialog } from './DeleteBoardDialog';
 import { RenameBoardDialog } from './RenameBoardDialog';
 import { SnapshotsDialog } from './SnapshotsDialog';
 
-export type BoardDialog = 'rename' | 'copy' | 'snapshots';
+export type BoardDialog = 'rename' | 'copy' | 'snapshots' | 'delete';
 
 interface BoardDialogsProps {
   openDialog: BoardDialog | null;
@@ -20,6 +21,7 @@ interface BoardDialogsProps {
 export function BoardDialogs(props: BoardDialogsProps) {
   const { openDialog, liveBoard, boardManager, onOpenBoard, onNotice, onClose } = props;
   const { board } = useObservable(liveBoard);
+  const { otherCount } = useObservable(liveBoard.people);
 
   switch (openDialog) {
     case 'rename':
@@ -51,6 +53,16 @@ export function BoardDialogs(props: BoardDialogsProps) {
             onClose();
             onOpenBoard(newBoardId);
           }}
+          onClose={onClose}
+        />
+      );
+    case 'delete':
+      return (
+        <DeleteBoardDialog
+          boardName={board.name}
+          otherCount={otherCount}
+          deleteBoard={() => boardManager.delete(board.id)}
+          onDeleted={() => liveBoard.boardDeleted()}
           onClose={onClose}
         />
       );

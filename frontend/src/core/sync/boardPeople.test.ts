@@ -49,6 +49,17 @@ describe('who is here', () => {
     expect(me).toMatchObject([ann]);
   });
 
+  it('counts the others', () => {
+    people.joined(connection, createAnswer());
+    expect(people.getSnapshot().otherCount).toBe(2);
+
+    people.receive({ type: 'left', userId: bob.userId });
+    expect(people.getSnapshot().otherCount).toBe(1);
+
+    people.disconnected();
+    expect(people.getSnapshot().otherCount).toBe(0);
+  });
+
   it('shows who comes and goes', () => {
     people.receive({ type: 'left', userId: bob.userId });
     people.receive({ type: 'joined', member: { userId: 'dan', name: 'Dan' } });

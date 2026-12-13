@@ -8,6 +8,8 @@ public interface IBoardSql
 
     string UpdateBoard { get; }
 
+    string UpdateDeletedAt { get; }
+
     string UpdateLastActivity { get; }
 
     string UpdateContentTime { get; }

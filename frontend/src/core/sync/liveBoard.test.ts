@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeClock, settle } from '@/testing/fakeClock';
 import { FakeServer } from '@/testing/fakeServer';
 import { openBoard } from '@/testing/openBoard';
@@ -15,6 +15,8 @@ let server: FakeServer;
 let clock: FakeClock;
 
 beforeEach(() => {
+  // the time until a reconnect is random
+  vi.spyOn(Math, 'random').mockReturnValue(0.5);
   server = new FakeServer();
   clock = new FakeClock();
 });
@@ -149,6 +151,42 @@ describe('the name and the search setting', () => {
     await clock.advance(FIRST_RECONNECT + MOMENT);
 
     expect(ann.board.getSnapshot().board).toMatchObject({ name: 'Roadmap', isSearchable: false });
+  });
+});
+
+describe('a deleted board', () => {
+  it('closes for everyone on it', async () => {
+    const ann = await openBoard(server, clock);
+    const bob = await openBoard(server, clock, 'Bob');
+
+    bob.editor.draw(createShape('circle'));
+    await server.deleteBoard();
+    await clock.advance(LATER_RECONNECT);
+
+    expect(ann.board.getSnapshot().error?.reason).toBe('deleted');
+    expect(bob.board.getSnapshot().error?.reason).toBe('deleted');
+    // nobody tries to come back or to send more
+    expect(server.connectCount).toBe(2);
+    expect(server.pushes).toEqual([]);
+  });
+
+  it('is noticed by someone who was offline when it was deleted', async () => {
+    const ann = await openBoard(server, clock);
+
+    ann.board.networkLost();
+    await server.deleteBoard();
+    await clock.advance(FIRST_RECONNECT + MOMENT);
+
+    expect(ann.board.getSnapshot().error?.reason).toBe('deleted');
+  });
+
+  it('disappears from the recent boards', async () => {
+    const ann = await openBoard(server, clock);
+
+    ann.recentBoards.add(server.board);
+    await server.deleteBoard();
+
+    expect(ann.recentBoards.getSnapshot()).toEqual([]);
   });
 });
 

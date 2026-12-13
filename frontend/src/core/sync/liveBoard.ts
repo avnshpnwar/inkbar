@@ -1,5 +1,5 @@
 import type { Board, BoardScene, SceneElements } from '../board';
-import { type BoardError, toBoardError } from '../boardError';
+import { BoardError, toBoardError } from '../boardError';
 import { Observable } from '../observable';
 import type {
   BoardApi,
@@ -11,6 +11,7 @@ import type {
   SavedPosition,
   SceneFrame,
 } from '../ports';
+import type { RecentBoards } from '../recentBoards';
 import type { UserName } from '../userName';
 import { BoardFiles } from './boardFiles';
 import { BoardPeople } from './boardPeople';
@@ -32,13 +33,14 @@ export interface LiveBoardState {
   hasRefusedChanges: boolean;
   // why the last image was refused, until dismissed
   imageError: BoardError | null;
-  // the board could not be joined at all
+  // the board could not be joined at all, or it was deleted
   error: BoardError | null;
 }
 
 export interface LiveBoardServices {
   boardApi: BoardApi;
   boardConnector: BoardConnector;
+  recentBoards: RecentBoards;
   userName: UserName;
   clock: Clock;
 }
@@ -164,6 +166,13 @@ export class LiveBoard extends Observable<LiveBoardState> {
     this.#reconnectIn(getReconnectDelay(0, Math.random()));
   }
 
+  // by someone here or in another browser
+  boardDeleted() {
+    this.stop();
+    this.#services.recentBoards.remove(this.#boardId);
+    this.#setState({ error: new BoardError('deleted') });
+  }
+
   dismissImageError() {
     this.#setState({ imageError: null });
   }
@@ -216,6 +225,9 @@ export class LiveBoard extends Observable<LiveBoardState> {
       },
       onBoardUpdated: (changes) => {
         if (isCurrent()) this.#setState({ board: { ...this.getSnapshot().board, ...changes } });
+      },
+      onBoardDeleted: () => {
+        if (isCurrent()) this.boardDeleted();
       },
       onClosed: () => {
         if (isCurrent()) this.#connectionLost();
@@ -411,6 +423,20 @@ export class LiveBoard extends Observable<LiveBoardState> {
     }
 
     this.#connectionLost();
+    void this.#checkIfDeleted();
+  }
+
+  // A failed connection does not say whether the server or only the board is gone.
+  async #checkIfDeleted() {
+    const attempt = this.#attempt;
+
+    try {
+      await this.#services.boardApi.getBoard(this.#boardId);
+    } catch (error) {
+      const isDeleted = toBoardError(error).reason === 'notFound';
+
+      if (isDeleted && attempt === this.#attempt) this.boardDeleted();
+    }
   }
 
   #connectionLost() {

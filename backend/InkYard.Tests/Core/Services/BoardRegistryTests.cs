@@ -64,6 +64,60 @@ public sealed class BoardRegistryTests
     }
 
     [Fact]
+    public async Task DeletedBoardIsUnknownButStaysInMemoryUntilItIsSavedAsync()
+    {
+        var boardId = repository.AddBoard();
+
+        using var registry = NewRegistry();
+
+        var joined = await registry.JoinAsync(boardId, Member("u1"), CancellationToken.None);
+
+        var boardSession = Assert.IsType<BoardSession>(joined.Value);
+
+        boardSession.ApplyElements([Element("a", 1, 1)]);
+
+        await repository.MarkDeletedAsync(boardId, T0, CancellationToken.None);
+
+        await registry.MarkDeletedAsync(boardId);
+
+        Assert.False(registry.IsInMemory(boardId));
+
+        Assert.IsType<BoardNotFound>((await registry.OpenAsync(boardId, CancellationToken.None)).Value);
+
+        Assert.IsType<BoardNotFound>((await registry.JoinAsync(boardId, Member("u2"), CancellationToken.None)).Value);
+
+        // autosave still finds it
+        Assert.Same(boardSession, Assert.Single(registry.GetSessions()));
+    }
+
+    // the load read the board a moment before it was deleted
+    [Fact]
+    public async Task BoardDeletedWhileItLoadsIsUnknownAsync()
+    {
+        var boardId = repository.AddBoard();
+
+        repository.LoadGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        using var registry = NewRegistry();
+
+        var join = registry.JoinAsync(boardId, Member("u1"), CancellationToken.None);
+
+        await repository.MarkDeletedAsync(boardId, T0, CancellationToken.None);
+
+        var markDeleted = registry.MarkDeletedAsync(boardId);
+
+        Assert.False(markDeleted.IsCompleted);
+
+        repository.LoadGate.SetResult();
+
+        await markDeleted;
+
+        await join;
+
+        Assert.IsType<BoardNotFound>((await registry.OpenAsync(boardId, CancellationToken.None)).Value);
+    }
+
+    [Fact]
     public async Task FullBoardRejectsAnotherMemberAsync()
     {
         var boardId = repository.AddBoard();

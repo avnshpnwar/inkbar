@@ -59,4 +59,6 @@ public sealed class RecordingBroadcaster : IBoardBroadcaster
         Events.Add($"summoned:{member.Name}");
 
     public void SendBoardUpdated(Board board) => Events.Add($"updated:{board.Name}");
+
+    public void SendBoardDeleted(Guid boardId) => Events.Add("deleted");
 }

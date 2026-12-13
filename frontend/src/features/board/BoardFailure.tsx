@@ -16,6 +16,10 @@ export function BoardFailure({ error }: BoardFailureProps) {
     );
   }
 
+  if (error.reason === 'deleted') {
+    return <MessagePage title="This board was deleted" text={error.message} action="home" />;
+  }
+
   return (
     <MessagePage
       title={error.reason === 'full' ? 'This board is full' : 'The board could not be opened'}

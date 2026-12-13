@@ -49,6 +49,7 @@ const events = {
   onSaved: vi.fn<BoardEvents['onSaved']>(),
   onChangesRefused: vi.fn<BoardEvents['onChangesRefused']>(),
   onBoardUpdated: vi.fn<BoardEvents['onBoardUpdated']>(),
+  onBoardDeleted: vi.fn<BoardEvents['onBoardDeleted']>(),
   onPeople: vi.fn<BoardEvents['onPeople']>(),
   onClosed: vi.fn<BoardEvents['onClosed']>(),
 };
@@ -172,6 +173,13 @@ describe('events from the server', () => {
     expect(events.onBoardUpdated).toHaveBeenCalledWith(changes);
   });
 
+  it('passes on that the board was deleted', async () => {
+    await connect();
+    hub.sendEvent('BoardDeleted', undefined);
+
+    expect(events.onBoardDeleted).toHaveBeenCalledOnce();
+  });
+
   it('reports a refused change', async () => {
     await connect();
     hub.sendEvent('Error', { code: 'ElementsRejected', message: '' });
@@ -201,6 +209,17 @@ describe('sending', () => {
 describe('closing', () => {
   it('reports a connection that was lost', async () => {
     await connect();
+    hub.close();
+
+    expect(events.onClosed).toHaveBeenCalledOnce();
+  });
+
+  it('reports that the server closed it after the join', async () => {
+    const connection = await connect();
+
+    hub.invoke.mockResolvedValue({ seq: 1, savedSeq: 1, userId: 'ann', members: [] });
+    await connection.join(joinRequest);
+    hub.sendEvent('Error', { code: 'NotFound', message: '' });
     hub.close();
 
     expect(events.onClosed).toHaveBeenCalledOnce();

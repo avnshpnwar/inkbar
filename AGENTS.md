@@ -19,7 +19,7 @@ This is the only instruction file. `CLAUDE.md` just imports it
 
 ## Design documents
 
-- `docs/architecture.md` is the agreed design: decisions (D1–D17),
+- `docs/architecture.md` is the agreed design: decisions (D1–D18),
   requirements, protocol, data model, configuration and build order. Read the
   relevant section before changing behaviour. A change that contradicts it
   needs the user's approval, and then an update of the document.

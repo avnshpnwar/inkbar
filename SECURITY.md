@@ -15,7 +15,9 @@ come first. Fixes go into the latest version only.
 InkYard has **no login, by design**. These are expected:
 
 - Anyone who can reach the server can create boards and search board names.
-- Anyone with a board's link can read, edit, rename and restore it.
+- Anyone with a board's link can read, edit, rename, copy, restore and delete it.
+  A deleted board
+  [can be brought back](docs/operations.md#bring-back-a-deleted-board) for 30 days.
 - Display names are not checked, so people can use any name.
 - Whoever runs the server or its database can read every board. There is no
   end-to-end encryption.

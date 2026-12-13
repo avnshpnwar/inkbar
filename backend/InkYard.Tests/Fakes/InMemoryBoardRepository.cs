@@ -8,6 +8,8 @@ public sealed class InMemoryBoardRepository : IBoardRepository
 
     private readonly Dictionary<Guid, Dictionary<string, ElementEntry>> elements = [];
 
+    private readonly HashSet<Guid> deletedBoardIds = [];
+
     private readonly List<IReadOnlyList<ElementEntry>> savedBatches = [];
 
     private int loadCount;
@@ -79,7 +81,7 @@ public sealed class InMemoryBoardRepository : IBoardRepository
     {
         lock (sync)
         {
-            return Task.FromResult(boards.GetValueOrDefault(boardId));
+            return Task.FromResult(deletedBoardIds.Contains(boardId) ? null : boards.GetValueOrDefault(boardId));
         }
     }
 
@@ -91,6 +93,17 @@ public sealed class InMemoryBoardRepository : IBoardRepository
         CancellationToken cancellationToken)
     {
         throw new NotSupportedException();
+    }
+
+    public Task<bool> MarkDeletedAsync(
+        Guid boardId,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        lock (sync)
+        {
+            return Task.FromResult(boards.ContainsKey(boardId) && deletedBoardIds.Add(boardId));
+        }
     }
 
     public Task<bool> TouchActivityAsync(
@@ -188,7 +201,8 @@ public sealed class InMemoryBoardRepository : IBoardRepository
     }
 
     public Task<IReadOnlyList<Guid>> GetStaleBoardIdsAsync(
-        DateTimeOffset cutoff,
+        DateTimeOffset unusedSince,
+        DateTimeOffset deletedBefore,
         Guid? afterId,
         int limit,
         CancellationToken cancellationToken)
@@ -207,7 +221,8 @@ public sealed class InMemoryBoardRepository : IBoardRepository
 
     public Task<bool> DeleteStaleBoardAsync(
         Guid boardId,
-        DateTimeOffset cutoff,
+        DateTimeOffset unusedSince,
+        DateTimeOffset deletedBefore,
         CancellationToken cancellationToken)
     {
         throw new NotSupportedException();

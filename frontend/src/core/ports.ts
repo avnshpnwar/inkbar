@@ -15,6 +15,8 @@ export interface BoardApi {
   createBoard(name: string, isSearchable: boolean): Promise<Board>;
   getBoard(boardId: string): Promise<Board>;
   updateBoard(boardId: string, changes: BoardChanges): Promise<Board>;
+  // for everyone
+  deleteBoard(boardId: string): Promise<void>;
   // returns the new board
   copyBoard(boardId: string, name: string, isSearchable: boolean): Promise<Board>;
   // the newest first
@@ -64,6 +66,7 @@ export interface BoardEvents {
   onChangesRefused(): void;
   // someone renamed the board, for example
   onBoardUpdated(changes: BoardChanges): void;
+  onBoardDeleted(): void;
   onPeople(event: PeopleEvent): void;
   // not called after close
   onClosed(): void;

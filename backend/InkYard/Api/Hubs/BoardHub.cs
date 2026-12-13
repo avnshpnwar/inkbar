@@ -9,6 +9,9 @@ public sealed class BoardHub(CollabService collabService) : Hub
     [HubMethodName(HUB_JOIN)]
     public async Task<JoinResponse?> JoinAsync(JoinRequest joinRequest)
     {
+        if (GetConnection() is { Session.IsDeleted: true })
+            return await RefuseUnknownBoardAsync();
+
         if (GetConnection() is { } current)
             return JoinResponse.FromJoined(CollabService.Rejoin(current, joinRequest.Epoch, joinRequest.LastSeq));
 
@@ -26,7 +29,7 @@ public sealed class BoardHub(CollabService collabService) : Hub
             InvalidMemberName => await RefuseAsync(
                 ERROR_INVALID_NAME,
                 $"name must be 1 to {CollabService.MAX_MEMBER_NAME_LENGTH} characters."),
-            BoardNotFound => await RefuseAsync(ERROR_NOT_FOUND, "Unable to find the board."),
+            BoardNotFound => await RefuseUnknownBoardAsync(),
             ServerBusy => await RefuseAsync(ERROR_SERVER_BUSY, "The server has no memory left for this board."),
             BoardFull => await RefuseAsync(ERROR_BOARD_FULL, "The board has reached its member limit.")
         };
@@ -176,8 +179,19 @@ public sealed class BoardHub(CollabService collabService) : Hub
         {
             await RefuseAsync(ERROR_NOT_JOINED, "Join must be the first call.");
         }
+        else if (connection.Session.IsDeleted)
+        {
+            await RefuseUnknownBoardAsync();
+
+            return null;
+        }
 
         return connection;
+    }
+
+    private Task<JoinResponse?> RefuseUnknownBoardAsync()
+    {
+        return RefuseAsync(ERROR_NOT_FOUND, "Unable to find the board.");
     }
 
     // the client gets the error, then the connection is closed

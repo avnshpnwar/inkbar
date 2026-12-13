@@ -63,8 +63,11 @@ public class MaintenanceOptions
 
     public int OrphanFileGraceHours { get; set; } = 24;
 
-    // 0 keeps boards forever
+    // 0 keeps unused boards forever
     public int BoardRetentionDays { get; set; } = 730;
+
+    // how long a board that someone deleted can be brought back in the database
+    public int DeletedBoardRetentionDays { get; set; } = 30;
 
     public int DeleteBatchSize { get; set; } = 1000;
 }

@@ -176,7 +176,8 @@ name.
 |---|---|---|
 | `Maintenance__RunAtUtc` | `03:00` | When the nightly job runs, **in UTC**. See below |
 | `Maintenance__SnapshotsToKeep` | `3` | Snapshots kept per board |
-| `Maintenance__BoardRetentionDays` | `730` | Deletes boards nobody has used for this many days. `0` means never |
+| `Maintenance__BoardRetentionDays` | `730` | Removes boards nobody has used for this many days. `0` means never |
+| `Maintenance__DeletedBoardRetentionDays` | `30` | How many days a board that someone deleted [can be brought back](#bring-back-a-deleted-board). `0` means until the next nightly job |
 | `Collab__MaxMembersPerBoard` | `50` | People on one board at the same time |
 | `Files__MaxFileBytes` | `5242880` | Largest image (5 MB). nginx in the image stops uploads over 6 MB, so a higher value also needs a change in `deploy/nginx.conf` |
 | `Files__MaxBoardFileBytes` | `209715200` | All images of one board together (200 MB) |
@@ -246,6 +247,39 @@ docker compose -f compose.mariadb.yml start inkyard
 **On Windows**, run the backup and restore commands in WSL or Git Bash, not in
 PowerShell, which can damage the files. In Git Bash, run
 `export MSYS_NO_PATHCONV=1` first.
+
+### Bring back a deleted board
+
+Anyone with a board's link can delete it. For 30 days
+(`Maintenance__DeletedBoardRetentionDays`) it is only marked as deleted, and you
+can bring it back with its drawing, images, snapshots and link.
+
+With MariaDB or MySQL, find the board and copy its id:
+
+```sql
+SELECT Id, Name, DeletedAt FROM Boards WHERE DeletedAt IS NOT NULL ORDER BY DeletedAt DESC;
+```
+
+Then bring it back:
+
+```sql
+UPDATE Boards SET DeletedAt = NULL WHERE Id = 'BOARD_ID';
+```
+
+If the board was deleted only a moment ago, its link works again after about two
+minutes, when the server has forgotten it, or after a restart.
+
+With SQLite, stop the app and open the database. The container needs internet
+access to install `sqlite3`:
+
+```bash
+docker compose stop
+docker run --rm -it -v inkyard-data:/data alpine \
+    sh -c "apk add -q sqlite && sqlite3 /data/inkyard.db"
+```
+
+Run the same two commands there, type `.quit`, and start the app again with
+`docker compose start`.
 
 ### Restore one board from a snapshot
 
@@ -389,7 +423,7 @@ WHERE LastActivityAt < UTC_TIMESTAMP() - INTERVAL 365 DAY
 ORDER BY LastActivityAt;
 ```
 
-Delete one board. There is no undo. Its shapes, images and snapshots go with it.
+Remove one board for good. There is no undo. Its shapes, images and snapshots go with it.
 First make sure nobody has had it open for the last few minutes, because an open
 board is still in the server's memory.
 

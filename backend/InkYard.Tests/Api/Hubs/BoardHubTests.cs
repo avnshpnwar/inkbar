@@ -71,6 +71,40 @@ public sealed class BoardHubTests(ApiFactory factory) : IClassFixture<ApiFactory
     }
 
     [Fact]
+    public async Task EveryoneIsToldThatTheBoardWasDeletedAsync()
+    {
+        var boardId = await CreateBoardAsync(factory);
+
+        await using var ann = await HubClient.JoinAsync(factory, boardId, "Ann");
+
+        await using var bob = await HubClient.JoinAsync(factory, boardId, "Bob");
+
+        await ann.PushAsync("""{"id":"last","version":1,"versionNonce":5}""");
+
+        await factory.CreateClient().DeleteAsync($"/api/boards/{boardId}");
+
+        await ann.NextAsync("BoardDeleted");
+
+        await bob.NextAsync("BoardDeleted");
+
+        // a client that stays cannot do anything
+        await bob.Connection.SendAsync("SaveNow");
+
+        Assert.Equal("NotFound", (await bob.NextAsync("Error")).GetProperty("code").GetString());
+
+        await bob.WaitUntilClosedAsync();
+
+        // what was drawn last is saved, for the case that the board is brought back
+        await factory.Services
+            .GetRequiredService<BoardPersistenceService>()
+            .FlushAllAsync(CancellationToken.None);
+
+        var repository = factory.Services.GetRequiredService<IBoardRepository>();
+
+        Assert.Single(await repository.GetElementsAsync(boardId, CancellationToken.None));
+    }
+
+    [Fact]
     public async Task ReconnectGetsOnlyTheMissedChangesAsync()
     {
         var boardId = await CreateBoardAsync(factory);

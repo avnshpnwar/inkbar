@@ -21,6 +21,13 @@ public interface IBoardRepository
         DateTimeOffset now,
         CancellationToken cancellationToken);
 
+    // hides the board from every other method that returns a board; false when it
+    // is unknown or already deleted
+    Task<bool> MarkDeletedAsync(
+        Guid boardId,
+        DateTimeOffset now,
+        CancellationToken cancellationToken);
+
     Task<bool> TouchActivityAsync(
         Guid boardId,
         DateTimeOffset now,
@@ -47,8 +54,11 @@ public interface IBoardRepository
         int limit,
         CancellationToken cancellationToken);
 
+    // boards nobody used since unusedSince, and boards someone deleted before
+    // deletedBefore
     Task<IReadOnlyList<Guid>> GetStaleBoardIdsAsync(
-        DateTimeOffset cutoff,
+        DateTimeOffset unusedSince,
+        DateTimeOffset deletedBefore,
         Guid? afterId,
         int limit,
         CancellationToken cancellationToken);
@@ -60,10 +70,11 @@ public interface IBoardRepository
         int limit,
         CancellationToken cancellationToken);
 
-    // deletes the board and everything that belongs to it; false when it was
-    // used after the cutoff
+    // removes the board and everything that belongs to it for good; false when it
+    // is no longer stale
     Task<bool> DeleteStaleBoardAsync(
         Guid boardId,
-        DateTimeOffset cutoff,
+        DateTimeOffset unusedSince,
+        DateTimeOffset deletedBefore,
         CancellationToken cancellationToken);
 }

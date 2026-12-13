@@ -4,5 +4,5 @@ public enum MemberAdmission
 {
     Added,
     BoardFull,
-    Evicted
+    Unavailable
 }
