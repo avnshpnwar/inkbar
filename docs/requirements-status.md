@@ -33,7 +33,7 @@ Scope and requirements are in [frontend.md](frontend.md).
 | F1 | Home and boards: landing page, create, search, recent, open | ✅ |
 | F2 | Live drawing: sync, reconnect, save status | ✅ |
 | F3 | People: presence, follow, present | ✅ |
-| F4 | Images | 🟡 |
+| F4 | Images | ✅ |
 | F5 | Board care: rename, hide, snapshots, phone view | 🟡 |
 | F6 | Ready to show: measured targets, browsers, screenshots | 🟡 |
 

@@ -16,7 +16,7 @@ export interface OutgoingChanges {
   elements: SceneElements;
   // the versions as they were sent, because the editor changes shapes in place
   versions: ReadonlyMap<string, ServerVersion>;
-  // false when the rest has to wait for the next message
+  // false when something has to wait for a later message
   isComplete: boolean;
   hasTooLarge: boolean;
 }
@@ -24,6 +24,8 @@ export interface OutgoingChanges {
 // Compares the shapes in the editor with what the server has, in both directions.
 export class ElementSync {
   readonly #editor: SceneEditor;
+  // false for a shape that has to wait, such as one whose image is still uploaded
+  readonly #isReady: (element: SceneElement) => boolean;
   readonly #serverVersions = new Map<string, ServerVersion>();
   // The editor ignores a change to the shape that is being edited right now. It is
   // tried again until the editor takes it or has something newer.
@@ -31,8 +33,13 @@ export class ElementSync {
   // shapes the editor does not accept, such as ones with an unknown type
   readonly #unusable = new Set<string>();
 
-  constructor(editor: SceneEditor, savedElements: SceneElements) {
+  constructor(
+    editor: SceneEditor,
+    savedElements: SceneElements,
+    isReady: (element: SceneElement) => boolean,
+  ) {
     this.#editor = editor;
+    this.#isReady = isReady;
     this.#recordVersions(savedElements);
   }
 
@@ -123,6 +130,11 @@ export class ElementSync {
 
     for (const element of this.#editor.getElements()) {
       if (!this.#isChanged(element)) continue;
+
+      if (!this.#isReady(element)) {
+        isComplete = false;
+        continue;
+      }
 
       const elementBytes = textEncoder.encode(JSON.stringify(element)).length;
 

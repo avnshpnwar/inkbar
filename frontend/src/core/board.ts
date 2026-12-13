@@ -17,6 +17,15 @@ export interface SceneElement {
   readonly version: number;
   readonly versionNonce: number;
   readonly isDeleted: boolean;
+  // only images have one
+  readonly fileId?: string | null;
+}
+
+// An image on a board. The content of an id never changes.
+export interface BoardFile {
+  id: string;
+  mimeType: string;
+  dataUrl: string;
 }
 
 export type SceneElements = readonly SceneElement[];

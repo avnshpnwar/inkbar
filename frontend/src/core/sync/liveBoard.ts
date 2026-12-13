@@ -1,17 +1,17 @@
-import type { BoardScene } from '../board';
+import type { BoardScene, SceneElements } from '../board';
 import { type BoardError, toBoardError } from '../boardError';
 import { Observable } from '../observable';
 import type {
   BoardApi,
   BoardConnection,
   BoardConnector,
-  BoardView,
+  BoardScreen,
   Clock,
   SavedPosition,
-  SceneEditor,
   SceneFrame,
 } from '../ports';
 import type { UserName } from '../userName';
+import { BoardFiles } from './boardFiles';
 import { BoardPeople } from './boardPeople';
 import { ElementSync } from './elementSync';
 import { getReconnectDelay } from './reconnectDelay';
@@ -27,6 +27,8 @@ export interface LiveBoardState {
   hasUnsavedWork: boolean;
   // the server refused a change, because a shape or the board is too large
   hasRefusedChanges: boolean;
+  // why the last image was refused, until dismissed
+  imageError: BoardError | null;
   // the board could not be joined at all
   error: BoardError | null;
 }
@@ -46,6 +48,7 @@ export class LiveBoard extends Observable<LiveBoardState> {
   readonly #boardId: string;
   readonly #services: LiveBoardServices;
   readonly #openedScene: BoardScene;
+  readonly #files: BoardFiles;
 
   #sync: ElementSync | null = null;
   #connection: BoardConnection | null = null;
@@ -72,19 +75,33 @@ export class LiveBoard extends Observable<LiveBoardState> {
   #ownSeq = 0;
 
   constructor(boardId: string, openedScene: BoardScene, services: LiveBoardServices) {
-    super({ saveStatus: 'saved', hasUnsavedWork: false, hasRefusedChanges: false, error: null });
+    super({
+      saveStatus: 'saved',
+      hasUnsavedWork: false,
+      hasRefusedChanges: false,
+      imageError: null,
+      error: null,
+    });
     this.#boardId = boardId;
     this.#services = services;
     this.#openedScene = openedScene;
     this.people = new BoardPeople(services.clock);
+    this.#files = new BoardFiles(boardId, services.boardApi, services.clock, {
+      onChanged: () => this.editorChanged(),
+      onRefused: (imageError) => this.#setState({ imageError }),
+    });
     this.#epoch = openedScene.epoch;
     this.#lastSeq = openedScene.seq;
   }
 
   // the editor must already show the opened scene
-  start(editor: SceneEditor, view: BoardView) {
+  start({ editor, files, view }: BoardScreen) {
+    const { elements } = this.#openedScene;
+
     this.people.start(view);
-    this.#sync = new ElementSync(editor, this.#openedScene.elements);
+    this.#files.start(editor, files);
+    this.#files.receive(elements);
+    this.#sync = new ElementSync(editor, elements, (element) => this.#files.isReady(element));
     this.#epoch = this.#openedScene.epoch;
     this.#lastSeq = this.#openedScene.seq;
     void this.#connect();
@@ -98,6 +115,7 @@ export class LiveBoard extends Observable<LiveBoardState> {
     this.#cancelUpdate = null;
     this.#sync = null;
     this.people.stop();
+    this.#files.stop();
   }
 
   // cheap, because the editor calls this very often
@@ -135,6 +153,10 @@ export class LiveBoard extends Observable<LiveBoardState> {
 
     this.#failedAttempts = 0;
     this.#reconnectIn(getReconnectDelay(0, Math.random()));
+  }
+
+  dismissImageError() {
+    this.#setState({ imageError: null });
   }
 
   dismissRefusedChanges() {
@@ -185,11 +207,11 @@ export class LiveBoard extends Observable<LiveBoardState> {
     if (connection !== this.#connection || this.#sync === null) return;
 
     if (scene === null) {
-      this.#sync.receive(answer.elements ?? []);
+      this.#receiveElements(this.#sync, answer.elements ?? []);
       this.#lastSeq = answer.seq;
     } else {
       this.#sync.forgetServerVersions();
-      this.#sync.receiveScene(scene.elements);
+      this.#receiveScene(this.#sync, scene);
       this.#epoch = scene.epoch;
       this.#lastSeq = scene.seq;
       // what the server lost is sent again and gets a new position
@@ -216,6 +238,16 @@ export class LiveBoard extends Observable<LiveBoardState> {
     return this.#services.boardApi.getScene(this.#boardId);
   }
 
+  #receiveElements(sync: ElementSync, elements: SceneElements) {
+    this.#files.receive(elements);
+    sync.receive(elements);
+  }
+
+  #receiveScene(sync: ElementSync, { elements }: BoardScene) {
+    this.#files.receive(elements);
+    sync.receiveScene(elements);
+  }
+
   #whenJoined(handle: () => void) {
     if (this.#isJoined) handle();
     else this.#waitingEvents.push(handle);
@@ -224,7 +256,7 @@ export class LiveBoard extends Observable<LiveBoardState> {
   #receiveFrame(frame: SceneFrame) {
     const isMissingFrame = frame.epoch !== this.#epoch || frame.seq > this.#lastSeq + 1;
 
-    this.#sync?.receive(frame.elements);
+    if (this.#sync !== null) this.#receiveElements(this.#sync, frame.elements);
 
     if (isMissingFrame) {
       this.#joinAgain();
@@ -263,7 +295,11 @@ export class LiveBoard extends Observable<LiveBoardState> {
     sync.applyPostponed();
     this.#updateStatus();
 
-    if (connection === null || !this.#isJoined || this.#isPushing) return;
+    if (connection === null || !this.#isJoined) return;
+
+    this.#files.update();
+
+    if (this.#isPushing) return;
 
     if (sync.isBehindServer()) void this.#catchUp(sync);
 
@@ -309,7 +345,7 @@ export class LiveBoard extends Observable<LiveBoardState> {
       const scene = await this.#loadScene();
 
       if (sync === this.#sync && scene.epoch === this.#epoch) {
-        sync.receiveScene(scene.elements);
+        this.#receiveScene(sync, scene);
         this.editorChanged();
       }
     } catch {
@@ -384,6 +420,7 @@ export class LiveBoard extends Observable<LiveBoardState> {
       next.saveStatus !== current.saveStatus ||
       next.hasUnsavedWork !== current.hasUnsavedWork ||
       next.hasRefusedChanges !== current.hasRefusedChanges ||
+      next.imageError !== current.imageError ||
       next.error !== current.error
     ) {
       this.set(next);

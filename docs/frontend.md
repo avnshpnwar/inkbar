@@ -294,7 +294,12 @@ flowchart LR
    order, and Excalidraw then moves one. Only the browser that last changed that shape
    sends the move.
 7. **Images** are uploaded before the shape that uses them is sent, so nobody
-   gets a shape without its image.
+   gets a shape without its image. When the server is busy or gone, the upload is
+   tried again every 5 seconds. An image the server refuses is removed from the board,
+   with a message that says why.
+8. **Undo and images.** Excalidraw 0.18.1 does not record an added image as a step of
+   its own. Undo removes it together with the next change. This is the same without
+   our code, so check it at the next Excalidraw update.
 
 **Saving and leaving.** The server writes changes to the database within **10
 seconds**, and about a second after the last person leaves. So closing the tab is

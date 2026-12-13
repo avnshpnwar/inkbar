@@ -1,4 +1,11 @@
-import type { Board, BoardScene, BoardSearchItem, SceneElement, SceneElements } from './board';
+import type {
+  Board,
+  BoardFile,
+  BoardScene,
+  BoardSearchItem,
+  SceneElement,
+  SceneElements,
+} from './board';
 import type { Member, Person, Presence, Viewport } from './people';
 
 // Every method fails with a BoardError.
@@ -6,6 +13,9 @@ export interface BoardApi {
   createBoard(name: string, isSearchable: boolean): Promise<Board>;
   getBoard(boardId: string): Promise<Board>;
   getScene(boardId: string): Promise<BoardScene>;
+  // sending the same file again does nothing
+  uploadFile(boardId: string, file: BoardFile): Promise<void>;
+  getFile(boardId: string, fileId: string): Promise<BoardFile>;
   searchBoards(query: string, signal: AbortSignal): Promise<BoardSearchItem[]>;
 }
 
@@ -103,8 +113,16 @@ export interface SceneEditor {
   getElements(): SceneElements;
   // keeps the newer version of each shape and does not enter the undo history
   merge(elements: SceneElements): void;
-  // a shape that was only just started, without a size or text yet
+  // a shape that was only just started, without a size, text or image yet
   isUnfinished(element: SceneElement): boolean;
+}
+
+// The images the editor has.
+export interface SceneFiles {
+  getFile(fileId: string): BoardFile | null;
+  addFile(file: BoardFile): void;
+  // every shape that shows this file, without a way to undo it
+  deleteImages(fileId: string): void;
 }
 
 // What the editor shows besides the drawing.
@@ -115,6 +133,12 @@ export interface BoardView {
   showViewport(viewport: Viewport): void;
   showPeople(people: readonly Person[]): void;
   stopFollowing(): void;
+}
+
+export interface BoardScreen {
+  editor: SceneEditor;
+  files: SceneFiles;
+  view: BoardView;
 }
 
 // Small values kept on this computer.

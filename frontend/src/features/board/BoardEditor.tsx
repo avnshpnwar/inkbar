@@ -5,16 +5,13 @@ import { useColorScheme } from '@mui/material/styles';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import type { SceneElements } from '@/core/board';
 import type { Pointer } from '@/core/people';
-import type { BoardView, SceneEditor } from '@/core/ports';
+import type { BoardScreen } from '@/core/ports';
 import { BoardMenu } from './BoardMenu';
 import { ExcalidrawEditor } from './excalidrawEditor';
+import { ExcalidrawFiles } from './excalidrawFiles';
 import { restoreShapes } from './excalidrawShapes';
 import { ExcalidrawView } from './excalidrawView';
 import { HelpWithoutLinks } from './HelpWithoutLinks';
-
-// until images are uploaded (milestone F4), they would be missing for others and after
-// a reload
-const uiOptions = { tools: { image: false } };
 
 interface BoardEditorProps {
   elements: SceneElements;
@@ -22,7 +19,7 @@ interface BoardEditorProps {
   isLocked: boolean;
   onHome: () => void;
   // the editor shows the elements and can be changed from now on
-  onReady: (editor: SceneEditor, view: BoardView) => void;
+  onReady: (screen: BoardScreen) => void;
   onChange: () => void;
   onPointerChange: (pointer: Pointer) => void;
   // null when the person stopped following
@@ -54,7 +51,11 @@ export function BoardEditor(props: BoardEditorProps) {
       api.current.onUserFollow(({ userToFollow, action }) =>
         onFollow(action === 'FOLLOW' ? userToFollow.socketId : null),
       );
-      onReady(new ExcalidrawEditor(api.current, elements), view.current);
+      onReady({
+        editor: new ExcalidrawEditor(api.current, elements),
+        files: new ExcalidrawFiles(api.current),
+        view: view.current,
+      });
     }
 
     onChange();
@@ -78,7 +79,6 @@ export function BoardEditor(props: BoardEditorProps) {
         // shows the laser pointer in the toolbar
         isCollaborating
         aiEnabled={false}
-        UIOptions={uiOptions}
         // web pages inside a board need other servers, which nginx.conf blocks
         validateEmbeddable={false}
         // by default "Browse libraries" sends excalidraw.com the link to this board

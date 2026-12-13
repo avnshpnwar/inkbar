@@ -24,9 +24,8 @@ your own network.
 
 > [!IMPORTANT]
 > **Inkbar is an early version.** You can create boards, share the link and draw
-> together, and everything is saved. You can also follow someone or present to
-> everyone. Images are still missing. The [frontend plan](docs/frontend.md)
-> shows what comes next, and [help is very welcome](CONTRIBUTING.md#where-help-is-needed).
+> together, with images, and everything is saved. You can also follow someone or
+> present to everyone. The [frontend plan](docs/frontend.md) shows what comes next, and [help is very welcome](CONTRIBUTING.md#where-help-is-needed).
 
 > [!WARNING]
 > **There is no login, by design.** Anyone who can reach the server can create
@@ -77,6 +76,13 @@ A few things that may surprise you.
   let us change that text or save after you leave, so choose to stay.
 - **Two people changing the same shape** at the same moment: one version wins.
   Different shapes never get in each other's way.
+
+**Images**
+
+- **PNG, JPEG, GIF, WebP and SVG work.** An image that is too large or of another type
+  is removed again, with a message that says why.
+- **Undo does not remove an image by itself.** It removes the image together with the
+  next thing you did. To remove only the image, select it and press Delete.
 
 **People**
 

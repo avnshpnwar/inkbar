@@ -33,6 +33,10 @@ export class ExcalidrawEditor implements SceneEditor {
   isUnfinished(element: SceneElement): boolean {
     const shape = element as OrderedExcalidrawElement;
 
-    return isInvisiblySmallElement(shape) || (shape.type === 'text' && shape.text === '');
+    return (
+      isInvisiblySmallElement(shape) ||
+      (shape.type === 'text' && shape.text === '') ||
+      (shape.type === 'image' && shape.fileId === null)
+    );
   }
 }
