@@ -1,0 +1,187 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 340" width="880" height="340" role="img" aria-labelledby="title desc">
+  <title id="title">How Inkbar works</title>
+  <desc id="desc">Browsers send edits over HTTP and WebSocket to one container. nginx passes them to the Inkbar server, which keeps open boards in memory, merges the edits and sends one combined update to everyone on the board every 100 ms. Changed shapes are saved to SQLite, MariaDB or MySQL within 10 seconds.</desc>
+  <style>
+    svg {
+      --fg: #1b1b1f;
+      --muted: #5b5b66;
+      --line: #c9c9d6;
+      --card: #ffffff;
+      --accent: #6965db;
+      --accent-soft: #ecebff;
+      --ann: #e8590c;
+      --bob: #2f9e44;
+      --kim: #1971c2;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      svg {
+        --fg: #e3e3e8;
+        --muted: #a9a9b4;
+        --line: #4a4a56;
+        --card: #232329;
+        --accent: #a8a5ff;
+        --accent-soft: #2e2d4d;
+        --ann: #ff922b;
+        --bob: #51cf66;
+        --kim: #4dabf7;
+      }
+    }
+    .card { fill: var(--card); stroke: var(--line); stroke-width: 1.5; }
+    .sketch { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-linecap: round; }
+    .title { fill: var(--fg); font-size: 15px; font-weight: 650; }
+    .label { fill: var(--muted); font-size: 12px; }
+    .small { fill: var(--muted); font-size: 11px; }
+    .heading { fill: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: 0.04em; }
+    .box { fill: none; stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 6 5; }
+    .chip { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+    .wire {
+      fill: none;
+      stroke: var(--line);
+      stroke-width: 1.5;
+      stroke-dasharray: 4 8;
+      animation: flow 1s linear infinite;
+    }
+    .dot { opacity: 0; offset-rotate: 0deg; }
+    .edit { animation: edit 4s linear infinite; }
+    .update { fill: var(--accent); animation: update 4s linear infinite; }
+    .save { fill: var(--muted); animation: save 4s linear infinite; }
+    .pulse {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 2.5;
+      opacity: 0;
+      animation: pulse 4s ease-out infinite;
+    }
+    .cursor { animation: wiggle 4s ease-in-out infinite; }
+    @keyframes flow { to { stroke-dashoffset: -12; } }
+    @keyframes edit {
+      0% { offset-distance: 0%; opacity: 0; }
+      3% { opacity: 1; }
+      27% { offset-distance: 100%; opacity: 1; }
+      30%, 100% { offset-distance: 100%; opacity: 0; }
+    }
+    @keyframes pulse {
+      0%, 34% { opacity: 0; }
+      38% { opacity: 1; }
+      48%, 100% { opacity: 0; }
+    }
+    @keyframes update {
+      0%, 40% { offset-distance: 0%; opacity: 0; }
+      42% { opacity: 1; }
+      64% { offset-distance: 100%; opacity: 1; }
+      67%, 100% { offset-distance: 100%; opacity: 0; }
+    }
+    @keyframes save {
+      0%, 70% { offset-distance: 0%; opacity: 0; }
+      72% { opacity: 1; }
+      92% { offset-distance: 100%; opacity: 1; }
+      95%, 100% { offset-distance: 100%; opacity: 0; }
+    }
+    @keyframes wiggle {
+      0%, 100% { transform: translate(0, 0); }
+      25% { transform: translate(6px, -4px); }
+      50% { transform: translate(2px, 5px); }
+      75% { transform: translate(-5px, 1px); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .wire, .dot, .pulse, .cursor { animation: none; }
+    }
+  </style>
+
+  <!-- wires: drawn first, so they disappear behind the boxes -->
+  <path class="wire" d="M190,69 C255,69 265,164 330,164 L520,164"/>
+  <path class="wire" d="M190,164 L520,164"/>
+  <path class="wire" d="M190,259 C255,259 265,164 330,164 L520,164"/>
+  <path class="wire" d="M520,176 L330,176 C265,176 255,81 190,81"/>
+  <path class="wire" d="M520,176 L190,176"/>
+  <path class="wire" d="M520,176 L330,176 C265,176 255,271 190,271"/>
+  <path class="wire" d="M560,170 L780,170"/>
+
+  <!-- moving dots: an edit goes in, one update goes out to everyone, then a save -->
+  <circle class="dot edit" r="5" style="fill: var(--ann); offset-path: path('M190,69 C255,69 265,164 330,164 L520,164');"/>
+  <circle class="dot edit" r="5" style="fill: var(--kim); animation-delay: 0.4s; offset-path: path('M190,259 C255,259 265,164 330,164 L520,164');"/>
+  <circle class="dot update" r="5" style="offset-path: path('M520,176 L330,176 C265,176 255,81 190,81');"/>
+  <circle class="dot update" r="5" style="offset-path: path('M520,176 L190,176');"/>
+  <circle class="dot update" r="5" style="offset-path: path('M520,176 L330,176 C265,176 255,271 190,271');"/>
+  <circle class="dot save" r="5" style="offset-path: path('M560,170 L780,170');"/>
+
+  <!-- browsers -->
+  <text class="heading" x="20" y="26">BROWSERS</text>
+
+  <g transform="translate(20,40)">
+    <rect class="card" width="170" height="70" rx="10"/>
+    <circle cx="12" cy="10" r="2.5" fill="var(--line)"/>
+    <circle cx="20" cy="10" r="2.5" fill="var(--line)"/>
+    <circle cx="28" cy="10" r="2.5" fill="var(--line)"/>
+    <text class="small" x="146" y="14" text-anchor="end">Ann</text>
+    <circle cx="156" cy="10" r="4" fill="var(--ann)"/>
+    <rect class="sketch" x="22" y="28" width="52" height="30" rx="4"/>
+    <g transform="translate(96,34)">
+      <path class="cursor" d="M0,0 L0,15 L4,11 L7,17 L9.5,16 L6.5,10 L12,10 Z" fill="var(--ann)" stroke="var(--card)"/>
+    </g>
+  </g>
+
+  <g transform="translate(20,135)">
+    <rect class="card" width="170" height="70" rx="10"/>
+    <circle cx="12" cy="10" r="2.5" fill="var(--line)"/>
+    <circle cx="20" cy="10" r="2.5" fill="var(--line)"/>
+    <circle cx="28" cy="10" r="2.5" fill="var(--line)"/>
+    <text class="small" x="146" y="14" text-anchor="end">Bob</text>
+    <circle cx="156" cy="10" r="4" fill="var(--bob)"/>
+    <ellipse class="sketch" cx="58" cy="44" rx="30" ry="15"/>
+    <g transform="translate(110,40)">
+      <path class="cursor" style="animation-delay: -1.3s" d="M0,0 L0,15 L4,11 L7,17 L9.5,16 L6.5,10 L12,10 Z" fill="var(--bob)" stroke="var(--card)"/>
+    </g>
+  </g>
+
+  <g transform="translate(20,230)">
+    <rect class="card" width="170" height="70" rx="10"/>
+    <circle cx="12" cy="10" r="2.5" fill="var(--line)"/>
+    <circle cx="20" cy="10" r="2.5" fill="var(--line)"/>
+    <circle cx="28" cy="10" r="2.5" fill="var(--line)"/>
+    <text class="small" x="146" y="14" text-anchor="end">Kim</text>
+    <circle cx="156" cy="10" r="4" fill="var(--kim)"/>
+    <path class="sketch" d="M24,52 L84,32 M84,32 L72,31 M84,32 L77,42"/>
+    <g transform="translate(102,38)">
+      <path class="cursor" style="animation-delay: -2.6s" d="M0,0 L0,15 L4,11 L7,17 L9.5,16 L6.5,10 L12,10 Z" fill="var(--kim)" stroke="var(--card)"/>
+    </g>
+  </g>
+
+  <text class="label" x="245" y="300" text-anchor="middle">HTTP + WebSocket</text>
+
+  <!-- the container -->
+  <rect class="box" x="300" y="30" width="350" height="270" rx="18"/>
+  <text class="heading" x="318" y="54">ONE CONTAINER</text>
+
+  <rect class="card" x="330" y="140" width="100" height="60" rx="10"/>
+  <text class="title" x="380" y="168" text-anchor="middle">nginx</text>
+  <text class="small" x="380" y="186" text-anchor="middle">port 8080</text>
+
+  <rect class="pulse" x="475" y="85" width="150" height="170" rx="14"/>
+  <rect class="card" x="480" y="90" width="140" height="160" rx="10"/>
+  <text class="title" x="550" y="118" text-anchor="middle">Inkbar</text>
+  <text class="small" x="550" y="135" text-anchor="middle">.NET, Native AOT</text>
+  <rect class="chip" x="497" y="155" width="30" height="24" rx="4"/>
+  <rect class="chip" x="535" y="155" width="30" height="24" rx="4"/>
+  <rect class="chip" x="573" y="155" width="30" height="24" rx="4"/>
+  <text class="small" x="550" y="204" text-anchor="middle">open boards</text>
+  <text class="small" x="550" y="219" text-anchor="middle">in memory</text>
+
+  <!-- the database -->
+  <text class="small" x="672" y="160" text-anchor="middle">changed shapes</text>
+  <text class="small" x="672" y="190" text-anchor="middle">within 10 s</text>
+  <path class="card" d="M725,130 V220 A55,12 0 0 0 835,220 V130"/>
+  <ellipse class="card" cx="780" cy="130" rx="55" ry="12"/>
+  <path class="sketch" d="M725,160 A55,12 0 0 0 835,160 M725,190 A55,12 0 0 0 835,190" style="stroke: var(--line)"/>
+  <text class="label" x="780" y="252" text-anchor="middle">SQLite, MariaDB</text>
+  <text class="label" x="780" y="268" text-anchor="middle">or MySQL</text>
+
+  <!-- legend -->
+  <circle cx="190" cy="326" r="5" fill="var(--ann)"/>
+  <text class="label" x="201" y="330">an edit</text>
+  <circle cx="275" cy="326" r="5" fill="var(--accent)"/>
+  <text class="label" x="286" y="330">one update for everyone, every 100 ms</text>
+  <circle cx="545" cy="326" r="5" fill="var(--muted)"/>
+  <text class="label" x="556" y="330">saved to the database</text>
+</svg>

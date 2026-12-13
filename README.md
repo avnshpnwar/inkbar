@@ -4,16 +4,19 @@
 
 **A self-hosted, real-time whiteboard for your team.**
 
-Open a link, type your name, draw together. Built for
-[Excalidraw](https://github.com/excalidraw/excalidraw), and it all stays on
-your own network.
+Open a link, type your name and draw together. Inkbar is built on the
+[Excalidraw](https://github.com/excalidraw/excalidraw) editor, through its npm
+package [`@excalidraw/excalidraw`](https://www.npmjs.com/package/@excalidraw/excalidraw),
+and everything stays on your own network.
 
-[![CI](https://github.com/avnshpnwar/realtime-excalidraw-collab/actions/workflows/ci.yml/badge.svg)](https://github.com/avnshpnwar/realtime-excalidraw-collab/actions/workflows/ci.yml)
+[![CI](https://github.com/avnshpnwar/inkbar/actions/workflows/ci.yml/badge.svg)](https://github.com/avnshpnwar/inkbar/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![.NET 11](https://img.shields.io/badge/.NET-11-512BD4.svg)](https://dotnet.microsoft.com)
 [![Native AOT](https://img.shields.io/badge/Native-AOT-success.svg)](docs/architecture.md)
+[![React 19](https://img.shields.io/badge/React-19-61DAFB.svg)](docs/frontend.md)
 
 [Quick start](#quick-start) ·
+[How it works](#how-it-works) ·
 [Hosting guide](docs/operations.md) ·
 [Architecture](docs/architecture.md) ·
 [Contributing](CONTRIBUTING.md)
@@ -21,11 +24,6 @@ your own network.
 </div>
 
 ---
-
-> [!IMPORTANT]
-> **Inkbar is an early version.** You can create boards, share the link and draw
-> together, with images, and everything is saved. You can also follow someone or
-> present to everyone. The [frontend plan](docs/frontend.md) shows what comes next, and [help is very welcome](CONTRIBUTING.md#where-help-is-needed).
 
 > [!WARNING]
 > **There is no login, by design.** Anyone who can reach the server can create
@@ -35,7 +33,7 @@ your own network.
 ## Why Inkbar
 
 - **Your drawings stay with you.** One container on your own machine. No
-  accounts, no cloud service.
+  accounts, no cloud service, and the browser never talks to another server.
 - **Small.** The image is about 105 MB and uses about 130 MB of memory with 100
   people connected.
 - **Hard to lose work.** Changes are saved within 10 seconds and on every clean
@@ -47,18 +45,69 @@ your own network.
 
 | | |
 |---|---|
-| **Live drawing** | Everyone's changes merge with Excalidraw's own rule, so all screens end up the same |
-| **Presence** | Cursors, selections, and who is on the board |
+| **Draw together** | Everyone's changes merge with Excalidraw's own rule, so all screens end up the same. Your undo never undoes someone else's work |
+| **See each other** | Cursors with names, laser pointers, selections, and who is idle |
 | **Follow and present** | Follow someone's view, bring everyone to yours once, or present until you stop |
-| **Quick reconnect** | After a Wi-Fi drop, a client gets only what it missed |
-| **Images** | Stored with the board, with size and type limits |
-| **Snapshots** | Taken nightly; restored into a new board, so nothing is overwritten |
-| **Copy and delete** | Move to a new link with a copy. A deleted board can be brought back by whoever runs the server, for 30 days |
-| **Search** | Find boards by name, or keep a board out of search |
+| **Bad Wi-Fi is fine** | Keep drawing while offline. Your changes are sent when you are back, and a reconnect fetches only what you missed |
+| **Save status** | One icon shows whether everything is saved. A click saves at once |
+| **Images** | Paste, drop or pick an image. Stored with the board, with size and type limits |
+| **Find boards** | Search names as you type, or hide a board so only people with the link can open it. Your recent boards are one click away |
+| **Board care** | Rename, copy to a new link, or delete a board. Restore a nightly snapshot into a new board |
+| **Light and dark** | Follows your computer until you choose |
+| **Phones** | View boards and follow presentations. Drawing needs a tablet or a computer |
 | **Cleanup** | Old unused data and boards are removed on a schedule you control |
 
-These are features of the server and its API. See
-[what is done and what is pending](docs/requirements-status.md).
+## Quick start
+
+You need [Docker](https://docs.docker.com/get-docker/) with Compose, on an
+x86-64 machine. The first build takes a few minutes.
+
+```bash
+git clone https://github.com/avnshpnwar/inkbar.git
+cd inkbar
+docker compose -f compose.yml up -d --build
+```
+
+Open <http://localhost:8080> and create a board. To try the API, open
+<http://localhost:8080/api/swagger> or use the command line:
+
+```bash
+curl -X POST http://localhost:8080/api/boards \
+     -H "Content-Type: application/json" \
+     -d '{"name":"My first board"}'
+```
+
+- **Port 8080 already in use?** Choose another one:
+  `INKYARD_PORT=9000 docker compose -f compose.yml up -d --build`.
+  In PowerShell, run `$env:INKYARD_PORT = "9000"` first.
+- **To stop it**, run `docker compose -f compose.yml down`. Your boards stay in
+  the `inkyard-data` volume.
+
+`compose.yml` runs Inkbar with SQLite. `dev-compose.yml` is only for working on
+Inkbar itself. Ready to host it for your team? The
+[hosting guide](docs/operations.md) covers MariaDB, HTTPS, backups, updates and
+settings.
+
+## How it works
+
+<p align="center">
+  <img src="docs/images/how-it-works.svg" width="880"
+       alt="Browsers send edits over HTTP and WebSocket to one container. nginx passes them to the Inkbar server, which keeps open boards in memory and sends one combined update to everyone on the board every 100 ms. Changed shapes are saved to SQLite, MariaDB or MySQL within 10 seconds.">
+</p>
+
+- **The editor is Excalidraw.** Each browser runs the `@excalidraw/excalidraw`
+  editor. Inkbar adds the live connection, presence, saving and board
+  management around it.
+- **Open boards live in memory**, so drawing never waits for the database.
+- **Changes go out together.** The server merges edits as they arrive and sends
+  each board one combined update every 100 ms. More people means more
+  receivers, not a flood of messages.
+- **Shapes are stored as they came.** The server reads only the five fields it
+  needs to merge, so most new Excalidraw features need no server change.
+
+The reasons behind each choice are in
+[docs/architecture.md](docs/architecture.md) and
+[docs/frontend.md](docs/frontend.md).
 
 ## Good to know
 
@@ -123,56 +172,6 @@ A few things that may surprise you.
 - **To keep earlier people out,** copy the board, hide the copy, share its link only
   with the right people, and delete the old board.
 
-## Quick start
-
-You need [Docker](https://docs.docker.com/get-docker/) with Compose, on an
-x86-64 machine. The first build takes a few minutes.
-
-```bash
-git clone https://github.com/avnshpnwar/realtime-excalidraw-collab.git
-cd realtime-excalidraw-collab
-docker compose up -d --build
-```
-
-Open <http://localhost:8080> and create a board. To try the API, open
-<http://localhost:8080/api/swagger> or use the command line:
-
-```bash
-curl -X POST http://localhost:8080/api/boards \
-     -H "Content-Type: application/json" \
-     -d '{"name":"My first board"}'
-```
-
-Port 8080 already in use? Set `INKYARD_PORT=9000` first. To stop it, run
-`docker compose down`; your boards stay in the `inkyard-data` volume.
-
-Ready to host it for your team? The [hosting guide](docs/operations.md) covers
-MariaDB, HTTPS, backups, updates and settings.
-
-## How it works
-
-```mermaid
-flowchart LR
-    B["Browsers"] -->|"HTTP + WebSocket"| N
-
-    subgraph C["One container"]
-        N["nginx"] --> K["Inkbar<br/>(.NET, native)"]
-        K --- M["Open boards<br/>in memory"]
-    end
-
-    K -->|"changed shapes,<br/>within 10 s"| D[("SQLite, MariaDB<br/>or MySQL")]
-```
-
-- **Open boards live in memory**, so drawing never waits for the database.
-- **Changes go out together.** The server merges edits as they arrive and sends
-  each board one combined update every 100 ms. More people means more
-  receivers, not a flood of messages.
-- **Shapes are stored as they came.** The server reads only the five fields it
-  needs to merge, so most new Excalidraw features need no server change.
-
-The reasons behind each choice are in
-[docs/architecture.md](docs/architecture.md).
-
 ## Performance
 
 Measured on a laptop (Ryzen 3 5300U), with the server limited to **2 CPUs and
@@ -192,10 +191,14 @@ of each delay is the server's update interval. You can
 
 ## Built with
 
-[ASP.NET Core 11](https://github.com/dotnet/aspnetcore) and SignalR with Native
-AOT, [Dapper.AOT](https://github.com/DapperLib/DapperAOT),
-[MySqlConnector](https://github.com/mysql-net/MySqlConnector), SQLite, nginx and
-Alpine Linux.
+- **Browser**: [Excalidraw](https://github.com/excalidraw/excalidraw),
+  [React](https://react.dev), [MUI](https://mui.com),
+  [Lucide](https://lucide.dev) icons and the SignalR client, built with
+  [Vite](https://vite.dev).
+- **Server**: [ASP.NET Core 11](https://github.com/dotnet/aspnetcore) and
+  SignalR with Native AOT, [Dapper.AOT](https://github.com/DapperLib/DapperAOT),
+  [MySqlConnector](https://github.com/mysql-net/MySqlConnector) and SQLite.
+- **Container**: nginx and Alpine Linux.
 
 ## Contributing
 
@@ -206,5 +209,19 @@ where help is needed most. Please report security problems
 
 ## License
 
-[MIT](LICENSE). Inkbar is an independent project. It is not affiliated with or
-endorsed by Excalidraw.
+Inkbar is released under the [MIT License](LICENSE).
+
+It uses Excalidraw through the `@excalidraw/excalidraw` npm package, which is
+also released under the
+[MIT License](https://github.com/excalidraw/excalidraw/blob/master/LICENSE).
+Inkbar is an independent project. It is not affiliated with or endorsed by
+Excalidraw.
+
+## Thank you, Excalidraw
+
+Inkbar would not exist without [Excalidraw](https://excalidraw.com). The
+drawing, the hand-drawn look and the editor everyone enjoys are their work. We
+only connect people around it. Thank you to the Excalidraw team and every one of
+its contributors for building it in the open and sharing it as a package anyone
+can build on. If you like drawing in Inkbar, please give
+[Excalidraw](https://github.com/excalidraw/excalidraw) a star.
