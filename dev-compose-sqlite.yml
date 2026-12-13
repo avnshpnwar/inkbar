@@ -1,4 +1,4 @@
-# The quickest way to run InkYard: one container, SQLite, no database server.
+# The quickest way to run Inkbar: one container, SQLite, no database server.
 # docs/operations.md shows the same with MariaDB, HTTPS and backups.
 name: inkyard
 

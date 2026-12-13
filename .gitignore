@@ -17,7 +17,7 @@ coverage*.xml
 BenchmarkDotNet.Artifacts/
 .vs/
 
-# local MySQL data (bind mount in dev-compose.yml)
+# local MySQL data (bind mount in dev-compose-mysql.yml)
 mysql-data/
 
 # local SQLite databases (home-LAN and dev runs)

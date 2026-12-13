@@ -3,6 +3,7 @@
 Thank you for being here. You don't need to be an expert: a clear bug report or
 a fixed typo helps too.
 
+- [The Sith Coding Model](#the-sith-coding-model)
 - [Where help is needed](#where-help-is-needed)
 - [Our principles](#our-principles)
 - [Set up your machine](#set-up-your-machine)
@@ -14,6 +15,27 @@ a fixed typo helps too.
 remember that people here have different backgrounds and first languages.
 Harassment is not accepted.
 
+## The Sith Coding Model
+
+Inkbar is an **AI-first** project: most of its code is written by an AI coding
+assistant, under the direction of a developer. It follows the **Sith Coding
+Model**. "Always two there are": a master and an apprentice.
+
+- **The master** is the developer, who works as the architect and the reviewer.
+  The master sets the direction and the architecture, reviews the code, and
+  gives final approval.
+- **The apprentice** is the AI assistant, which makes the changes and keeps the
+  project's knowledge current. Whenever a change shows that an instruction in
+  [AGENTS.md](AGENTS.md), a convention or a reusable
+  [skill](.claude/skills) needs to be added or updated, the apprentice updates
+  it in the same change, or clearly proposes the update, so future sessions stay
+  sharp and consistent.
+- **Nothing is committed without the master's say.**
+
+**Pull requests from people are welcome**, and they are accepted on the same
+terms as any other change, as long as they follow
+[our principles](#our-principles) and [AGENTS.md](AGENTS.md).
+
 ## Where help is needed
 
 | What | Good for |
@@ -22,7 +44,6 @@ Harassment is not accepted.
 | **The frontend**: React + `@excalidraw/excalidraw`. Start with the [plan](docs/frontend.md) and [liveBoard.test.ts](frontend/src/core/sync/liveBoard.test.ts) | React developers |
 | **Runtime metrics**: boards in memory, people, save failures (FR13a) | .NET developers |
 | **Less CPU per person**: CPU is the limit today, not memory | People who enjoy profiling |
-| **An ARM64 image**, for example for a Raspberry Pi | Docker users |
 
 [requirements-status.md](docs/requirements-status.md) lists everything that is
 done, pending or out of scope.
@@ -35,20 +56,24 @@ talking can save you a weekend of work that we can't merge.
 These settle most discussions.
 
 1. **Never lose someone's drawing.** If speed and safety conflict, safety wins.
-2. **Easy to host.** One container that one person can run. A new required
-   service needs a very good reason.
-3. **Shapes are not ours.** The server never interprets or rewrites Excalidraw
+2. **Easy to host for a team.** Inkbar runs on a server in the team's own
+   network, such as an office LAN or a VPN, and everyone opens it in the
+   browser. It is one container that one person can set up and look after. A
+   new required service needs a very good reason.
+3. **Works without the internet.** Once the image is built, Inkbar needs nothing
+   outside the team's network. Fonts, icons and scripts come from the image, and
+   neither the browser nor the server fetches anything from another server: no
+   CDN, no web fonts, no telemetry, no update checks. A feature that needs the
+   internet stays switched off.
+4. **Shapes are not ours.** The server never interprets or rewrites Excalidraw
    elements. It reads five fields and keeps the rest byte for byte.
-4. **One slow person never slows down the others.**
-5. **Everything has a limit**, and the limits are settings.
-6. **All times are UTC**, in code, in the database and in the API.
-7. **Small on purpose.** We prefer deleting code to adding it. Every new package
+5. **One slow person never slows down the others.**
+6. **Everything has a limit**, and the limits are settings.
+7. **All times are UTC**, in code, in the database and in the API.
+8. **Small on purpose.** We prefer deleting code to adding it. Every new package
    must work with Native AOT.
-8. **Say what is true.** We publish what we measured and how, and we write down
+9. **Say what is true.** We publish what we measured and how, and we write down
    what doesn't work yet.
-
-**What we will say no to:** listing all boards, and accounts or permissions in
-version 1. The reasons are in [architecture.md](docs/architecture.md#non-goals-v1).
 
 ## Set up your machine
 
@@ -67,7 +92,7 @@ Run the server with a local MySQL, then open
 <http://localhost:5000/api/swagger>:
 
 ```bash
-docker compose -f dev-compose.yml up -d mysql
+docker compose -f dev-compose-mysql.yml up -d mysql
 dotnet run --project backend/InkYard --launch-profile http
 ```
 
@@ -99,7 +124,10 @@ pnpm dev
 
 ## Make a change
 
-1. Fork the repository and create a branch from `main`.
+1. Fork the repository, create a branch from `main` in your fork, and open
+   the pull request from that branch. Only maintainers can push to this
+   repository itself, so a pull request always comes from a fork. If you edit a
+   file on the GitHub website, GitHub makes the fork for you.
 2. Read the part of [architecture.md](docs/architecture.md) you are touching. If
    your change goes against it, say so in the issue. Designs can change, but not
    by accident.
@@ -122,7 +150,7 @@ Every query must work on SQLite, MySQL and MariaDB. SQL that works on one can
 fail on another. The MySQL tests are skipped unless you point them at a server:
 
 ```bash
-docker compose -f dev-compose.yml up -d mysql
+docker compose -f dev-compose-mysql.yml up -d mysql
 
 INKYARD_TEST_MYSQL="Server=localhost;User ID=root;Password=root" \
     dotnet test backend/InkYard.slnx
@@ -141,7 +169,7 @@ Fix them; don't silence them. Tests don't run natively, so try bigger changes in
 the real image too:
 
 ```bash
-docker compose -f compose.yml up -d --build
+docker compose -f dev-compose-sqlite.yml up -d --build
 ```
 
 ### Load test

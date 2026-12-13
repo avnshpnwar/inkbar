@@ -16,9 +16,12 @@ const idleStates: Record<Activity, UserIdleState> = {
 
 export class ExcalidrawView implements BoardView {
   readonly #api: ExcalidrawImperativeAPI;
+  // Excalidraw shows whom I follow, but BoardEditor decides it
+  readonly #onStopFollowing: () => void;
 
-  constructor(api: ExcalidrawImperativeAPI) {
+  constructor(api: ExcalidrawImperativeAPI, onStopFollowing: () => void) {
     this.#api = api;
+    this.#onStopFollowing = onStopFollowing;
   }
 
   getSelectedIds(): readonly string[] {
@@ -36,7 +39,7 @@ export class ExcalidrawView implements BoardView {
     const { scrollX, scrollY, zoom } = zoomToFitBounds({
       bounds: [left, top, right, bottom],
       appState,
-      fitToViewport: true,
+      fit: 'contain',
     }).appState;
 
     // every update is a change in the editor, which may ask for this view again
@@ -60,7 +63,7 @@ export class ExcalidrawView implements BoardView {
   }
 
   stopFollowing() {
-    if (this.#api.getAppState().userToFollow !== null) this.#show({ userToFollow: null });
+    this.#onStopFollowing();
   }
 
   // they are drawn outside the board's element

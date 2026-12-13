@@ -90,7 +90,7 @@ docker stop inkyard-aot-check
 ```
 
 `/health/ready` checks the database, and the log shows the migrations. For
-MySQL, start the dev database (`docker compose -f dev-compose.yml up -d
+MySQL, start the dev database (`docker compose -f dev-compose-mysql.yml up -d
 mysql`) and run the image on the compose network with
 `Database__Provider=MySql` and
 `Database__ConnectionString=Server=mysql;Database=inkyard;User ID=inkyard;Password=inkyard`.

@@ -857,7 +857,7 @@ Edge cases that **must** have tests:
   characters, every word required.
 - MySQL assignment order (section 8): tests run only when
   `INKYARD_TEST_MYSQL` holds a connection string, and are skipped otherwise.
-  Run them before releases against `docker compose -f dev-compose.yml up mysql`.
+  Run them before releases against `docker compose -f dev-compose-mysql.yml up mysql`.
 
 **API / hub (in-process server)**
 - `404` for an unknown or deleted board on every endpoint and on hub connect.
@@ -882,8 +882,9 @@ throwaway database, because the boards it creates stay there.
 
 ## 13. Deployment and operations
 
-- **Root files**: `Dockerfile`, `compose.yml` (quick start with SQLite in the
-  `/data` volume), `dev-compose.yml` (app + MySQL 8.4 for local runs), `.dockerignore`, `.gitignore` (backend and frontend),
+- **Root files**: `Dockerfile`, `dev-compose-sqlite.yml` (quick start with
+  SQLite in the `/data` volume), `dev-compose-mysql.yml` (app + MySQL 8.4 for
+  local runs), `.dockerignore`, `.gitignore` (backend and frontend),
   `deploy/nginx.conf`, `deploy/entrypoint.sh`.
 - **Image (D17)**, built in stages:
   1. Node stage: Vite build of `frontend/`, with Excalidraw's fonts.
@@ -965,7 +966,7 @@ Each milestone ends with: build without new IL warnings, tests passing,
 
 1. **M0 Scaffold**:
    - Root files (`LICENSE` exists, `.gitignore`, `.dockerignore`,
-     `Dockerfile` with a placeholder frontend stage, `dev-compose.yml`,
+     `Dockerfile` with a placeholder frontend stage, `dev-compose-mysql.yml`,
      `deploy/nginx.conf`, `deploy/entrypoint.sh`).
    - `AGENTS.md` (imported by `CLAUDE.md`) and `.claude/skills/`,
      adapted from the reference.

@@ -46,23 +46,23 @@ search their names. Anyone with a board's link can edit it.
 
 ## Run it with SQLite
 
-The simplest setup: one container and one file. It is the
-[`compose.yml`](../compose.yml) in this repository.
+The simplest setup: one container and one file,
+[`dev-compose-sqlite.yml`](../dev-compose-sqlite.yml) in this repository.
 
 ```bash
 git clone https://github.com/avnshpnwar/inkbar.git
 cd inkbar
-docker compose -f compose.yml up -d --build
+docker compose -f dev-compose-sqlite.yml up -d --build
 ```
 
 The database is in the Docker volume `inkyard-data`. Keep that volume on a
 local disk: SQLite files can break on network drives.
 
-`docker compose -f compose.yml down` keeps your boards.
-**`docker compose -f compose.yml down -v` deletes them.**
+`docker compose -f dev-compose-sqlite.yml down` keeps your boards.
+**`docker compose -f dev-compose-sqlite.yml down -v` deletes them.**
 
-The commands in this guide use `-f compose.yml`. If you run MariaDB or MySQL
-(below), use `-f compose.mariadb.yml` instead.
+The commands in this guide use `-f dev-compose-sqlite.yml`. If you run MariaDB
+or MySQL (below), use `-f compose.mariadb.yml` instead.
 
 ## Run it with MariaDB or MySQL
 
@@ -172,8 +172,8 @@ change the port line to `"127.0.0.1:8080:8080"`.
 ## Settings
 
 Add settings to `environment:` in your compose file, then run
-`docker compose -f compose.yml up -d` again. Write two underscores between the
-group and the name.
+`docker compose -f dev-compose-sqlite.yml up -d` again. Write two underscores
+between the group and the name.
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -206,10 +206,10 @@ regularly, and test a restore before you need one.
 Stop the app for a moment so the copy is complete:
 
 ```bash
-docker compose -f compose.yml stop
+docker compose -f dev-compose-sqlite.yml stop
 docker run --rm -v inkyard-data:/data alpine \
     tar czf - -C /data . > inkyard-backup.tar.gz
-docker compose -f compose.yml start
+docker compose -f dev-compose-sqlite.yml start
 ```
 
 Check that the file is there and not empty: `tar tzf inkyard-backup.tar.gz` must
@@ -218,11 +218,11 @@ list `inkyard.db`.
 To restore, which **replaces all current boards**:
 
 ```bash
-docker compose -f compose.yml stop
+docker compose -f dev-compose-sqlite.yml stop
 docker run --rm -i -v inkyard-data:/data alpine \
     sh -c "mkdir /new && tar xzf - -C /new && rm -f /data/inkyard.db* && cp -p /new/inkyard.db* /data/" \
     < inkyard-backup.tar.gz
-docker compose -f compose.yml start
+docker compose -f dev-compose-sqlite.yml start
 ```
 
 ### MariaDB
@@ -276,13 +276,13 @@ With SQLite, stop the app and open the database. The container needs internet
 access to install `sqlite3`:
 
 ```bash
-docker compose -f compose.yml stop
+docker compose -f dev-compose-sqlite.yml stop
 docker run --rm -it -v inkyard-data:/data alpine \
     sh -c "apk add -q sqlite && sqlite3 /data/inkyard.db"
 ```
 
 Run the same two commands there, type `.quit`, and start the app again with
-`docker compose -f compose.yml start`.
+`docker compose -f dev-compose-sqlite.yml start`.
 
 ### Restore one board from a snapshot
 
@@ -304,7 +304,7 @@ curl -X POST http://localhost:8080/api/boards/BOARD_ID/snapshots/SNAPSHOT_ID/res
 
    ```bash
    git pull
-   docker compose -f compose.yml up -d --build
+   docker compose -f dev-compose-sqlite.yml up -d --build
    ```
 
    With MariaDB, use `-f compose.mariadb.yml` instead.
@@ -324,7 +324,7 @@ of 10 seconds can cut off the last save.
 | `/api/version` | The version that is running |
 
 ```bash
-docker compose -f compose.yml logs -f inkyard
+docker compose -f dev-compose-sqlite.yml logs -f inkyard
 ```
 
 Logs are one JSON object per line, in UTC. They hold ids and counts, never
@@ -444,7 +444,7 @@ run `OPTIMIZE TABLE Boards;`, and restart Inkbar. SQLite has no such limit.
 
 | Problem | What to check |
 |---|---|
-| The container restarts again and again | `docker compose -f compose.yml logs inkyard`. The usual reasons are a wrong connection string, a database that isn't reachable, or an invalid `Maintenance__RunAtUtc` |
+| The container restarts again and again | `docker compose -f dev-compose-sqlite.yml logs inkyard`. The usual reasons are a wrong connection string, a database that isn't reachable, or an invalid `Maintenance__RunAtUtc` |
 | `port is already allocated` | Choose another port, for example `INKYARD_PORT=9000` in `.env` |
 | `502 Bad Gateway` right after starting | The server is still starting. If it lasts longer than a few seconds, read the logs |
 | The page loads, but live updates don't work | Your reverse proxy is not forwarding WebSockets. See [HTTPS](#https) |

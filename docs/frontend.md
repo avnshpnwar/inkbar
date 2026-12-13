@@ -221,7 +221,7 @@ Versions are the current ones, checked on 2026-12-12.
 |---|---|---|
 | FD1 | **React 19, TypeScript 7 (strict), Vite 8, pnpm 12** | Excalidraw is a React component. `any` is not allowed, so the compiler finds many mistakes before a test does |
 | FD2 | **A plain static site**, no server-side rendering | nginx in our image already serves it. Nothing else to run |
-| FD3 | **`@excalidraw/excalidraw` 0.18.1, exact version**, used only through its public API | It is before 1.0, so any update may break us. We update on purpose, not by accident |
+| FD3 | **`@excalidraw/excalidraw` 0.18.0-0d9da45, an exact build from Excalidraw's `next` channel**, used only through its public API | The last release, 0.18.1, is from April 2026. Excalidraw publishes `next` from its main branch several times a week, with sticky notes, lasso selection, a minimap and more. It is before 1.0, so any update may break us. We update on purpose, not by accident, and check the list in section 10 each time. The newest build: `pnpm view @excalidraw/excalidraw dist-tags.next` |
 | FD4 | **No state library.** Live state is in small plain classes that React subscribes to | The state that matters is the connection and the drawing. Neither belongs to React |
 | FD5 | **MUI 9 with our own theme, and Lucide icons** | Good dialogs, menus and keyboard support without writing them ourselves, and the maintainer knows it. On the board page we use it only for our few icons and dialogs |
 | FD6 | **Biome** to check and format the code | The frontend's `dotnet format`. The more common tool, ESLint, needs a plugin to read TypeScript, and that plugin (`typescript-eslint`) calls compiler functions that TypeScript 7 no longer has |
@@ -332,7 +332,7 @@ flowchart LR
    gets a shape without its image. When the server is busy or gone, the upload is
    tried again every 5 seconds. An image the server refuses is removed from the board,
    with a message that says why.
-8. **Undo and images.** Excalidraw 0.18.1 does not record an added image as a step of
+8. **Undo and images.** Excalidraw 0.18.1 did not record an added image as a step of
    its own. Undo removes it together with the next change. This is the same without
    our code, so check it at the next Excalidraw update.
 
@@ -388,7 +388,7 @@ checks are clean. The Docker image is built and checked again in F6, or when ask
 
 | | Milestone | Done when |
 |---|---|---|
-| **F0** | **Foundation**: project setup, folder rules, MUI theme, proxy, Docker stage with fonts, CI, frontend rules in `AGENTS.md` | `docker compose -f compose.yml up --build` shows our page and an empty Excalidraw board, and the browser makes no request to another server |
+| **F0** | **Foundation**: project setup, folder rules, MUI theme, proxy, Docker stage with fonts, CI, frontend rules in `AGENTS.md` | `docker compose -f dev-compose-sqlite.yml up --build` shows our page and an empty Excalidraw board, and the browser makes no request to another server |
 | **F1** | **Home and boards**: landing page with animation, create, hide, copy link, search (S1), recent, name prompt, opening a board and its errors | You can create a board, find it again, and open a saved drawing. What you draw is **not saved yet** |
 | **F2** | **Live drawing**: send, receive, reconnect, save icon and leave warning (S2) | Two browsers draw together. Turn Wi-Fi off, keep drawing, turn it on: both show everything. The same after a server restart |
 | **F3** | **People**: cursors, laser, selection, idle, follow, bring everyone here, present (S3) | You can present a drawing to the team |
@@ -410,10 +410,10 @@ the repository, followed by a short list of things to try by hand.
 | Risk | What we do |
 |---|---|
 | **The tests use a fake editor and a fake server**, which can differ from the real ones | Keep the fakes small, and check every milestone in real browsers too |
-| **The locked view is our own work.** Excalidraw has no setting for it, and even its view-only mode lets people move around | Works since F3: the editor is `inert` and gets no keys, and the view is put back if it still moves. Check it at every Excalidraw update |
-| **Our icons next to `?`** depend on how Excalidraw lays out its corner | Keep the placement in one file, and check it at every Excalidraw update |
+| **The locked view is our own work.** Excalidraw has no setting for it, and even its view-only mode lets people move around | Works since F3: the editor is `inert` and gets no keys, and the view is put back if it still moves. Checked by hand with the `next` build. Check it at every Excalidraw update |
+| **Our icons next to `?`** depend on how Excalidraw lays out its corner | They are items in Excalidraw's bottom-right `Region`, so it spaces them like its own `?`. Keep the placement in `BoardEditor.tsx`, and check it at every Excalidraw update |
 | **The leave warning may appear often**, because a board being drawn on is nearly always a few seconds behind | Saving starts as soon as someone tries to leave. If it still annoys people, warn only for changes that have not reached the server |
-| Excalidraw changes its API | Exact version (FD3). Only one folder, `features/board`, touches it |
+| Excalidraw changes its API | Exact version (FD3). Only one folder, `features/board`, touches it. The `next` build of December 2026 changed following: Excalidraw only reports that someone wants to follow or stop, and `BoardEditor` keeps whom we follow and passes it as `userToFollow` |
 | The newest Vite and TypeScript with an older Excalidraw build | Works since F0. If TypeScript 7 causes trouble later, we go back to 6 |
 | Many people drawing makes the browser slow | Apply updates once per frame, and measure at F3, not only at the end |
 | Excalidraw features that need the internet | See the list below |
@@ -429,3 +429,5 @@ the repository, followed by a short list of things to try by hand.
 | "Browse libraries" | Opens Excalidraw's public site in a new tab, without the link to the board. Adding a library from there does not work yet. We keep the button, because libraries are worth supporting later |
 | Links to GitHub, X, Discord, YouTube, the blog and the documentation | Removed from the menu and the Help window. Everything else in both stays. The Help links are hidden by their CSS class, so check them at every Excalidraw update |
 | AI features | Switched off |
+| "Browse more fonts" (Google Fonts) | Not switched on: it needs Excalidraw's `fontProviders` setting, which we do not pass |
+| Sticky notes, lasso selection, bucket fill, "Draw to shape", minimap | Work. Sticky notes are saved and shown to others like any other shape (checked with the `next` build, in Edge) |

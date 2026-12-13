@@ -16,6 +16,18 @@ This is the only instruction file. `CLAUDE.md` just imports it
 - Enforce conventions through `backend/.editorconfig` and the standard
   `dotnet` tooling only. Leave anything those cannot express as a guideline.
 - When in doubt about scope, ask before acting.
+- This repository follows the **Sith Coding Model** (`CONTRIBUTING.md`): the
+  user is the master and decides; you are the apprentice and do the work.
+  The user is the architect and reviews the code, so keep changes small and
+  easy to review, explain the reasons, and say plainly what you did not check.
+- Whenever you make changes and realize that this file, a convention or a
+  reusable skill in `.claude/skills/` needs to be added or updated, update it in
+  the same change, or clearly propose the update, so future sessions stay sharp
+  and consistent. This is always in scope. Name every such update in your
+  summary. A change to a decision in `docs/` still needs the user's approval
+  first (see "Design documents").
+- Never commit unless the user explicitly asks you to commit. A request to keep
+  changes on a branch is not a request to commit.
 
 ## Design documents
 
@@ -24,9 +36,14 @@ This is the only instruction file. `CLAUDE.md` just imports it
   relevant section before changing behaviour. A change that contradicts it
   needs the user's approval, and then an update of the document.
 - `docs/frontend.md` is the same for the frontend: screens, requirements,
-  decisions (FD1–FD11) and milestones (F0–F6).
+  decisions (FD1–FD12) and milestones (F0–F6).
 - `docs/operations.md` is the hosting guide. Update it when a setting, the
   image or the way to run it changes.
+- In every document, a `docker compose` command names its file with `-f`
+  (`dev-compose-sqlite.yml`, `dev-compose-mysql.yml` or `compose.mariadb.yml`),
+  so readers always know which stack it runs.
+- The repository is `github.com/avnshpnwar/inkbar`. The product is called
+  **Inkbar** in all prose; `InkYard` appears only in code, paths and settings.
 - `docs/requirements-status.md` tracks implementation. When a milestone is
   finished (tests pass, no new IL warnings, `aot-check` and `style-check`
   clean), mark its rows ✅. Never mark a row done before that.
@@ -38,11 +55,12 @@ built on the `@excalidraw/excalidraw` npm package. It is an ASP.NET Core 11
 minimal API plus a SignalR hub, published with **Native AOT**. There is no
 authentication: anyone with a board link joins with a display name.
 
-- Repository layout: `backend/` (this .NET code), `frontend/` (React,
-  see "Frontend" below), `deploy/` (nginx config, container entrypoint), `docs/`. The
-  `Dockerfile`, `compose.yml` (SQLite quick start for users),
-  `dev-compose.yml` (local stack only), `.gitignore` and `.dockerignore` live
-  at the root, next to `README.md`, `CONTRIBUTING.md` and `SECURITY.md`.
+- Repository layout: `backend/` (this .NET code), `frontend/` (React, see
+  "Frontend" below), `deploy/` (nginx config, container entrypoint), `docs/`.
+  The `Dockerfile`, `dev-compose-sqlite.yml` (SQLite quick start for users),
+  `dev-compose-mysql.yml` (local stack with MySQL only), `.gitignore` and
+  `.dockerignore` live at the root, next to `README.md`, `CONTRIBUTING.md` and
+  `SECURITY.md`.
 - Solution: `backend/InkYard.slnx`, app in `backend/InkYard/`, xUnit
   tests in `backend/InkYard.Tests/`, load test in
   `backend/InkYard.LoadTest/`.
@@ -77,7 +95,7 @@ dotnet build backend/InkYard/InkYard.csproj
 dotnet test backend/InkYard.slnx
 
 # dev MySQL 8.4 on localhost:3306 (the user keeps it running; do not stop it)
-docker compose -f dev-compose.yml up -d mysql
+docker compose -f dev-compose-mysql.yml up -d mysql
 
 # also run the MySQL tests against it (PowerShell: $env:INKYARD_TEST_MYSQL = "...")
 INKYARD_TEST_MYSQL="Server=localhost;User ID=root;Password=root" dotnet test backend/InkYard.slnx
@@ -102,7 +120,7 @@ cd frontend && pnpm test
 docker build -t inkyard .
 
 # local stack with MySQL 8.4
-docker compose -f dev-compose.yml up --build
+docker compose -f dev-compose-mysql.yml up --build
 
 # outdated packages
 dotnet tool restore --tool-manifest backend/dotnet-tools.json && dotnet outdated backend
@@ -213,7 +231,13 @@ Dependency rules:
    every timestamp itself. Time cutoffs are computed in code and passed as SQL
    parameters, never as `NOW()` in SQL. Values read from the database are
    marked `DateTimeKind.Utc`. The API returns ISO 8601 with `Z` or `+00:00`.
-5. **Limits come from options** (`Collab`, `Residency`, `Files`, ...). Never
+5. **Works without the internet.** Once the image is built, Inkbar runs on a
+   LAN with no internet access. Neither the backend nor the frontend fetches
+   anything from another server at run time: no CDN, web fonts (Excalidraw's
+   Google Fonts stay off), telemetry, update checks or external APIs. A
+   feature that needs the internet stays switched off. Only building the
+   image may download packages.
+6. **Limits come from options** (`Collab`, `Residency`, `Files`, ...). Never
    hard-code a size, count or interval that docs/architecture.md lists as
    configuration.
 
@@ -604,7 +628,11 @@ frontend/
 - **People read this code first.** Choose the plain solution over the clever one,
   and names that need no explanation.
 - **Excalidraw** is used only in `features/board`, only through its public API,
-  and stays on an exact version.
+  and stays on an exact version: a build from Excalidraw's `next` channel
+  (docs/frontend.md, FD3). After an update, run `pnpm check`, `pnpm test` and
+  `pnpm build` (the build fails if the font CDN address moved), then go through
+  the "check at every Excalidraw update" items in docs/frontend.md section 10
+  in a browser.
 - **No request to another server.** Fonts, icons and scripts come from our own
   image. `deploy/nginx.conf` enforces this with a Content Security Policy; do not
   loosen it without asking. The board's address is its key: never put it in a link
@@ -642,9 +670,12 @@ copies or symlinks in other tool folders.
 
 ## Commits
 
-- Commit only when the user asks.
+- Commit only when the user explicitly asks (see "Scope").
 - A commit message is a short subject line, a blank line and a plain
   description of what changed and why.
+- On Windows PowerShell 5.1, write the message to a file and use
+  `git commit -F <file>`. An inline message with double quotes in it is split
+  into separate arguments, and git reads the pieces as paths.
 - No `Co-Authored-By`, `Signed-off-by`, "Generated with" or any other
   signature or attribution line.
 

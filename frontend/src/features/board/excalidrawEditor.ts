@@ -43,7 +43,7 @@ export class ExcalidrawEditor implements SceneEditor {
       appState: { selectedElementIds: {} },
       captureUpdate: CaptureUpdateAction.IMMEDIATELY,
     });
-    this.#api.scrollToContent(this.#api.getSceneElements(), { fitToContent: true });
+    this.#api.setViewport({ target: this.#api.getSceneElements(), fit: 'scale-down' });
   }
 
   isUnfinished(element: SceneElement): boolean {

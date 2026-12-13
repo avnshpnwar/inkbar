@@ -1,6 +1,6 @@
-import { Excalidraw, Footer } from '@excalidraw/excalidraw';
+import { Excalidraw, Region } from '@excalidraw/excalidraw';
 import '@excalidraw/excalidraw/index.css';
-import type { AppState, ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types';
+import type { AppState, ExcalidrawImperativeAPI, UserToFollow } from '@excalidraw/excalidraw/types';
 import { useColorScheme } from '@mui/material/styles';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import type { SceneElements } from '@/core/board';
@@ -32,8 +32,8 @@ interface BoardEditorProps {
   // null when the person stopped following
   onFollow: (userId: string | null) => void;
   menu: ReactNode;
-  // next to the help button
-  footer: ReactNode;
+  // next to the help button, from left to right; not shown on phones
+  footer: readonly ReactNode[];
   // next to the people on the board
   topRight: ReactNode;
 }
@@ -43,6 +43,8 @@ export function BoardEditor(props: BoardEditorProps) {
   const { menu, footer, topRight } = props;
   const { colorScheme } = useColorScheme();
   const [isHelpOpen, setIsHelpOpen] = useState(false);
+  // Excalidraw only asks to follow or stop; what it shows comes from here
+  const [userToFollow, setUserToFollow] = useState<UserToFollow | null>(null);
   const api = useRef<ExcalidrawImperativeAPI | null>(null);
   const view = useRef<ExcalidrawView | null>(null);
   const [initialData] = useState(() => ({
@@ -50,14 +52,21 @@ export function BoardEditor(props: BoardEditorProps) {
     scrollToContent: true,
   }));
 
+  // null to stop following
+  const follow = (user: UserToFollow | null) => {
+    setUserToFollow(user);
+    onFollow(user?.socketId ?? null);
+  };
+
   // Excalidraw calls this for the first time when the drawing is loaded
   const handleChange = (_elements: unknown, appState: AppState) => {
     setIsHelpOpen(appState.openDialog?.name === 'help');
 
     if (view.current === null && api.current !== null) {
-      view.current = new ExcalidrawView(api.current);
+      view.current = new ExcalidrawView(api.current, () => follow(null));
+      // a click on someone, or moving my own view while I follow
       api.current.onUserFollow(({ userToFollow, action }) =>
-        onFollow(action === 'FOLLOW' ? userToFollow.socketId : null),
+        follow(action === 'FOLLOW' ? userToFollow : null),
       );
       onReady({
         editor: new ExcalidrawEditor(api.current, elements),
@@ -92,7 +101,8 @@ export function BoardEditor(props: BoardEditorProps) {
         validateEmbeddable={false}
         // by default "Browse libraries" sends excalidraw.com the link to this board
         libraryReturnUrl={window.location.origin}
-        excalidrawAPI={(newApi) => {
+        userToFollow={userToFollow}
+        onExcalidrawAPI={(newApi) => {
           api.current = newApi;
         }}
         onChange={handleChange}
@@ -102,9 +112,14 @@ export function BoardEditor(props: BoardEditorProps) {
         renderTopRightUI={() => <>{topRight}</>}
       >
         {menu}
-        <Footer>
-          <div style={{ marginInlineStart: 'auto', display: 'flex', gap: 8 }}>{footer}</div>
-        </Footer>
+        {/* one item each, so Excalidraw spaces them like its help button (order 100) */}
+        <Region area="bottom-right">
+          {footer.map((item, index) => (
+            <Region.Item key={index} order={index}>
+              {item}
+            </Region.Item>
+          ))}
+        </Region>
       </Excalidraw>
     </>
   );

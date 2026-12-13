@@ -136,12 +136,10 @@ export function LiveEditor(props: LiveEditorProps) {
               onOpenFile={fileOpening.openFile}
             />
           }
-          footer={
-            <>
-              <PresentButton people={people} />
-              <SaveButton status={saveStatus} onSave={() => liveBoard.saveNow()} />
-            </>
-          }
+          footer={[
+            <PresentButton key="present" people={people} />,
+            <SaveButton key="save" status={saveStatus} onSave={() => liveBoard.saveNow()} />,
+          ]}
           topRight={<FollowerCount people={people} />}
         />
       </Box>

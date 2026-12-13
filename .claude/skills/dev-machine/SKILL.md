@@ -47,8 +47,8 @@ user so this table can be corrected.
 - Never run builds, tests, containers or image builds in parallel, and never
   let subagents do so.
 - Start only the container you need, by name
-  (`docker compose -f dev-compose.yml up -d mysql`), never a whole stack for
-  one service. Check `docker ps` first: it may already be running.
+  (`docker compose -f dev-compose-mysql.yml up -d mysql`), never a whole stack
+  for one service. Check `docker ps` first: it may already be running.
 - Prefer the SQLite tests. Start MySQL only when SQL, a migration or a
   repository changed.
 - Build with one worker and leave no compiler or MSBuild process behind:

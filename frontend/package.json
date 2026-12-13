@@ -17,7 +17,7 @@
   "dependencies": {
     "@emotion/react": "11.14.0",
     "@emotion/styled": "11.14.1",
-    "@excalidraw/excalidraw": "0.18.1",
+    "@excalidraw/excalidraw": "0.18.0-0d9da45",
     "@microsoft/signalr": "11.0.0",
     "@mui/material": "9.6.0",
     "lucide-react": "1.90.0",

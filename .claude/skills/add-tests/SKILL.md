@@ -76,7 +76,7 @@ dev container. Leave the container running afterwards: the user keeps it up
 to save time.
 
 ```bash
-docker compose -f dev-compose.yml up -d mysql
+docker compose -f dev-compose-mysql.yml up -d mysql
 INKYARD_TEST_MYSQL="Server=localhost;User ID=root;Password=root" \
     dotnet test backend/InkYard.slnx
 ```
