@@ -20,6 +20,14 @@ and everything stays on your own network.
 [Documentation](#documentation) ·
 [Contributing](CONTRIBUTING.md)
 
+<br>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/board-dark.png">
+  <img src="docs/images/board-light.png" width="880"
+       alt="A board called Sprint 42 with To do, Doing and Done columns of coloured cards, and the cursors of Ann, Bob and Kim, who are on the board at the same time.">
+</picture>
+
 </div>
 
 ---
@@ -114,21 +122,36 @@ only for working on Inkbar itself. For MariaDB, HTTPS and backups, follow the
 
 ## Performance
 
-Measured on a laptop (Ryzen 3 5300U), with the server limited to **2 CPUs and
-2 GB**, on MariaDB 11.4. 20 people per board, a quarter of them moving and
-drawing all the time.
+Measured on 13 December 2026 on one laptop (Ryzen 3 5300U, 4 cores, 16 GB). The
+server ran in the image, limited to **2 CPUs and 4 GB**. The simulated people ran
+on the same laptop: 20 per board, a quarter of them moving and drawing all the
+time.
 
-| People | 95% of edits arrive within | Server CPU (of 200%) | Server memory |
-|---:|---:|---:|---:|
-| 100 | 100 ms | 40% | 130 MB |
-| 500 | 103 ms | 155% | 222 MB |
-| 1,000 | 157 ms | at the limit | 318 MB |
+| People | Database | 95% of edits arrive within | Server CPU (of 200%) | Server memory |
+|---:|---|---:|---:|---:|
+| 500 | MariaDB 11.4 | 224 ms | at the limit | 320 MB |
+| 1,000 | SQLite | 355 ms | at the limit | 370 MB |
+| 1,000 | MariaDB 11.4 | 401 ms | at the limit | 350 MB |
 
-No one was disconnected and no update was lost. The runs were short (30 seconds
-to 2 minutes), and the people were simulated on the same laptop. Up to 100 ms
-of each delay is the server's update interval. You can
-[run the test yourself](CONTRIBUTING.md#load-test).
+- **The target for 1,000 people, 250 ms, was not met.** Nobody was disconnected
+  and no update was lost, but edits arrived late.
+- **The laptop was the limit as well.** Its CPU was at 80–100% during every run,
+  so part of each delay is simulated people waiting for their turn. Up to 100 ms
+  is the server's update interval.
+- **Earlier runs were faster.** On the same laptop, 500 people once measured
+  103 ms at 155% CPU. We have not found the cause yet.
+- **6,000 people is not measured.** The laptop could open only 1,846
+  connections. The server stayed up, used 445 MB and reported no errors.
 
+| Also measured | Result |
+|---|---|
+| Opening a board of 5,000 shapes that is not in memory | 95% within 172 ms |
+| Ready after a restart | about 0.5 s |
+| Opening a board of 1,000 shapes in the browser | 0.8 s the first time, 0.3 s later |
+| 20 people on a board of 2,000 shapes, 5 of them drawing | every frame under 33 ms (headless Edge) |
+
+The runs were short (30 to 60 seconds). You can
+[run the load test yourself](CONTRIBUTING.md#load-test).
 ## Documentation
 
 | Document | For |
@@ -174,8 +197,6 @@ Behaviour that may surprise new users.
 
 - **PNG, JPEG, GIF, WebP and SVG work.** An image that is too large or of another type
   is removed again, with a message that says why.
-- **Undo does not remove an image by itself.** It removes the image together with the
-  next thing you did. To remove only the image, select it and press Delete.
 
 </details>
 

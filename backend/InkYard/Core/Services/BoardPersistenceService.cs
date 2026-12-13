@@ -7,6 +7,7 @@ public sealed class BoardPersistenceService(
     IBoardRepository repository,
     BoardRegistry boardRegistry,
     IOptions<PersistenceOptions> persistenceOptions,
+    BoardMetrics boardMetrics,
     TimeProvider timeProvider)
 {
     private const int MAX_RETRY_DELAY_SECONDS = 60;
@@ -133,7 +134,11 @@ public sealed class BoardPersistenceService(
         {
             var now = timeProvider.GetUtcNow();
 
+            var startedAt = timeProvider.GetTimestamp();
+
             await repository.SaveElementsAsync(boardSession.BoardId, saveBatch.Elements, now, cancellationToken);
+
+            boardMetrics.RecordSave(timeProvider.GetElapsedTime(startedAt));
 
             boardSession.MarkSaved(saveBatch);
 
@@ -141,6 +146,8 @@ public sealed class BoardPersistenceService(
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
+            boardMetrics.RecordFailedSave();
+
             // the changes stay unsaved; the next attempt waits 1, 2, 4 ... 60 s
             var failureCount = failures.TryGetValue(boardSession.BoardId, out var failure) ? failure.Count + 1 : 1;
 

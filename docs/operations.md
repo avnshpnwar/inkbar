@@ -310,6 +310,22 @@ Logs are one JSON object per line, in UTC. They hold ids and counts, never
 drawings. If you watch only one thing, watch for `Saving board ... failed`: the
 changes are still in memory and will be retried, but they are not safe yet.
 
+**Metrics.** The server counts boards in memory and their memory, people, frames
+sent, how long a tick takes, saves, failed saves and refused joins, in a meter
+named `InkYard`. Read it live with `dotnet-counters` from a second container. The
+first run downloads the tool, so it needs the internet once:
+
+```bash
+docker run --rm -it --cap-add=SYS_PTRACE --pid=container:<inkbar container> \
+    mcr.microsoft.com/dotnet/sdk:11.0-alpine sh -c \
+    'dotnet tool install -g dotnet-counters > /dev/null &&
+     ln -s /proc/8/root/tmp/dotnet-diagnostic-* /tmp/ &&
+     /root/.dotnet/tools/dotnet-counters monitor -p 8 --counters InkYard'
+```
+
+In the image the server is process 8. `inkyard.joins.refused` going up means the
+memory budget or a board's member limit is reached.
+
 ## Kubernetes
 
 A starting point. **We have not tested it on a cluster yet**; tell us how it

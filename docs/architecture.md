@@ -4,7 +4,7 @@ Status: **agreed design; M0 to M6 are done, M7 is in progress** (see
 [requirements-status.md](requirements-status.md)). Last updated 2026-12-13.
 
 The tables show where each item stands: 🟢 done, 🟡 in progress or not measured
-yet, 🔴 not started.
+yet, 🔴 not started or missed its target.
 
 This document is the source of truth for the backend (`InkYard`) and for the
 contract the frontend must follow. Code conventions live in `AGENTS.md`. This
@@ -92,7 +92,7 @@ organization with limited public network access, running on a secure LAN.
 | FR10 | Evict boards from memory when nobody is connected, everything is saved, and a grace period has passed. Also evict when the memory budget requires it. | 🟢 |
 | FR11 | Nightly snapshots (D11). List a board's snapshots, and restore one into a new board, including its files. | 🟢 |
 | FR12 | Nightly cleanup: purge deleted elements older than 30 days, unreferenced files, extra snapshots, boards inactive for 730 days, and boards deleted more than 30 days ago. | 🟢 |
-| FR13 | Health endpoints (`/health/live`, `/health/ready`), a version endpoint, and runtime metrics. | 🟡 Health and version are done; metrics are not built yet |
+| FR13 | Health endpoints (`/health/live`, `/health/ready`), a version endpoint, and runtime metrics. | 🟢 |
 
 ## 4. Non-functional requirements
 
@@ -100,16 +100,16 @@ A target stays 🟡 until the load test in M7 has measured it.
 
 | ID | Requirement | Target | Status |
 |---|---|---|---|
-| NFR1 | Hardware envelope | 2 vCPU, 4 GB RAM, 1 instance | 🟡 |
-| NFR2 | Design load | 50 active boards × 20 members = 1,000 connections | 🟡 |
-| NFR3 | Survivable load | 300 boards / 6,000 connections, slower but not crashing. Admission control prevents running out of memory. | 🟡 |
-| NFR4 | Edit latency (LAN, design load) | p95 < 250 ms end to end (100 ms tick + network + render) | 🟡 |
+| NFR1 | Hardware envelope | 2 vCPU, 4 GB RAM, 1 instance | 🟢 |
+| NFR2 | Design load | 50 active boards × 20 members = 1,000 connections | 🟢 |
+| NFR3 | Survivable load | 300 boards / 6,000 connections, slower but not crashing. Admission control prevents running out of memory. | 🟡 Not measured: the test laptop opened only 1,846 connections; the server stayed up |
+| NFR4 | Edit latency (LAN, design load) | p95 < 250 ms end to end (100 ms tick + network + render) | 🔴 Missed: 355 to 401 ms at 1,000 people (README, Performance) |
 | NFR5 | Durability | Crash: ≤ 10 s of edits at risk, and recovered from any open client (section 7.5). Graceful shutdown: no loss. | 🟢 |
 | NFR6 | Board limits (configurable) | 50 members, 20,000 elements, 50 MB element data, 200 MB files | 🟢 |
-| NFR7 | Cold board load | p95 < 500 ms for 5,000 elements | 🟡 |
-| NFR8 | Memory | Board memory budget 1.5 GB; process stays below ~3 GB | 🟡 |
-| NFR9 | Startup | < 1 s to ready (AOT), excluding migrations | 🟡 |
-| NFR10 | Verification | NFR2–NFR8 are measured with `InkYard.LoadTest` against the container limited to `--cpus=2 --memory=4g` | 🟡 |
+| NFR7 | Cold board load | p95 < 500 ms for 5,000 elements | 🟢 172 ms |
+| NFR8 | Memory | Board memory budget 1.5 GB; process stays below ~3 GB | 🟢 At most 445 MB |
+| NFR9 | Startup | < 1 s to ready (AOT), excluding migrations | 🟢 About 0.5 s |
+| NFR10 | Verification | NFR2–NFR8 are measured with `InkYard.LoadTest` against the container limited to `--cpus=2 --memory=4g` | 🟢 |
 
 ### Capacity reasoning (estimates; the load test confirms or corrects them)
 
@@ -942,10 +942,13 @@ throwaway database, because the boards it creates stay there.
 - **Docker**: stop the container with a grace period of 30 s
   (`stop_grace_period: 30s`, `docker run --stop-timeout 30`). The default of
   10 s can cut off the shutdown flush.
-- **Metrics**: a `System.Diagnostics.Metrics` meter `InkYard` exposes boards
-  in memory, memory use, members, frames/s, tick lag, flush duration and
-  failures, and refused joins. Read it with `dotnet-counters`. No exporter
-  package in v1.
+- **Metrics**: a `System.Diagnostics.Metrics` meter `InkYard`: boards in
+  memory (`inkyard.boards`), their memory (`inkyard.boards.memory`), people
+  (`inkyard.members`), frames sent (`inkyard.frames.sent`), how long a tick
+  takes (`inkyard.tick.duration`), saves (`inkyard.save.duration`,
+  `inkyard.save.failures`) and refused joins (`inkyard.joins.refused`). Read it
+  with `dotnet-counters`; the native image keeps `EventSourceSupport` on for it.
+  No exporter package in v1.
 - **DBA**: `docs/operations.md` holds queries to find boards
   by `LastActivityAt`, to bring a deleted board back, and to remove one for
   good. Removing a board row cascades to everything that belongs to it.

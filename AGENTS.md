@@ -300,6 +300,9 @@ every `dotnet build` because `PublishAot=true`.
 9. Build output reports IL warnings the generators suppress at source
    (`suppressedInSource`) as non-errors, so that is fine. A new unsuppressed
    IL warning is a bug to fix, never something to `#pragma` away.
+10. `<EventSourceSupport>true</EventSourceSupport>` stays in `InkYard.csproj`.
+    Native AOT leaves EventSource out by default, and without it `dotnet-counters`
+    cannot read the `InkYard` meter (`Core/Services/BoardMetrics.cs`).
 
 ## Naming conventions
 

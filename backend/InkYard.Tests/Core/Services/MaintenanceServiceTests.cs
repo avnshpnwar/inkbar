@@ -38,6 +38,7 @@ public sealed class MaintenanceServiceTests : IAsyncLifetime, IDisposable
             boardRepository,
             registry,
             Options.Create(new PersistenceOptions()),
+            new BoardMetrics(new RecordingMeterFactory(), registry),
             timeProvider);
 
         snapshotService = new SnapshotService(boardRepository, snapshotRepository, persistence, timeProvider);
@@ -140,6 +141,7 @@ public sealed class MaintenanceServiceTests : IAsyncLifetime, IDisposable
             slowRepository,
             slowRegistry,
             Options.Create(new PersistenceOptions()),
+            new BoardMetrics(new RecordingMeterFactory(), registry),
             timeProvider);
 
         var opened = await slowRegistry.OpenAsync(boardId, CancellationToken.None);

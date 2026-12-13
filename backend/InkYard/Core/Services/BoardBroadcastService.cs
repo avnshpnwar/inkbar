@@ -4,7 +4,9 @@ namespace InkYard.Core.Services;
 public sealed class BoardBroadcastService(
     ILogger<BoardBroadcastService> logger,
     BoardRegistry boardRegistry,
-    IBoardBroadcaster boardBroadcaster)
+    IBoardBroadcaster boardBroadcaster,
+    BoardMetrics boardMetrics,
+    TimeProvider timeProvider)
 {
     // about 10 s of ticks at the default rates, the time after which SignalR
     // drops a client that stopped reading
@@ -12,6 +14,8 @@ public sealed class BoardBroadcastService(
 
     public void BroadcastElements()
     {
+        var startedAt = timeProvider.GetTimestamp();
+
         foreach (var boardSession in boardRegistry.GetSessions())
         {
             // changes stay pending and go out combined in a later frame
@@ -22,6 +26,8 @@ public sealed class BoardBroadcastService(
 
             if (elementFrame != null)
             {
+                boardMetrics.RecordFrame(BoardMetrics.ELEMENTS);
+
                 _ = TrackAsync(boardSession, boardBroadcaster.SendElementsAsync(boardSession.BoardId, elementFrame));
             }
 
@@ -31,13 +37,19 @@ public sealed class BoardBroadcastService(
             {
                 var send = boardBroadcaster.SendSavedAsync(boardSession.BoardId, boardSession.Epoch, savedSeq.Value);
 
+                boardMetrics.RecordFrame(BoardMetrics.SAVED);
+
                 _ = TrackAsync(boardSession, send);
             }
         }
+
+        boardMetrics.RecordTick(BoardMetrics.ELEMENTS, timeProvider.GetElapsedTime(startedAt));
     }
 
     public void BroadcastPresence()
     {
+        var startedAt = timeProvider.GetTimestamp();
+
         foreach (var boardSession in boardRegistry.GetSessions())
         {
             if (boardSession.PendingSends >= MAX_PENDING_SENDS)
@@ -47,9 +59,13 @@ public sealed class BoardBroadcastService(
 
             if (presenceFrame != null)
             {
+                boardMetrics.RecordFrame(BoardMetrics.PRESENCE);
+
                 _ = TrackAsync(boardSession, boardBroadcaster.SendPresenceAsync(boardSession.BoardId, presenceFrame));
             }
         }
+
+        boardMetrics.RecordTick(BoardMetrics.PRESENCE, timeProvider.GetElapsedTime(startedAt));
     }
 
     // not awaited by the tick: a send waits for the slowest client of its board,

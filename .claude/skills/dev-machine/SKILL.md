@@ -36,8 +36,13 @@ Measure before a heavy task, and during a long one. This is what tasks take:
 | `pnpm build` | 0.7 GB |
 | backend (SQLite), `vite preview` and headless Edge with 3 pages | 0.7 GB |
 | `dotnet format` (style or analyzers) | 0.3 GB |
-| image build | 4 GB or more, and WSL gives it back slowly |
-| load test | not measured |
+| image build | about 3 GB (measured 2.8 GB, December 2026), and WSL gives it back slowly |
+| load test with 1,000 people, against the image limited to 2 CPUs | about 1.3 GB, and the laptop's CPU at 80–100% |
+
+After a load test with thousands of connections, Docker Desktop's forward of that
+container's published port can stop working while the container itself is fine
+(`docker exec` still reaches it). Remove that container and use a new one; never
+restart Docker Desktop for it.
 
 When you measure a task that is not listed, or a number is wrong, tell the
 user so this table can be corrected.

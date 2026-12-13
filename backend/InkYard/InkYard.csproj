@@ -6,6 +6,8 @@
     <InvariantGlobalization>true</InvariantGlobalization>
     <PublishAot>true</PublishAot>
     <ServerGarbageCollector>true</ServerGarbageCollector>
+    <!-- Native AOT leaves EventSource out; dotnet-counters needs it to read the InkYard meter -->
+    <EventSourceSupport>true</EventSourceSupport>
     <InterceptorsNamespaces>$(InterceptorsNamespaces);Dapper.AOT</InterceptorsNamespaces>
     <UserSecretsId>f5c586f6-54e5-45eb-803c-d8d3d1306b21</UserSecretsId>
   </PropertyGroup>

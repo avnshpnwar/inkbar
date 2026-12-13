@@ -7,6 +7,7 @@ public sealed class CollabService(
     BoardRegistry boardRegistry,
     IBoardBroadcaster boardBroadcaster,
     IOptions<CollabOptions> collabOptions,
+    BoardMetrics boardMetrics,
     TimeProvider timeProvider)
 {
     public const int MAX_MEMBER_NAME_LENGTH = 50;
@@ -33,6 +34,11 @@ public sealed class CollabService(
         BoardMember member = new(Guid.NewGuid().ToString(), connectionId, memberName);
 
         var outcome = await boardRegistry.JoinAsync(boardId, member, cancellationToken);
+
+        if (outcome.Value is ServerBusy or BoardFull)
+        {
+            boardMetrics.RecordRefusedJoin(outcome.Value is ServerBusy ? BoardMetrics.SERVER_BUSY : BoardMetrics.BOARD_FULL);
+        }
 
         return outcome switch
         {

@@ -8,6 +8,8 @@ public static class CollabExtension
         {
             services.AddSingleton<BoardRegistry>();
 
+            services.AddSingleton<BoardMetrics>();
+
             services.AddSingleton<BoardPersistenceService>();
 
             services.AddHostedService<PersistenceWorker>();

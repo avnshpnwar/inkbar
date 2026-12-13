@@ -31,12 +31,15 @@ public sealed class CollabServiceTests : IDisposable
             registry,
             broadcaster,
             collabOptions,
+            new BoardMetrics(new RecordingMeterFactory(), registry),
             timeProvider);
 
         broadcast = new BoardBroadcastService(
             NullLogger<BoardBroadcastService>.Instance,
             registry,
-            broadcaster);
+            broadcaster,
+            new BoardMetrics(new RecordingMeterFactory(), registry),
+            timeProvider);
     }
 
     public void Dispose() => registry.Dispose();

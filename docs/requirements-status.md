@@ -10,7 +10,7 @@ dots.
 |---|---|
 | 🟢 | Done |
 | 🟡 | In progress, or not measured yet |
-| 🔴 | Not started, or out of scope |
+| 🔴 | Not started, missed its target, or out of scope |
 
 ## Milestones
 
@@ -23,7 +23,7 @@ dots.
 | M4 | HTTP API: boards, search, scene, files | 🟢 |
 | M5 | Realtime: hub, broadcaster, ticks, presence, follow, summon | 🟢 |
 | M6 | Nightly maintenance: snapshots, restore, cleanup | 🟢 |
-| M7 | Hardening: load test, tuning, operations docs | 🟡 |
+| M7 | Hardening: load test, tuning, operations docs. Open: edit latency at 1,000 people (NFR4), 6,000 connections (NFR3) | 🟡 |
 
 ## Frontend milestones
 
@@ -37,7 +37,10 @@ Scope and requirements are in [frontend.md](frontend.md).
 | F3 | People: presence, follow, present | 🟢 |
 | F4 | Images | 🟢 |
 | F5 | Board care: rename, hide, copy, delete, snapshots, safe import, phone view | 🟢 |
-| F6 | Ready to show: measured targets, browsers, screenshots | 🟡 |
+| F6 | Ready to show: measured targets, browsers, screenshots | 🟢 |
+
+How and where the measurements were made: [README, Performance](../README.md#performance)
+and [frontend.md, section 9](frontend.md#9-milestones).
 
 ## Functional requirements
 
@@ -61,24 +64,24 @@ Scope and requirements are in [frontend.md](frontend.md).
 | FR11 | Nightly snapshots (configurable time, 03:00 UTC by default; newest 3 kept); list them; restore into a new board | M6 | 🟢 |
 | FR12 | Nightly cleanup: tombstones (30 d), orphan files, extra snapshots, stale boards (730 d), deleted boards (30 d) | M6 | 🟢 |
 | FR13 | Health (`/health/live`, `/health/ready`) and version endpoints | M0 | 🟢 |
-| FR13a | Runtime metrics (`InkYard` meter) | M7 | 🔴 |
+| FR13a | Runtime metrics (`InkYard` meter), read with `dotnet-counters`, also from the native image | M7 | 🟢 |
 
 ## Non-functional requirements
 
 | ID | Requirement | Milestone | Status |
 |---|---|---|---|
-| NFR1 | Runs in 2 vCPU / 4 GB, single instance | M7 | 🟡 |
-| NFR2 | 50 boards × 20 members (1,000 connections) | M7 | 🟡 |
-| NFR3 | 300 boards / 6,000 connections, slower but not crashing | M7 | 🟡 |
-| NFR4 | Edit latency p95 < 250 ms on LAN | M7 | 🟡 |
+| NFR1 | Runs in 2 vCPU / 4 GB, single instance. Measured: 1,000 people in a container limited to 2 CPUs and 4 GB | M7 | 🟢 |
+| NFR2 | 50 boards × 20 members (1,000 connections). Measured: all connected, no disconnects, no missed frames | M7 | 🟢 |
+| NFR3 | 300 boards / 6,000 connections, slower but not crashing. Not measured: the test laptop opened only 1,846 connections; the server stayed up | M7 | 🟡 |
+| NFR4 | Edit latency p95 < 250 ms on LAN. Missed: 355 ms (SQLite) and 401 ms (MariaDB) at 1,000 people, 224 ms at 500, with the server at its CPU limit and the test laptop at 80–100% | M7 | 🔴 |
 | NFR5 | Crash loses ≤ 10 s of edits (recovered from clients); graceful shutdown loses nothing | M3, M5 | 🟢 |
 | NFR6 | Board limits (members, elements, bytes, files) enforced | M2, M4, M5 | 🟢 |
-| NFR7 | Cold board load p95 < 500 ms for 5,000 elements | M7 | 🟡 |
-| NFR8 | Board memory budget 1.5 GB; process stays below ~3 GB | M3, M7 | 🟡 |
-| NFR9 | Native AOT; ready in < 1 s excluding migrations | M0, M7 | 🟡 |
-| NFR10 | Load test project verifies NFR2–NFR8 | M7 | 🟡 |
-| NFR11 | All times UTC in code, database and API | M1+ | 🟡 |
-| NFR12 | Single Alpine image (frontend + nginx + AOT backend) | M0, M7 | 🟡 |
+| NFR7 | Cold board load p95 < 500 ms for 5,000 elements. Measured: 172 ms over HTTP, SQLite | M7 | 🟢 |
+| NFR8 | Board memory budget 1.5 GB; process stays below ~3 GB. Measured: at most 445 MB | M3, M7 | 🟢 |
+| NFR9 | Native AOT; ready in < 1 s excluding migrations. Measured: about 0.5 s after `docker start` | M0, M7 | 🟢 |
+| NFR10 | Load test project verifies NFR2–NFR8 | M7 | 🟢 |
+| NFR11 | All times UTC in code, database and API | M1+ | 🟢 |
+| NFR12 | Single Alpine image (frontend + nginx + AOT backend). Measured: 105 MB | M0, M7 | 🟢 |
 
 ## Out of scope
 

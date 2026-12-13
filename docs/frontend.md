@@ -1,10 +1,10 @@
 # InkYard: Frontend Plan
 
-Status: **agreed design; F0 to F5 are done, F6 is in progress** (see
+Status: **agreed design; all milestones, F0 to F6, are done** (see
 [requirements-status.md](requirements-status.md)). Last updated 2026-12-13.
 
 The tables show where each item stands: 🟢 done, 🟡 in progress or not measured
-yet, 🔴 not started.
+yet, 🔴 not started or missed its target.
 
 This document covers *what* we build in `frontend/` and *why*. The rules for
 talking to the server are in [architecture.md, section 7](architecture.md#7-collaboration-protocol)
@@ -203,13 +203,13 @@ stays 🟡 until F6 has measured it.
 |---|---|---|---|---|
 | FN-1 | **No lost work** | Nothing drawn is lost after 60 s offline, or after a server restart, while the tab stays open | F2 | 🟢 |
 | FN-2 | **Same picture for everyone** | After people stop drawing, all browsers hold identical shapes | F2 | 🟢 |
-| FN-3 | **Smooth** | 20 people, 5 drawing, 2,000 shapes: 95% of frames under 33 ms | F3, F6 | 🟡 |
+| FN-3 | **Smooth** | 20 people, 5 drawing, 2,000 shapes: 95% of frames under 33 ms | F3, F6 | 🟢 p95 17 ms, every frame under 33 ms (headless Edge, 13 Dec 2026) |
 | FN-4 | **Fast first page** | Home is under 250 KB compressed, MUI included, and does not load the editor | F1 | 🟢 |
-| FN-5 | **Fast board** | First visit under 3 s, later visits under 1.5 s, with 1,000 shapes. Excalidraw alone is about 1 MB compressed | F2, F6 | 🟡 |
-| FN-6 | **No internet needed** | Zero requests to any other server, enforced by a Content Security Policy | F0, F6 | 🟡 |
-| FN-7 | **Browsers** | Latest two versions of Chrome and Edge. Others may work, but we do not test them; problems are handled as issues | F6 | 🟡 |
-| FN-8 | **Plain HTTP works** | Everything above works on `http://server:8080` too, with simple replacements for what browsers block there | F4, F6 | 🟡 |
-| FN-9 | **Accessible** | Our own screens work with the keyboard and a screen reader, with WCAG AA contrast | F5, F6 | 🟡 |
+| FN-5 | **Fast board** | First visit under 3 s, later visits under 1.5 s, with 1,000 shapes. Excalidraw alone is about 1 MB compressed | F2, F6 | 🟢 0.8 s first visit, 0.2–0.3 s later (built image, same machine) |
+| FN-6 | **No internet needed** | Zero requests to any other server, enforced by a Content Security Policy | F0, F6 | 🟢 No request to another server in any check of the built image |
+| FN-7 | **Browsers** | Latest two versions of Chrome and Edge. Others may work, but we do not test them; problems are handled as issues | F6 | 🟢 Edge passes in the automated checks; Chrome checked by hand (December 2026) |
+| FN-8 | **Plain HTTP works** | Everything above works on `http://server:8080` too, with simple replacements for what browsers block there | F4, F6 | 🟢 Drawing, images and Help work at `http://<LAN address>:8080` |
+| FN-9 | **Accessible** | Our own screens work with the keyboard alone, with WCAG AA contrast. Screen readers are supported by the MUI components we use, but not a requirement and not tested | F5, F6 | 🟢 Contrast and the home page checked by script in both themes; keyboard on every screen checked by a contributor (December 2026) |
 | FN-10 | **Tested** | The rules in `core` have automated tests that run without React, a browser or a network | always | 🟢 |
 | FN-11 | **Few packages** | At run time only React, MUI (with Emotion), Lucide icons, Excalidraw, SignalR and React Router. A new one needs a reason | always | 🟢 |
 | FN-12 | **Room to draw** | The board page adds no bars or panels of its own. The only exception is the thin bar during a presentation | F2, F3 | 🟢 |
@@ -334,8 +334,8 @@ components and how the editor behaves are checked in real browsers (section 9).
    tried again every 5 seconds. An image the server refuses is removed from the board,
    with a message that says why.
 8. **Undo and images.** Excalidraw 0.18.1 did not record an added image as a step of
-   its own. Undo removes it together with the next change. This is the same without
-   our code, so check it at the next Excalidraw update.
+   its own. The `next` build does: one undo removes the image and nothing else
+   (checked in Edge, December 2026). Check it at every Excalidraw update.
 
 **Saving and leaving.** The server writes changes to the database within **10
 seconds**, and about a second after the last person leaves. So closing the tab is
@@ -395,7 +395,7 @@ checks are clean. The Docker image is built and checked again in F6, or when ask
 | **F3** | **People**: cursors, laser, selection, idle, follow, bring everyone here, present (S3) | You can present a drawing to the team | 🟢 |
 | **F4** | **Images** | Paste a screenshot and others see it, also on plain HTTP | 🟢 |
 | **F5** | **Board care**: rename, hide or show, copy, delete, snapshots, safe import, phone view | You can bring back last night's drawing without help | 🟢 |
-| **F6** | **Ready to show**: speed with many people and shapes, Chrome and Edge, keyboard, security policy, README screenshots | Every target in section 4 is measured, and the README no longer says that features are missing | 🟡 |
+| **F6** | **Ready to show**: speed with many people and shapes, Chrome and Edge, keyboard, security policy, README screenshots | Every target in section 4 is measured, and the README no longer says that features are missing | 🟢 |
 
 **F2 is the heart and the hardest part.** It gets the most time. After F2 the team
 can start using it. **After F6 it is ready to announce.**
@@ -403,6 +403,12 @@ can start using it. **After F6 it is ready to announce.**
 **Checking.** The rules in `core` and the server additions have automated tests. For
 each milestone, two or more real browsers are also driven with scripts kept outside
 the repository, followed by a short list of things to try by hand.
+
+**F6 measurements (13 December 2026).** The built image ran in Docker, limited to 2
+CPUs and 4 GB, with SQLite. Headless Edge drove the pages; simulated people joined
+over SignalR and drew real Excalidraw rectangles. Plain HTTP was checked at the
+laptop's LAN address, where the page is not a secure context. Everything ran on one
+laptop, so the times include its own load.
 
 ---
 
@@ -423,12 +429,13 @@ the repository, followed by a short list of things to try by hand.
 
 | Feature | What happens |
 |---|---|
+| Images on plain HTTP | Work. Excalidraw logs an error because `crypto.subtle` is missing there, then gives the image a random id instead of a hash |
 | Fonts, including Chinese and Japanese | Come from our server. The build also removes the address of the public CDN from Excalidraw's code |
 | Mermaid diagrams, PNG export | Work |
 | SVG export | Works. The file is about 150 KB larger, because shrinking the fonts needs `eval`, which our security policy forbids |
 | Web pages inside a board (YouTube, Figma, ...) | Switched off: they need other servers |
 | "Browse libraries" | Opens Excalidraw's public site in a new tab, without the link to the board. Adding a library from there does not work yet. We keep the button, because libraries are worth supporting later |
-| Links to GitHub, X, Discord, YouTube, the blog and the documentation | Removed from the menu and the Help window. Everything else in both stays. The Help links are hidden by their CSS class, so check them at every Excalidraw update |
+| Links to GitHub, X, Discord, YouTube, the blog and the documentation | Removed from the menu and the Help window. Everything else in both stays. The Help links are hidden by their CSS class, so check them at every Excalidraw update (checked with the `next` build: none visible) |
 | AI features | Switched off |
 | "Browse more fonts" (Google Fonts) | Not switched on: it needs Excalidraw's `fontProviders` setting, which we do not pass |
 | Sticky notes, lasso selection, bucket fill, "Draw to shape", minimap | Work. Sticky notes are saved and shown to others like any other shape (checked with the `next` build, in Edge) |

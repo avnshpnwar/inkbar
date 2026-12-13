@@ -24,6 +24,7 @@ public sealed class BoardPersistenceServiceTests : IDisposable
             repository,
             registry,
             Options.Create(new PersistenceOptions()),
+            new BoardMetrics(new RecordingMeterFactory(), registry),
             timeProvider);
     }
 
