@@ -104,6 +104,33 @@ public sealed class BoardHub(CollabService collabService) : Hub
         }
     }
 
+    [HubMethodName(HUB_START_PRESENTING)]
+    public async Task StartPresentingAsync(RawJson viewport)
+    {
+        var connection = await RequireConnectionAsync();
+
+        if (connection == null)
+            return;
+
+        switch (CollabService.StartPresenting(connection, viewport.Data))
+        {
+            case PresentingStart.ViewportTooLarge:
+                await SendErrorAsync(ERROR_PAYLOAD_TOO_LARGE, "The viewport payload is too large.");
+                break;
+            case PresentingStart.OtherPresenter:
+                await SendErrorAsync(ERROR_ALREADY_PRESENTING, "Someone else is presenting on this board.");
+                break;
+        }
+    }
+
+    [HubMethodName(HUB_STOP_PRESENTING)]
+    public async Task StopPresentingAsync(StopPresentingRequest stopPresentingRequest)
+    {
+        var connection = await RequireConnectionAsync();
+
+        connection?.Session.StopPresenting(stopPresentingRequest.UserId);
+    }
+
     [HubMethodName(HUB_SAVE_NOW)]
     public async Task SaveNowAsync()
     {

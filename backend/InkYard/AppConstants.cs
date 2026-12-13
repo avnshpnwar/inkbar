@@ -15,6 +15,8 @@ public static class AppConstant
     public const string HUB_UNFOLLOW = "Unfollow";
     public const string HUB_UPDATE_VIEWPORT = "UpdateViewport";
     public const string HUB_SUMMON = "Summon";
+    public const string HUB_START_PRESENTING = "StartPresenting";
+    public const string HUB_STOP_PRESENTING = "StopPresenting";
     public const string HUB_SAVE_NOW = "SaveNow";
 
     // events the client receives
@@ -26,6 +28,7 @@ public static class AppConstant
     public static readonly string EVENT_FOLLOWERS = "Followers";
     public static readonly string EVENT_VIEWPORT = "Viewport";
     public static readonly string EVENT_SUMMONED = "Summoned";
+    public static readonly string EVENT_PRESENTING = "Presenting";
     public static readonly string EVENT_BOARD_UPDATED = "BoardUpdated";
     public static readonly string EVENT_ERROR = "Error";
 
@@ -38,4 +41,5 @@ public static class AppConstant
     public static readonly string ERROR_ELEMENTS_REJECTED = "ElementsRejected";
     public static readonly string ERROR_PAYLOAD_TOO_LARGE = "PayloadTooLarge";
     public static readonly string ERROR_INVALID_FOLLOW = "InvalidFollow";
+    public static readonly string ERROR_ALREADY_PRESENTING = "AlreadyPresenting";
 }

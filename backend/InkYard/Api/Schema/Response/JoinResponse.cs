@@ -30,11 +30,17 @@ public class JoinResponse
     [JsonPropertyName("members")]
     public required List<MemberResponse> Members { get; init; }
 
+    // null when nobody presents
+    [JsonPropertyName("presenter")]
+    public required UserPayloadResponse? Presenter { get; init; }
+
     internal static JoinResponse FromJoined(Joined joined)
     {
         var userId = joined.Connection.Member.UserId;
 
         List<MemberResponse> members = [.. joined.Members.Select(MemberResponse.FromMember)];
+
+        var presenter = PresentingResponse.FromPresentation(joined.Presentation).Presenter;
 
         return joined.Changes switch
         {
@@ -46,7 +52,8 @@ public class JoinResponse
                 Seq = delta.Seq,
                 SavedSeq = delta.SavedSeq,
                 Elements = [.. delta.Elements.Select(e => new RawJson(e.Data))],
-                Members = members
+                Members = members,
+                Presenter = presenter
             },
             FullLoadRequired full => new JoinResponse
             {
@@ -55,7 +62,8 @@ public class JoinResponse
                 Epoch = full.Epoch,
                 Seq = full.Seq,
                 SavedSeq = full.SavedSeq,
-                Members = members
+                Members = members,
+                Presenter = presenter
             }
         };
     }

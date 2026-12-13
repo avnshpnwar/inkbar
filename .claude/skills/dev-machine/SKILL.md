@@ -30,7 +30,11 @@ Start the task only if free memory minus its cost stays above 4 GB:
 | `dotnet build` of the solution, with the flags below | 0.5 GB |
 | `dotnet test --no-build`, SQLite only | 0.3 GB |
 | dev MySQL container | 0.7 GB, for as long as it runs |
-| Anything else (image build, load test, frontend build, browser) | not measured: assume 1 GB or more, an image build much more |
+| `pnpm check` | 0.4 GB |
+| `pnpm build` | 0.7 GB |
+| backend (SQLite), `vite preview` and headless Edge with 3 pages | 0.7 GB |
+| `dotnet format` (style or analyzers) | 0.3 GB |
+| Anything else (image build, load test) | not measured: assume 1 GB or more, an image build much more |
 
 When you measure a task that is not listed, or a number is wrong, tell the
 user so this table can be corrected.

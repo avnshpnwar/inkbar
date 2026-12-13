@@ -1,12 +1,14 @@
 import { type HubConnection, HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
 import type { SceneElements } from '@/core/board';
 import { BoardError, type BoardErrorReason } from '@/core/boardError';
+import type { Member, Presence, Viewport } from '@/core/people';
 import type {
   BoardConnection,
   BoardConnector,
   BoardEvents,
   JoinAnswer,
   JoinRequest,
+  MemberPayload,
   SavedPosition,
   SceneFrame,
 } from '@/core/ports';
@@ -23,6 +25,9 @@ interface JoinResult {
   seq: number;
   savedSeq: number;
   elements?: SceneElements;
+  userId: string;
+  members: Member[];
+  presenter: MemberPayload | null;
 }
 
 export class SignalRBoardConnector implements BoardConnector {
@@ -55,6 +60,21 @@ class SignalRBoardConnection implements BoardConnection {
 
     hub.on('Elements', (frame: SceneFrame) => events.onFrame(frame));
     hub.on('Saved', (saved: SavedPosition) => events.onSaved(saved));
+    hub.on('MemberJoined', (member: Member) => events.onPeople({ type: 'joined', member }));
+    hub.on('MemberLeft', ({ userId }: { userId: string }) =>
+      events.onPeople({ type: 'left', userId }),
+    );
+    hub.on('Presence', ({ users }: { users: MemberPayload[] }) =>
+      events.onPeople({ type: 'presence', users }),
+    );
+    hub.on('Followers', ({ userIds }: { userIds: string[] }) =>
+      events.onPeople({ type: 'followers', userIds }),
+    );
+    hub.on('Viewport', (user: MemberPayload) => events.onPeople({ type: 'viewport', user }));
+    hub.on('Summoned', (user: MemberPayload) => events.onPeople({ type: 'summoned', user }));
+    hub.on('Presenting', ({ presenter }: { presenter: MemberPayload | null }) =>
+      events.onPeople({ type: 'presenting', presenter }),
+    );
     hub.on('Error', ({ code }: { code: string }) => {
       if (code === 'ElementsRejected') events.onChangesRefused();
 
@@ -77,7 +97,7 @@ class SignalRBoardConnection implements BoardConnection {
 
     if (result === null) throw new BoardError(this.#refusal ?? 'unreachable');
 
-    return { seq: result.seq, savedSeq: result.savedSeq, elements: result.elements ?? null };
+    return { ...result, elements: result.elements ?? null };
   }
 
   async pushElements(elements: SceneElements): Promise<number> {
@@ -92,8 +112,42 @@ class SignalRBoardConnection implements BoardConnection {
     return this.#hub.invoke('SaveNow');
   }
 
+  updatePresence(presence: Presence) {
+    this.#send('UpdatePresence', presence);
+  }
+
+  follow(userId: string) {
+    this.#send('Follow', { userId });
+  }
+
+  unfollow() {
+    this.#send('Unfollow');
+  }
+
+  updateViewport(viewport: Viewport) {
+    this.#send('UpdateViewport', viewport);
+  }
+
+  summon(viewport: Viewport) {
+    this.#send('Summon', viewport);
+  }
+
+  startPresenting(viewport: Viewport) {
+    this.#send('StartPresenting', viewport);
+  }
+
+  stopPresenting(presenterUserId: string) {
+    this.#send('StopPresenting', { userId: presenterUserId });
+  }
+
   close() {
     this.#isClosing = true;
     void this.#hub.stop();
+  }
+
+  #send(method: string, ...args: unknown[]) {
+    this.#hub.send(method, ...args).catch(() => {
+      // the connection is closing, which onClosed reports
+    });
   }
 }

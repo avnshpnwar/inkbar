@@ -50,7 +50,11 @@ public sealed class CollabService(
         // a session's epoch is never empty, so a missing one needs a full load
         var changes = connection.Session.GetChangesSince(epoch ?? Guid.Empty, lastSeq ?? 0);
 
-        return new Joined(connection, changes, connection.Session.GetMembers());
+        return new Joined(
+            connection,
+            changes,
+            connection.Session.GetMembers(),
+            connection.Session.GetPresentation());
     }
 
     public void Leave(BoardConnection connection)
@@ -124,6 +128,16 @@ public sealed class CollabService(
         boardBroadcaster.SendSummoned(connection.Session.BoardId, connection.Member, viewport);
 
         return true;
+    }
+
+    public static PresentingStart StartPresenting(BoardConnection connection, byte[] viewport)
+    {
+        if (viewport.Length > MAX_VIEWPORT_BYTES)
+            return PresentingStart.ViewportTooLarge;
+
+        return connection.Session.TryStartPresenting(connection.Member.UserId, viewport)
+            ? PresentingStart.Started
+            : PresentingStart.OtherPresenter;
     }
 
     private async Task<JoinOutcome> AcceptAsync(

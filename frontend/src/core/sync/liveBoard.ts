@@ -5,12 +5,14 @@ import type {
   BoardApi,
   BoardConnection,
   BoardConnector,
+  BoardView,
   Clock,
   SavedPosition,
   SceneEditor,
   SceneFrame,
 } from '../ports';
 import type { UserName } from '../userName';
+import { BoardPeople } from './boardPeople';
 import { ElementSync } from './elementSync';
 import { getReconnectDelay } from './reconnectDelay';
 
@@ -39,6 +41,8 @@ export interface LiveBoardServices {
 // Keeps the editor and the server the same: sends, receives, reconnects, and knows
 // what is saved (docs/frontend.md section 7).
 export class LiveBoard extends Observable<LiveBoardState> {
+  readonly people: BoardPeople;
+
   readonly #boardId: string;
   readonly #services: LiveBoardServices;
   readonly #openedScene: BoardScene;
@@ -72,12 +76,14 @@ export class LiveBoard extends Observable<LiveBoardState> {
     this.#boardId = boardId;
     this.#services = services;
     this.#openedScene = openedScene;
+    this.people = new BoardPeople(services.clock);
     this.#epoch = openedScene.epoch;
     this.#lastSeq = openedScene.seq;
   }
 
   // the editor must already show the opened scene
-  start(editor: SceneEditor) {
+  start(editor: SceneEditor, view: BoardView) {
+    this.people.start(view);
     this.#sync = new ElementSync(editor, this.#openedScene.elements);
     this.#epoch = this.#openedScene.epoch;
     this.#lastSeq = this.#openedScene.seq;
@@ -91,12 +97,14 @@ export class LiveBoard extends Observable<LiveBoardState> {
     this.#cancelReconnect = null;
     this.#cancelUpdate = null;
     this.#sync = null;
+    this.people.stop();
   }
 
   // cheap, because the editor calls this very often
   editorChanged() {
     if (this.#sync === null) return;
 
+    this.people.editorChanged();
     this.#cancelUpdate ??= this.#services.clock.schedule(() => {
       this.#cancelUpdate = null;
       void this.#update();
@@ -146,6 +154,7 @@ export class LiveBoard extends Observable<LiveBoardState> {
         onFrame: (frame) => whenCurrent(() => this.#whenJoined(() => this.#receiveFrame(frame))),
         onSaved: (saved) => whenCurrent(() => this.#whenJoined(() => this.#receiveSaved(saved))),
         onChangesRefused: () => whenCurrent(() => this.#setState({ hasRefusedChanges: true })),
+        onPeople: (event) => whenCurrent(() => this.#whenJoined(() => this.people.receive(event))),
         onClosed: () => whenCurrent(() => this.#connectionLost()),
       });
 
@@ -192,6 +201,7 @@ export class LiveBoard extends Observable<LiveBoardState> {
     this.#hasJoinedBefore = true;
     this.#isOffline = false;
     this.#failedAttempts = 0;
+    this.people.joined(connection, answer);
 
     const waitingEvents = this.#waitingEvents;
     this.#waitingEvents = [];
@@ -346,6 +356,7 @@ export class LiveBoard extends Observable<LiveBoardState> {
     this.#isJoined = false;
     this.#isPushing = false;
     this.#waitingEvents = [];
+    this.people.disconnected();
     connection?.close();
   }
 

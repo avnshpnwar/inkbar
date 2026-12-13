@@ -82,6 +82,7 @@ Implementation status for each requirement is tracked in
 | FR5 | Presence: cursor, laser pointer, selection, username and idle state, relayed as opaque payloads. Members are notified when someone joins or leaves. |
 | FR6 | **Follow mode**: a user can follow another member's viewport. Viewport updates go only to that member's followers, and the member learns who follows them. |
 | FR7 | **Summon** ("bring them to me"): a user sends their viewport to every member of the board once. |
+| FR7a | **Present**: one member at a time shows their viewport to everyone on the board, including members who join later, until they stop or leave. Anyone can end it. |
 | FR8 | Upload images and other binary files to a board, and download them. Uploads are idempotent per `fileId`. |
 | FR9 | Autosave changed elements to the DB. Flush everything on last leave and on graceful shutdown. |
 | FR10 | Evict boards from memory when nobody is connected, everything is saved, and a grace period has passed. Also evict when the memory budget requires it. |
@@ -202,6 +203,7 @@ BoardSession
   Members         userId → { connectionId, name, latest presence, viewport
                   not yet sent, the leader it follows }, and what changed
                   since the last presence tick
+  Presentation    the presenter and their latest viewport, or nothing
   PendingSends    broadcasts that not every client has taken yet
   ResidentBytes   sum of Data lengths + fixed overhead per entry
   LastActivityAt  last edit, join or leave
@@ -374,8 +376,10 @@ or unknown (`404`). One connection belongs to exactly one board.
 | `UpdatePresence` | opaque JSON ≤ `MaxPresenceBytes` | Only the latest value per user is kept. |
 | `Follow` | `{ userId }` | Must be a member of the same board, and not the caller. A user follows one member at a time; a new `Follow` replaces the old one. |
 | `Unfollow` | none | |
-| `UpdateViewport` | opaque JSON ≤ 1 KB | Forwarded only if the caller has followers. |
+| `UpdateViewport` | opaque JSON ≤ 1 KB | Forwarded to the caller's followers, or to all other members while the caller presents. Dropped otherwise. |
 | `Summon` | opaque JSON ≤ 1 KB (viewport) | Sent once to all other members. |
+| `StartPresenting` | opaque JSON ≤ 1 KB (viewport) | One presenter per board. |
+| `StopPresenting` | `{ userId }` | Ends the presentation of this presenter. Any member may call it. Does nothing if that member no longer presents, so a late call never ends the next presentation. |
 | `SaveNow` | none | Saves the board at the next check of the PersistenceWorker, at most 1 s later, instead of after `AutosaveSeconds`. Any number of calls costs one save per check, and the retry delay after a failed save still applies. |
 
 `JoinResult`:
@@ -387,7 +391,8 @@ or unknown (`404`). One connection belongs to exactly one board.
   epoch, seq,
   savedSeq,                    every change up to this seq is in the database
   elements: [ ... ],           only when mode = "delta": changed after lastSeq
-  members: [ { userId, name } ]   everyone on the board, the caller included
+  members: [ { userId, name } ],  everyone on the board, the caller included
+  presenter: { userId, payload }  who presents and their viewport, or null
 }
 ```
 
@@ -398,8 +403,9 @@ or unknown (`404`). One connection belongs to exactly one board.
 | `InvalidName`, `NotFound`, `BoardFull`, `ServerBusy` | `Join` failed (it returns `null`) | closed |
 | `NotJoined` | Another method was called before `Join` | closed |
 | `ElementsRejected` | Elements of a push were skipped (5.1); the rest was applied. One error per push | stays open |
-| `PayloadTooLarge` | A presence, viewport or summon payload is over its limit | stays open |
+| `PayloadTooLarge` | A presence, viewport, summon or presenting payload is over its limit | stays open |
 | `InvalidFollow` | `Follow` named the caller or someone not on the board | stays open |
+| `AlreadyPresenting` | `StartPresenting` while someone else presents | stays open |
 
 A message over `MaxReceiveMessageBytes` closes the connection without an
 `Error`.
@@ -413,13 +419,15 @@ A message over `MaxReceiveMessageBytes` closes the connection without an
 | `Presence` | `{ users: [ { userId, payload } ] }` | Every presence tick, only for users whose presence changed. Also once to a new member, with everyone's latest presence |
 | `MemberJoined` / `MemberLeft` | `{ userId, name }` / `{ userId }` | Immediately |
 | `Followers` | `{ userIds: [...] }` | To a leader, on the next presence tick after its follower set changed |
-| `Viewport` | `{ userId, payload }` | To followers only, at most once per presence tick |
+| `Viewport` | `{ userId, payload }` | To followers, or to all other members while the user presents. At most once per presence tick |
 | `Summoned` | `{ userId, payload }` | Immediately |
+| `Presenting` | `{ presenter: { userId, payload } }`, or `{ presenter: null }` when it ended | On the next presence tick after someone started, stopped or left, to everyone |
 | `BoardUpdated` | `{ name, isSearchable }` | After a successful `PATCH` |
 | `Error` | `{ code, message }` | Rejected input or failed join |
 
 When a leader leaves, its followers receive `MemberLeft` and the server drops
-their follow.
+their follow. When a presenter leaves, the presentation ends. The server does not
+stop anyone from drawing during a presentation: the frontend locks the view.
 
 ### 7.3 Join flow
 
@@ -472,7 +480,8 @@ only if no member still has the board open.
    users who are not in the member list: a last one may arrive after
    `MemberLeft`.
 7. Throttle `UpdatePresence` to the presence tick (50 ms). Send
-   `UpdateViewport` only while the `Followers` list is non-empty.
+   `UpdateViewport` only while the `Followers` list is non-empty or while
+   presenting.
 8. Reconnect with a random 0–5 s initial delay plus exponential backoff, using
    the delta-token join in 7.4.
 9. Handle `Error` codes `BoardFull`, `ServerBusy`, `NotFound` and `InvalidName`
@@ -789,10 +798,13 @@ Edge cases that **must** have tests:
   nothing can be evicted, the join gets `ServerBusy`.
 - A full board returns `BoardFull`.
 
-**Follow / summon**
+**Follow / summon / present**
 - Viewport goes only to followers. Following yourself, or a user on another
   board, is rejected.
 - When a leader leaves, its followers are cleared.
+- Only one member presents at a time. Everyone else gets the viewport, and so
+  does a member who joins later. It ends when the presenter leaves, and a late
+  stop does not end the next presentation.
 
 **Files and maintenance**
 - Re-uploading a file is idempotent. Size and mime limits are enforced.

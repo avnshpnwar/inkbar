@@ -1,7 +1,6 @@
-import ButtonBase from '@mui/material/ButtonBase';
-import Tooltip from '@mui/material/Tooltip';
 import { Save, SaveOff } from 'lucide-react';
 import type { SaveStatus } from '@/core/sync/liveBoard';
+import { CornerButton } from './CornerButton';
 
 const looks: Record<SaveStatus, { text: string; color: string }> = {
   saved: { text: 'All changes saved', color: 'text.secondary' },
@@ -17,31 +16,14 @@ interface SaveButtonProps {
   onSave: () => void;
 }
 
-// Has the size and the background of Excalidraw's help button, which is next to it.
 export function SaveButton({ status, onSave }: SaveButtonProps) {
   const { text, color } = looks[status];
 
   return (
-    <Tooltip title={text} placement="top">
-      <ButtonBase
-        data-save-status={status}
-        onClick={onSave}
-        sx={{
-          width: 'var(--lg-button-size)',
-          height: 'var(--lg-button-size)',
-          borderRadius: 'var(--border-radius-lg)',
-          bgcolor: 'var(--color-surface-low)',
-          boxShadow: '0 0 0 1px var(--color-surface-lowest)',
-          color,
-          transition: 'color 200ms',
-          '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main' },
-          '& svg': { width: 'var(--lg-icon-size)', height: 'var(--lg-icon-size)' },
-        }}
-      >
-        {status === 'offline' ? <SaveOff /> : <Save />}
-        {status === 'saving' && <Dot />}
-      </ButtonBase>
-    </Tooltip>
+    <CornerButton tooltip={text} data-save-status={status} onClick={onSave} sx={{ color }}>
+      {status === 'offline' ? <SaveOff /> : <Save />}
+      {status === 'saving' && <Dot />}
+    </CornerButton>
   );
 }
 

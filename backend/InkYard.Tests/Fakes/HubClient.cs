@@ -15,6 +15,7 @@ public sealed class HubClient : IAsyncDisposable
         "Followers",
         "Viewport",
         "Summoned",
+        "Presenting",
         "BoardUpdated",
         "Error"
     ];

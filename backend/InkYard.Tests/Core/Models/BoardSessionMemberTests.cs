@@ -54,7 +54,7 @@ public sealed class BoardSessionMemberTests
 
         Assert.Equal([3], update.Viewport.Payload);
 
-        Assert.Equal(["c-u2"], update.FollowerConnectionIds);
+        Assert.Equal(["c-u2"], update.ViewerConnectionIds);
 
         AssertFollowers(frame, ("c-u1", ["u2"]));
     }
@@ -120,6 +120,95 @@ public sealed class BoardSessionMemberTests
         session.RemoveMember("u2");
 
         AssertFollowers(session.TakePresenceFrame()!, ("c-u1", []));
+    }
+
+    [Fact]
+    public void PresentersViewportGoesToEveryoneElse()
+    {
+        Assert.True(session.TryStartPresenting("u1", [1]));
+
+        Assert.Equal([1], session.TakePresenceFrame()!.Presenting!.Presentation!.Payload);
+
+        session.UpdateViewport("u1", [2]);
+
+        var frame = session.TakePresenceFrame()!;
+
+        Assert.Null(frame.Presenting);
+
+        var viewport = Assert.Single(frame.Viewports);
+
+        Assert.Equal(["c-u2", "c-u3"], viewport.ViewerConnectionIds.Order(StringComparer.Ordinal));
+
+        // for a member who joins later
+        Assert.Equal([2], session.GetPresentation()!.Payload);
+    }
+
+    [Fact]
+    public void OnlyOneMemberPresentsAtATime()
+    {
+        Assert.False(session.TryStartPresenting("other-board", [1]));
+
+        Assert.True(session.TryStartPresenting("u1", [1]));
+
+        Assert.False(session.TryStartPresenting("u2", [2]));
+
+        Assert.Equal("u1", session.GetPresentation()!.UserId);
+
+        session.StopPresenting("u1");
+
+        Assert.True(session.TryStartPresenting("u2", [2]));
+    }
+
+    [Fact]
+    public void LateStopDoesNotEndTheNextPresentation()
+    {
+        session.TryStartPresenting("u1", [1]);
+
+        session.StopPresenting("u1");
+
+        session.TryStartPresenting("u2", [2]);
+
+        session.TakePresenceFrame();
+
+        session.StopPresenting("u1");
+
+        Assert.Null(session.TakePresenceFrame());
+
+        Assert.Equal("u2", session.GetPresentation()!.UserId);
+    }
+
+    [Fact]
+    public void PresentationEndsWhenThePresenterLeaves()
+    {
+        session.TryStartPresenting("u1", [1]);
+
+        session.TakePresenceFrame();
+
+        session.RemoveMember("u2");
+
+        Assert.NotNull(session.GetPresentation());
+
+        session.RemoveMember("u1");
+
+        var presenting = session.TakePresenceFrame()!.Presenting;
+
+        Assert.NotNull(presenting);
+
+        Assert.Null(presenting.Presentation);
+    }
+
+    [Fact]
+    public void ViewportStopsWithThePresentationButStillReachesFollowers()
+    {
+        session.TryFollow("u2", "u1");
+
+        session.TryStartPresenting("u1", [1]);
+
+        session.UpdateViewport("u1", [2]);
+
+        session.StopPresenting("u1");
+
+        Assert.Equal(["c-u2"], Assert.Single(session.TakePresenceFrame()!.Viewports).ViewerConnectionIds);
     }
 
     private static void AssertFollowers(

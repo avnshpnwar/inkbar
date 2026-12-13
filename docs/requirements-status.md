@@ -32,7 +32,7 @@ Scope and requirements are in [frontend.md](frontend.md).
 | F0 | Foundation: project, folder rules, theme, Docker stage, CI | ✅ |
 | F1 | Home and boards: landing page, create, search, recent, open | ✅ |
 | F2 | Live drawing: sync, reconnect, save status | ✅ |
-| F3 | People: presence, follow, present | 🟡 |
+| F3 | People: presence, follow, present | ✅ |
 | F4 | Images | 🟡 |
 | F5 | Board care: rename, hide, snapshots, phone view | 🟡 |
 | F6 | Ready to show: measured targets, browsers, screenshots | 🟡 |
@@ -50,6 +50,7 @@ Scope and requirements are in [frontend.md](frontend.md).
 | FR5 | Presence (cursor, laser, selection, idle) as opaque payloads; join and leave events | M5 | ✅ |
 | FR6 | Follow mode: viewport goes only to followers; the leader is told who follows | M5 | ✅ |
 | FR7 | Summon ("bring them to me") | M5 | ✅ |
+| FR7a | Present: one presenter per board, shown to everyone until it ends | F3 | ✅ |
 | FR8 | Upload and download files (idempotent, size and mime limits, immutable caching) | M4 | ✅ |
 | FR9 | Autosave changed elements; flush on last leave and on graceful shutdown | M3 | ✅ |
 | FR10 | Evict idle boards; memory budget with admission control (`ServerBusy`) | M3 | ✅ |

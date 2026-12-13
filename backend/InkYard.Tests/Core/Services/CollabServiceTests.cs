@@ -158,6 +158,12 @@ public sealed class CollabServiceTests : IDisposable
 
         Assert.False(collab.Summon(joined.Connection, new byte[1025]));
 
+        Assert.Equal(
+            PresentingStart.ViewportTooLarge,
+            CollabService.StartPresenting(joined.Connection, new byte[1025]));
+
+        Assert.Null(joined.Connection.Session.GetPresentation());
+
         Assert.True(collab.Summon(joined.Connection, new byte[1024]));
 
         Assert.Single(broadcaster.Events, "summoned:Ann");

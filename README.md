@@ -24,9 +24,9 @@ your own network.
 
 > [!IMPORTANT]
 > **Inkbar is an early version.** You can create boards, share the link and draw
-> together, and everything is saved. Cursors, presenting and images are still
-> missing. The [frontend plan](docs/frontend.md) shows what comes next, and
-> [help is very welcome](CONTRIBUTING.md#where-help-is-needed).
+> together, and everything is saved. You can also follow someone or present to
+> everyone. Images are still missing. The [frontend plan](docs/frontend.md)
+> shows what comes next, and [help is very welcome](CONTRIBUTING.md#where-help-is-needed).
 
 > [!WARNING]
 > **There is no login, by design.** Anyone who can reach the server can create
@@ -50,7 +50,7 @@ your own network.
 |---|---|
 | **Live drawing** | Everyone's changes merge with Excalidraw's own rule, so all screens end up the same |
 | **Presence** | Cursors, selections, and who is on the board |
-| **Follow and summon** | Follow someone's view, or bring everyone to yours |
+| **Follow and present** | Follow someone's view, bring everyone to yours once, or present until you stop |
 | **Quick reconnect** | After a Wi-Fi drop, a client gets only what it missed |
 | **Images** | Stored with the board, with size and type limits |
 | **Snapshots** | Taken nightly; restored into a new board, so nothing is overwritten |
@@ -59,6 +59,49 @@ your own network.
 
 These are features of the server and its API. See
 [what is done and what is pending](docs/requirements-status.md).
+
+## Good to know
+
+A few things that may surprise you.
+
+**Saving**
+
+- **Wait for the save icon before you close the tab.** It is grey when everything
+  is saved and green while changes are waiting. Saving takes up to 10 seconds; a
+  click on the icon saves at once.
+- **If you are offline, keep the tab open.** You can go on drawing, and your changes
+  are sent when the connection is back. Until then they exist only in that tab.
+  Closing or reloading it loses them.
+- **Take the browser's warning seriously.** If you close the tab too early, the
+  browser asks something like "Changes you made may not be saved". Browsers don't
+  let us change that text or save after you leave, so choose to stay.
+- **Two people changing the same shape** at the same moment: one version wins.
+  Different shapes never get in each other's way.
+
+**People**
+
+- **Names are not checked.** Two people can use the same name. There are no
+  accounts, so a name is only a label.
+- **Every tab counts as a person.** If you open a board in two tabs, you see
+  yourself twice. All tabs of one browser share the same name; use a private window
+  to try a second one.
+- **After a lost connection, someone may appear twice** for up to about 30 seconds,
+  until the server notices that the old connection is gone.
+- **A dashed outline in someone's colour** shows what that person has selected.
+
+**Presenting**
+
+- **Viewers can only watch.** They can't move, draw, or use the menu and the save
+  icon until the presentation ends. Their earlier changes are still saved.
+- **Anyone can end a presentation**, after confirming twice.
+- **If the presenter loses the connection,** the presentation may end. They can
+  start it again.
+
+**Boards**
+
+- **Recent boards are kept in your browser,** not on the server. Clearing the
+  browser's data empties the list, but the boards still exist. Keep the link of a
+  board that is hidden from search: there is no other way to find it.
 
 ## Quick start
 

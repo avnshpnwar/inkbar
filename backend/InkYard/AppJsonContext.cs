@@ -15,6 +15,7 @@ namespace InkYard;
 [JsonSerializable(typeof(List<RawJson>))]
 [JsonSerializable(typeof(JoinRequest))]
 [JsonSerializable(typeof(FollowRequest))]
+[JsonSerializable(typeof(StopPresentingRequest))]
 [JsonSerializable(typeof(JoinResponse))]
 [JsonSerializable(typeof(PushResponse))]
 [JsonSerializable(typeof(ElementsResponse))]
@@ -24,6 +25,7 @@ namespace InkYard;
 [JsonSerializable(typeof(MemberResponse))]
 [JsonSerializable(typeof(MemberLeftResponse))]
 [JsonSerializable(typeof(FollowersResponse))]
+[JsonSerializable(typeof(PresentingResponse))]
 [JsonSerializable(typeof(BoardUpdatedResponse))]
 [JsonSerializable(typeof(ErrorResponse))]
 internal partial class AppJsonContext : JsonSerializerContext

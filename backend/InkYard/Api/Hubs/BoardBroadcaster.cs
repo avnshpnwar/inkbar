@@ -28,11 +28,18 @@ public sealed class BoardBroadcaster(
             sends.Add(Board(boardId).SendAsync(EVENT_PRESENCE, PresenceResponse.FromUsers(presenceFrame.Users)));
         }
 
-        foreach (var (viewport, followerConnectionIds) in presenceFrame.Viewports)
+        if (presenceFrame.Presenting != null)
+        {
+            var presentingResponse = PresentingResponse.FromPresentation(presenceFrame.Presenting.Presentation);
+
+            sends.Add(Board(boardId).SendAsync(EVENT_PRESENTING, presentingResponse));
+        }
+
+        foreach (var (viewport, viewerConnectionIds) in presenceFrame.Viewports)
         {
             var viewportResponse = UserPayloadResponse.FromMemberPayload(viewport);
 
-            sends.Add(hubContext.Clients.Clients(followerConnectionIds).SendAsync(EVENT_VIEWPORT, viewportResponse));
+            sends.Add(hubContext.Clients.Clients(viewerConnectionIds).SendAsync(EVENT_VIEWPORT, viewportResponse));
         }
 
         foreach (var (connectionId, followerUserIds) in presenceFrame.Followers)

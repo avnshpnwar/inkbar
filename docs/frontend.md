@@ -109,7 +109,9 @@ There are two pages. Everything else is a small dialog.
 | **Save** | Next to `?` | Shows whether everything is saved. A click saves now |
 | **Home** | One item in Excalidraw's own menu | Goes back to the home page |
 
-`(A)(B)(C)` are the people on the board, shown by Excalidraw itself.
+`(A)(B)(C)` are the people on the board, shown by Excalidraw itself. A
+click on one follows that person. While someone follows me, a small eye with their
+number appears next to them, and its tooltip has the names.
 
 **The save icon** (Lucide `save`):
 
@@ -312,10 +314,16 @@ that moment. We still warn, as follows:
 **Presenting.** Viewers see the presenter's view, fitted to their own screen, and
 cannot move, zoom or draw until it ends. There is no login, so this is a courtesy
 and not a security feature: anyone can still close the tab.
+If the presenter's connection drops for a moment, the presentation continues when it
+is back, unless the server has already ended it. While a viewer is offline, their
+view is not locked.
 
 **Limits to respect.** The server refuses presence over 2 KB, and about 70
 selected shapes already reach that. We therefore share at most 50 selected
 shapes. Large pastes are split so that each message stays under 1 MB.
+
+**Others' data is checked.** There is no login, so a cursor or a view from another
+browser may be anything. `core/people.ts` reads only what it knows and ignores the rest.
 
 ---
 
@@ -328,7 +336,7 @@ the code.
 |---|---|---|
 | S1 | **Search matches the start of words**, so "spr" finds "Sprint plan" | Done in F1. With whole words only, results would stay empty while typing. Checked on MySQL, MariaDB and SQLite: all three can do it |
 | S2 | **A `Saved` event**, the saved position in the join answer, and a **`SaveNow` method** (limited, so it can't flood the database) | Done in F2. Without it, a browser knows that the server received a change, but not that it is in the database |
-| S3 | **`StartPresenting` and `StopPresenting`**: one presenter per board, announced to everyone and to people who join later, and ended when the presenter leaves | Planned for F3. Today the server can only move everyone once |
+| S3 | **`StartPresenting` and `StopPresenting`**: one presenter per board, announced to everyone and to people who join later, and ended when the presenter leaves | Done in F3. Without it, the server can only move everyone once |
 
 ---
 
@@ -363,7 +371,7 @@ additions get normal automated tests, like the rest of the backend.
 | Risk | What we do |
 |---|---|
 | **No automated tests** for the sync code, where bugs lose work | The weakest point of this plan. Keep `core` separate, check F2 hardest, and add tests for `core/sync` before version 1.0 |
-| **The locked view is our own work.** Excalidraw has no setting for it, and even its view-only mode lets people move around | Block moving and zooming ourselves, and put the view back if it still moves. Try this first in F3 |
+| **The locked view is our own work.** Excalidraw has no setting for it, and even its view-only mode lets people move around | Works since F3: the editor is `inert` and gets no keys, and the view is put back if it still moves. Check it at every Excalidraw update |
 | **Our icons next to `?`** depend on how Excalidraw lays out its corner | Keep the placement in one file, and check it at every Excalidraw update |
 | **The leave warning may appear often**, because a board being drawn on is nearly always a few seconds behind | Saving starts as soon as someone tries to leave. If it still annoys people, warn only for changes that have not reached the server |
 | Excalidraw changes its API | Exact version (FD3). Only one folder, `features/board`, touches it |

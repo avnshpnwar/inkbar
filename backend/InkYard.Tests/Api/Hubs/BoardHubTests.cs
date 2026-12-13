@@ -210,6 +210,45 @@ public sealed class BoardHubTests(ApiFactory factory) : IClassFixture<ApiFactory
     }
 
     [Fact]
+    public async Task PresentationReachesEveryoneAndAnyoneCanEndItAsync()
+    {
+        var boardId = await CreateBoardAsync(factory);
+
+        await using var ann = await HubClient.JoinAsync(factory, boardId, "Ann");
+
+        await using var bob = await HubClient.JoinAsync(factory, boardId, "Bob");
+
+        await ann.Connection.InvokeAsync("StartPresenting", new { zoom = 1 });
+
+        foreach (var client in new[] { ann, bob })
+        {
+            var presenter = (await client.NextAsync("Presenting")).GetProperty("presenter");
+
+            Assert.Equal(ann.UserId, presenter.GetProperty("userId").GetString());
+
+            Assert.Equal("""{"zoom":1}""", presenter.GetProperty("payload").GetRawText());
+        }
+
+        await bob.Connection.InvokeAsync("StartPresenting", new { zoom = 9 });
+
+        await AssertErrorAsync(bob, "AlreadyPresenting");
+
+        await ann.Connection.InvokeAsync("UpdateViewport", new { zoom = 2 });
+
+        Assert.Equal("""{"zoom":2}""", (await bob.NextAsync("Viewport")).GetProperty("payload").GetRawText());
+
+        await using var cid = await HubClient.ConnectAsync(factory, $"?boardId={boardId}");
+
+        var joined = await cid.JoinAsync(new { name = "Cid" });
+
+        Assert.Equal("""{"zoom":2}""", joined.GetProperty("presenter").GetProperty("payload").GetRawText());
+
+        await bob.Connection.InvokeAsync("StopPresenting", new { userId = ann.UserId });
+
+        Assert.Equal(JsonValueKind.Null, (await ann.NextAsync("Presenting")).GetProperty("presenter").ValueKind);
+    }
+
+    [Fact]
     public async Task MembersAreToldAboutARenameAsync()
     {
         var boardId = await CreateBoardAsync(factory);

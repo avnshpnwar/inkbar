@@ -24,6 +24,11 @@ public sealed class BoardSession(
 
     private readonly Dictionary<string, SessionMember> members = [with(StringComparer.Ordinal)];
 
+    // the presenter with their latest viewport, for members who join later
+    private MemberPayload? presentation;
+
+    private bool isPresentingChanged;
+
     private bool isEvicted;
 
     private int pendingSends;
@@ -168,6 +173,8 @@ public sealed class BoardSession(
                 follower.LeaderUserId = null;
             }
 
+            EndPresentation(userId);
+
             lastActivityAt = timeProvider.GetUtcNow();
 
             return true;
@@ -243,12 +250,52 @@ public sealed class BoardSession(
         }
     }
 
-    // dropped when nobody follows the member
+    // one presenter at a time; false when someone else presents
+    public bool TryStartPresenting(string userId, byte[] viewport)
+    {
+        lock (sync)
+        {
+            if (!members.ContainsKey(userId) || (presentation != null && presentation.UserId != userId))
+                return false;
+
+            presentation = new MemberPayload(userId, viewport);
+
+            isPresentingChanged = true;
+
+            return true;
+        }
+    }
+
+    // anyone may stop a presentation; nothing happens when this presenter has
+    // stopped already
+    public void StopPresenting(string presenterUserId)
+    {
+        lock (sync)
+        {
+            EndPresentation(presenterUserId);
+        }
+    }
+
+    public MemberPayload? GetPresentation()
+    {
+        lock (sync)
+        {
+            return presentation;
+        }
+    }
+
+    // dropped when nobody follows the member and the member does not present
     public void UpdateViewport(string userId, byte[] viewport)
     {
         lock (sync)
         {
-            if (members.TryGetValue(userId, out var leader) && GetFollowers(userId).Any())
+            if (presentation?.UserId == userId)
+            {
+                presentation = new MemberPayload(userId, viewport);
+
+                members[userId].PendingViewport = viewport;
+            }
+            else if (members.TryGetValue(userId, out var leader) && GetFollowers(userId).Any())
             {
                 leader.PendingViewport = viewport;
             }
@@ -275,7 +322,7 @@ public sealed class BoardSession(
 
                 if (member.PendingViewport != null)
                 {
-                    List<string> connectionIds = [.. GetFollowers(userId).Select(f => f.Member.ConnectionId)];
+                    List<string> connectionIds = [.. GetViewers(userId).Select(v => v.Member.ConnectionId)];
 
                     if (connectionIds.Count > 0)
                     {
@@ -295,10 +342,19 @@ public sealed class BoardSession(
                 member.AreFollowersChanged = false;
             }
 
-            if (users.Count == 0 && viewports.Count == 0 && followersUpdates.Count == 0)
-                return null;
+            var presentingUpdate = isPresentingChanged ? new PresentingUpdate(presentation) : null;
 
-            return new PresenceFrame(users, viewports, followersUpdates);
+            isPresentingChanged = false;
+
+            if (users.Count == 0
+                && viewports.Count == 0
+                && followersUpdates.Count == 0
+                && presentingUpdate == null)
+            {
+                return null;
+            }
+
+            return new PresenceFrame(users, viewports, followersUpdates, presentingUpdate);
         }
     }
 
@@ -517,6 +573,23 @@ public sealed class BoardSession(
         {
             leader.AreFollowersChanged = true;
         }
+    }
+
+    private void EndPresentation(string presenterUserId)
+    {
+        if (presentation?.UserId != presenterUserId)
+            return;
+
+        presentation = null;
+
+        isPresentingChanged = true;
+    }
+
+    private IEnumerable<SessionMember> GetViewers(string userId)
+    {
+        return presentation?.UserId == userId
+            ? members.Values.Where(m => m.Member.UserId != userId)
+            : GetFollowers(userId);
     }
 
     private IEnumerable<SessionMember> GetFollowers(string leaderUserId)
