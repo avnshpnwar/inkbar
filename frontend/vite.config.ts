@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
-import { defineConfig, type Plugin } from 'vite';
+import type { Plugin } from 'vite';
+import { defineConfig } from 'vitest/config';
 
 const backend = 'http://localhost:5000';
 
@@ -36,6 +37,8 @@ export default defineConfig({
   },
   // Excalidraw's largest chunk is 1.8 MB, and only the board page loads it
   build: { chunkSizeWarningLimit: 2000 },
+  // Node cannot load Excalidraw by itself, so the tests let Vite do it
+  test: { server: { deps: { inline: [/excalidraw/] } } },
   server: {
     port: 3000,
     // the same origin as in production, so development needs no CORS

@@ -212,7 +212,7 @@ Versions are the current ones, checked on 2026-12-12.
 | FD9 | **Ship all of Excalidraw's fonts. The image has no size limit** | Excalidraw gets a missing font from a public CDN, which breaks FN-6. The fonts are 14 MB, of which 13 MB is one font for Chinese and Japanese |
 | FD10 | **English only, with Excalidraw's own menus in the browser's language** | Translation can be added later. Until then it would only slow us down |
 | FD11 | **Everyone on a board has the same rights**: draw, present, rename, hide and restore | There are no accounts, so a board has no owner |
-| FD12 | **Vitest** for the tests, with our own small fakes | It uses our Vite setup, so it needs no configuration. Fakes we write ourselves behave like the real thing and are easy to read |
+| FD12 | **Vitest** for the tests, with our own small fakes | It uses our Vite setup. `happy-dom` imitates a browser for the one test file that needs Excalidraw. Fakes we write ourselves behave like the real thing and are easy to read |
 
 ---
 
@@ -276,8 +276,8 @@ it('shows what one person draws to the other', async () => {
 });
 ```
 
-The tests do not cover React components and Excalidraw itself. Those are checked in
-real browsers (section 9).
+How we merge other people's shapes is tested with the real Excalidraw code. React
+components and how the editor behaves are checked in real browsers (section 9).
 
 ---
 
