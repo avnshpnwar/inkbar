@@ -36,15 +36,20 @@ export interface BoardPeopleState {
   summonedBy: Member | null;
 }
 
-const nobody: BoardPeopleState = {
+const disconnectedState: BoardPeopleState = {
   isConnected: false,
   presenter: null,
   followers: [],
   summonedBy: null,
 };
 
-// The other people on the board: what they point at and look at, and what they see
-// of me. LiveBoard owns the connection and passes it on after each join.
+// The other people on the board. LiveBoard owns the connection, calls joined and
+// disconnected, and passes on what the server tells us.
+//
+// Presence   where everyone points, what they selected, and whether they are active.
+// Following  my view moves with one person, until I move it myself.
+// Summon     someone moves everyone's view to theirs, once.
+// Presenting everyone sees the presenter's view and cannot move it, until it ends.
 export class BoardPeople extends Observable<BoardPeopleState> {
   readonly #clock: Clock;
   readonly #tracker: ActivityTracker;
@@ -69,7 +74,7 @@ export class BoardPeople extends Observable<BoardPeopleState> {
   #sentViewport = '';
 
   constructor(clock: Clock) {
-    super(nobody);
+    super(disconnectedState);
     this.#clock = clock;
     this.#tracker = new ActivityTracker(clock, () => this.#requestUpdate());
   }
@@ -89,16 +94,7 @@ export class BoardPeople extends Observable<BoardPeopleState> {
   joined(connection: PeopleConnection, answer: PeopleAnswer) {
     if (connection !== this.#connection) this.#startOver(connection, answer.userId);
 
-    this.#members.clear();
-
-    for (const member of answer.members) {
-      if (!this.#myOldUserIds.has(member.userId)) this.#members.set(member.userId, member);
-    }
-
-    for (const userId of this.#presences.keys()) {
-      if (!this.#members.has(userId)) this.#presences.delete(userId);
-    }
-
+    this.#replaceMembers(answer.members);
     this.#setState({ isConnected: true });
     this.#showPeople();
 
@@ -124,7 +120,7 @@ export class BoardPeople extends Observable<BoardPeopleState> {
     this.#followedUserId = null;
     this.#view?.stopFollowing();
     this.#showPeople();
-    this.set(nobody);
+    this.set(disconnectedState);
   }
 
   receive(event: PeopleEvent) {
@@ -212,6 +208,18 @@ export class BoardPeople extends Observable<BoardPeopleState> {
     this.#sentViewport = '';
   }
 
+  #replaceMembers(members: readonly Member[]) {
+    this.#members.clear();
+
+    for (const member of members) {
+      if (!this.#myOldUserIds.has(member.userId)) this.#members.set(member.userId, member);
+    }
+
+    for (const userId of this.#presences.keys()) {
+      if (!this.#members.has(userId)) this.#presences.delete(userId);
+    }
+  }
+
   // The connection was lost for a moment while I presented.
   #continuePresenting(connection: PeopleConnection, oldUserId: string) {
     connection.stopPresenting(oldUserId);
@@ -273,7 +281,7 @@ export class BoardPeople extends Observable<BoardPeopleState> {
     const viewport = parseViewport(payload);
     const summonedBy = this.#members.get(userId);
 
-    if (viewport === null || summonedBy === undefined || this.#isPresenting()) return;
+    if (viewport === null || summonedBy === undefined || this.#isPresentation()) return;
 
     this.#view?.stopFollowing();
     this.#view?.showViewport(viewport);
@@ -283,19 +291,23 @@ export class BoardPeople extends Observable<BoardPeopleState> {
   #setPresenter(presentation: MemberPayload | null) {
     const member = presentation === null ? undefined : this.#members.get(presentation.userId);
 
-    if (presentation === null || member === undefined) {
-      this.#presenterViewport = null;
+    if (presentation === null || member === undefined) this.#presentationEnded();
+    else this.#presentationStarted(member, presentation.payload);
+  }
 
-      if (this.getSnapshot().presenter !== null) this.#setState({ presenter: null });
+  #presentationEnded() {
+    this.#presenterViewport = null;
 
-      return;
-    }
+    if (this.#isPresentation()) this.#setState({ presenter: null });
+  }
 
-    const isMe = member.userId === this.#myUserId;
+  #presentationStarted(presenter: Member, viewport: unknown) {
+    const isMe = presenter.userId === this.#myUserId;
 
-    this.#presenterViewport = isMe ? null : parseViewport(presentation.payload);
+    this.#presenterViewport = isMe ? null : parseViewport(viewport);
+    // viewers have not seen my view yet
     this.#sentViewport = '';
-    this.#setState({ presenter: { ...member, isMe }, summonedBy: null });
+    this.#setState({ presenter: { ...presenter, isMe }, summonedBy: null });
 
     if (!isMe) {
       this.#view?.stopFollowing();
@@ -305,10 +317,12 @@ export class BoardPeople extends Observable<BoardPeopleState> {
     this.#requestUpdate();
   }
 
-  #isPresenting(): boolean {
+  // by me or by someone else
+  #isPresentation(): boolean {
     return this.getSnapshot().presenter !== null;
   }
 
+  // someone else presents, so my view is theirs
   #isLocked(): boolean {
     return this.getSnapshot().presenter?.isMe === false;
   }
@@ -334,7 +348,7 @@ export class BoardPeople extends Observable<BoardPeopleState> {
 
     if (this.#isLocked()) {
       this.#keepPresenterViewport();
-    } else if (this.#isPresenting() || this.getSnapshot().followers.length > 0) {
+    } else if (this.#isPresentation() || this.getSnapshot().followers.length > 0) {
       this.#sendViewport(this.#view, this.#connection);
     }
   }
