@@ -1,0 +1,92 @@
+import { getVisibleSceneBounds, UserIdleState, zoomToFitBounds } from '@excalidraw/excalidraw';
+import type {
+  AppState,
+  Collaborator,
+  ExcalidrawImperativeAPI,
+  SocketId,
+} from '@excalidraw/excalidraw/types';
+import type { Activity, Person, Viewport } from '@/core/people';
+import type { BoardView } from '@/core/ports';
+
+const idleStates: Record<Activity, UserIdleState> = {
+  active: UserIdleState.ACTIVE,
+  idle: UserIdleState.IDLE,
+  away: UserIdleState.AWAY,
+};
+
+export class ExcalidrawView implements BoardView {
+  readonly #api: ExcalidrawImperativeAPI;
+
+  constructor(api: ExcalidrawImperativeAPI) {
+    this.#api = api;
+  }
+
+  getSelectedIds(): readonly string[] {
+    return Object.keys(this.#api.getAppState().selectedElementIds);
+  }
+
+  getViewport(): Viewport {
+    const [left, top, right, bottom] = getVisibleSceneBounds(this.#api.getAppState());
+
+    return { left, top, right, bottom };
+  }
+
+  showViewport({ left, top, right, bottom }: Viewport) {
+    const appState = this.#api.getAppState();
+    const { scrollX, scrollY, zoom } = zoomToFitBounds({
+      bounds: [left, top, right, bottom],
+      appState,
+      fitToViewport: true,
+    }).appState;
+
+    // every update is a change in the editor, which may ask for this view again
+    if (
+      scrollX === appState.scrollX &&
+      scrollY === appState.scrollY &&
+      zoom.value === appState.zoom.value
+    ) {
+      return;
+    }
+
+    this.#show({ scrollX, scrollY, zoom });
+  }
+
+  showPeople(people: readonly Person[]) {
+    this.#api.updateScene({
+      collaborators: new Map(
+        people.map((person) => [person.userId as SocketId, toCollaborator(person)]),
+      ),
+    });
+  }
+
+  stopFollowing() {
+    if (this.#api.getAppState().userToFollow !== null) this.#show({ userToFollow: null });
+  }
+
+  // they are drawn outside the board's element
+  closeWindows() {
+    this.#show({ openDialog: null, openMenu: null, openPopup: null, contextMenu: null });
+  }
+
+  // updateScene asks for the whole state, but only changes what it gets
+  #show(change: Partial<AppState>) {
+    this.#api.updateScene({ appState: change as AppState });
+  }
+}
+
+function toCollaborator({ name, isMe, presence }: Person): Collaborator {
+  const pointer = presence?.pointer ?? null;
+
+  return {
+    username: name,
+    isCurrentUser: isMe,
+    userState: idleStates[presence?.activity ?? 'active'],
+    selectedElementIds: Object.fromEntries(
+      (presence?.selectedIds ?? []).map((id): [string, true] => [id, true]),
+    ),
+    ...(pointer !== null && {
+      pointer: { x: pointer.x, y: pointer.y, tool: pointer.tool },
+      button: pointer.isPressed ? 'down' : 'up',
+    }),
+  };
+}

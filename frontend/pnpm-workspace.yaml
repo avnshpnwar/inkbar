@@ -1,0 +1,5 @@
+# Excalidraw 0.18 supports React 19, but its older Radix packages don't say so
+peerDependencyRules:
+  allowedVersions:
+    react: "19"
+    react-dom: "19"

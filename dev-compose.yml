@@ -1,0 +1,32 @@
+# Local runs only. The credentials below are for development, never production.
+services:
+  mysql:
+    image: mysql:8.4
+    command: --max-allowed-packet=64M
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: inkyard
+      MYSQL_USER: inkyard
+      MYSQL_PASSWORD: inkyard
+    ports:
+      - "3306:3306"
+    volumes:
+      - ./mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uinkyard", "-pinkyard"]
+      interval: 5s
+      retries: 20
+
+  inkyard:
+    build: .
+    image: inkbar:local
+    # the shutdown flush needs more than Docker's default of 10 s
+    stop_grace_period: 30s
+    ports:
+      - "8080:8080"
+    environment:
+      Database__Provider: MySql
+      Database__ConnectionString: Server=mysql;Database=inkyard;User ID=inkyard;Password=inkyard
+    depends_on:
+      mysql:
+        condition: service_healthy

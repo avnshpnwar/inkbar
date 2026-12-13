@@ -1,0 +1,168 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "files": { "includes": ["**", "!pnpm-lock.yaml", "!public", "!dist"] },
+  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 100, "lineEnding": "lf" },
+  "javascript": { "formatter": { "quoteStyle": "single" } },
+  "linter": {
+    "rules": {
+      "correctness": { "useExhaustiveDependencies": "error", "useHookAtTopLevel": "error" },
+      "suspicious": { "noExplicitAny": "error", "noConsole": "error" },
+      "style": { "noNonNullAssertion": "error", "useImportType": "error" }
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["src/core/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**/infra/**", "**/features/**", "**/ui/**", "**/app/**"],
+                    "message": "core may use only core."
+                  },
+                  {
+                    "group": [
+                      "react",
+                      "react-*",
+                      "react/*",
+                      "react-dom/*",
+                      "@mui/*",
+                      "@emotion/*",
+                      "lucide-react",
+                      "@excalidraw/*",
+                      "@microsoft/*"
+                    ],
+                    "message": "core has no libraries. Add an interface to core/ports.ts."
+                  }
+                ]
+              }
+            },
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "window": "core has no browser. Add an interface to core/ports.ts.",
+                  "document": "core has no browser. Add an interface to core/ports.ts.",
+                  "navigator": "core has no browser. Add an interface to core/ports.ts.",
+                  "localStorage": "core has no browser. Add an interface to core/ports.ts.",
+                  "fetch": "core has no network. Add an interface to core/ports.ts.",
+                  "setTimeout": "Use the Clock from core/ports.ts.",
+                  "setInterval": "Use the Clock from core/ports.ts."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/infra/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**/features/**", "**/ui/**", "**/app/**"],
+                    "message": "infra may use only core."
+                  },
+                  {
+                    "group": [
+                      "react",
+                      "react-*",
+                      "react/*",
+                      "react-dom/*",
+                      "@mui/*",
+                      "@emotion/*",
+                      "lucide-react",
+                      "@excalidraw/*"
+                    ],
+                    "message": "infra has no user interface."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/ui/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**/core/**", "**/infra/**", "**/features/**", "**/app/**"],
+                    "message": "ui knows nothing about boards. It may use only ui."
+                  },
+                  {
+                    "group": ["@excalidraw/*", "@microsoft/*"],
+                    "message": "Excalidraw belongs in features/board, SignalR in infra."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/features/home/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**/infra/**", "**/app/**", "**/features/board/**", "../board/**"],
+                    "message": "A feature may use only core, ui and itself."
+                  },
+                  {
+                    "group": ["@excalidraw/*", "@microsoft/*"],
+                    "message": "Excalidraw belongs in features/board, SignalR in infra."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/features/board/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**/infra/**", "**/app/**", "**/features/home/**", "../home/**"],
+                    "message": "A feature may use only core, ui and itself."
+                  },
+                  {
+                    "group": ["@microsoft/*"],
+                    "message": "SignalR belongs in infra."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
