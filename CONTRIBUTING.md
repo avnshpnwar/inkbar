@@ -125,12 +125,12 @@ fail on another. The MySQL tests are skipped unless you point them at a server:
 ```bash
 docker compose -f dev-compose.yml up -d mysql
 
-INKYARD_TEST_MYSQL="Server=localhost;User ID=root;Password=inkyard-root" \
+INKYARD_TEST_MYSQL="Server=localhost;User ID=root;Password=root" \
     dotnet test backend/InkYard.slnx
 ```
 
 In PowerShell, run
-`$env:INKYARD_TEST_MYSQL = "Server=localhost;User ID=root;Password=inkyard-root"`
+`$env:INKYARD_TEST_MYSQL = "Server=localhost;User ID=root;Password=root"`
 first. For MariaDB, use the same variable with a MariaDB 11.4 server. The tests
 create their own databases and remove them.
 

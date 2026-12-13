@@ -1,7 +1,7 @@
 namespace InkYard.Tests.Fakes;
 
 // a throwaway database on the server named by INKYARD_TEST_MYSQL, for example
-// "Server=localhost;User ID=root;Password=inkyard-root" with dev-compose.yml
+// "Server=localhost;User ID=root;Password=root" with dev-compose.yml
 public sealed class MySqlTestDatabase : IAsyncDisposable
 {
     public const string ENVIRONMENT_VARIABLE = "INKYARD_TEST_MYSQL";

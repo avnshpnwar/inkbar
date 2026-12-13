@@ -77,7 +77,7 @@ to save time.
 
 ```bash
 docker compose -f dev-compose.yml up -d mysql
-INKYARD_TEST_MYSQL="Server=localhost;User ID=root;Password=inkyard-root" \
+INKYARD_TEST_MYSQL="Server=localhost;User ID=root;Password=root" \
     dotnet test backend/InkYard.slnx
 ```
 

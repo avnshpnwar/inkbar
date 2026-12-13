@@ -4,7 +4,7 @@ services:
     image: mysql:8.4
     command: --max-allowed-packet=64M
     environment:
-      MYSQL_ROOT_PASSWORD: inkyard-root
+      MYSQL_ROOT_PASSWORD: root
       MYSQL_DATABASE: inkyard
       MYSQL_USER: inkyard
       MYSQL_PASSWORD: inkyard
@@ -19,6 +19,7 @@ services:
 
   inkyard:
     build: .
+    image: inkbar:local
     # the shutdown flush needs more than Docker's default of 10 s
     stop_grace_period: 30s
     ports:

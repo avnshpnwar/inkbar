@@ -80,7 +80,7 @@ dotnet test backend/InkYard.slnx
 docker compose -f dev-compose.yml up -d mysql
 
 # also run the MySQL tests against it (PowerShell: $env:INKYARD_TEST_MYSQL = "...")
-INKYARD_TEST_MYSQL="Server=localhost;User ID=root;Password=inkyard-root" dotnet test backend/InkYard.slnx
+INKYARD_TEST_MYSQL="Server=localhost;User ID=root;Password=root" dotnet test backend/InkYard.slnx
 
 # run locally (profile "http", port 5000, Development, dev MySQL above;
 # user-secrets load last and may point it elsewhere)
