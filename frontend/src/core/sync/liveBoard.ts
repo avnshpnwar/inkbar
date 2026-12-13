@@ -5,6 +5,7 @@ import type {
   BoardApi,
   BoardConnection,
   BoardConnector,
+  BoardEvents,
   BoardScreen,
   Clock,
   SavedPosition,
@@ -13,7 +14,7 @@ import type {
 import type { UserName } from '../userName';
 import { BoardFiles } from './boardFiles';
 import { BoardPeople } from './boardPeople';
-import { ElementSync } from './elementSync';
+import { ElementSync, type OutgoingChanges } from './elementSync';
 import { getReconnectDelay } from './reconnectDelay';
 
 const PUSH_INTERVAL_MS = 50;
@@ -40,8 +41,13 @@ export interface LiveBoardServices {
   clock: Clock;
 }
 
-// Keeps the editor and the server the same: sends, receives, reconnects, and knows
-// what is saved (docs/frontend.md section 7).
+// Keeps the editor and the server the same, and knows what is saved
+// (docs/frontend.md section 7). How it goes:
+//
+// 1. start    connects to the server.
+// 2. #join    gets what changed since this browser was last connected.
+// 3. #update  sends what is new here. It runs after every change in the editor.
+// 4. When the connection is lost, it waits a moment and begins again at 1.
 export class LiveBoard extends Observable<LiveBoardState> {
   readonly people: BoardPeople;
 
@@ -167,18 +173,12 @@ export class LiveBoard extends Observable<LiveBoardState> {
     this.#dropConnection();
 
     const attempt = this.#attempt;
-    const whenCurrent = (handle: () => void) => {
-      if (attempt === this.#attempt) handle();
-    };
 
     try {
-      const connection = await this.#services.boardConnector.connect(this.#boardId, {
-        onFrame: (frame) => whenCurrent(() => this.#whenJoined(() => this.#receiveFrame(frame))),
-        onSaved: (saved) => whenCurrent(() => this.#whenJoined(() => this.#receiveSaved(saved))),
-        onChangesRefused: () => whenCurrent(() => this.#setState({ hasRefusedChanges: true })),
-        onPeople: (event) => whenCurrent(() => this.#whenJoined(() => this.people.receive(event))),
-        onClosed: () => whenCurrent(() => this.#connectionLost()),
-      });
+      const connection = await this.#services.boardConnector.connect(
+        this.#boardId,
+        this.#createEvents(attempt),
+      );
 
       if (attempt !== this.#attempt) {
         connection.close();
@@ -191,6 +191,30 @@ export class LiveBoard extends Observable<LiveBoardState> {
     } catch (error) {
       if (attempt === this.#attempt) this.#connectionFailed(toBoardError(error));
     }
+  }
+
+  // What the server tells us. A connection that was replaced may still report
+  // something, which is ignored.
+  #createEvents(attempt: number): BoardEvents {
+    const isCurrent = () => attempt === this.#attempt;
+
+    return {
+      onFrame: (frame) => {
+        if (isCurrent()) this.#whenJoined(() => this.#receiveFrame(frame));
+      },
+      onSaved: (saved) => {
+        if (isCurrent()) this.#whenJoined(() => this.#receiveSaved(saved));
+      },
+      onPeople: (event) => {
+        if (isCurrent()) this.#whenJoined(() => this.people.receive(event));
+      },
+      onChangesRefused: () => {
+        if (isCurrent()) this.#setState({ hasRefusedChanges: true });
+      },
+      onClosed: () => {
+        if (isCurrent()) this.#connectionLost();
+      },
+    };
   }
 
   // Also called on an open connection that missed a frame.
@@ -285,7 +309,6 @@ export class LiveBoard extends Observable<LiveBoardState> {
     });
   }
 
-  // Sends what is new here, one message at a time.
   async #update() {
     const sync = this.#sync;
     const connection = this.#connection;
@@ -307,30 +330,33 @@ export class LiveBoard extends Observable<LiveBoardState> {
 
     if (changes.hasTooLarge) this.#setState({ hasRefusedChanges: true });
 
-    const isSaveWanted = this.#isSaveWanted;
-
     try {
-      if (changes.elements.length > 0) {
-        this.#isPushing = true;
-
-        const seq = await connection.pushElements(changes.elements);
-
-        if (connection !== this.#connection) return;
-
-        this.#isPushing = false;
-        this.#ownSeq = Math.max(this.#ownSeq, seq);
-        sync.confirm(changes);
-        this.editorChanged();
-      }
-
-      if (isSaveWanted && changes.isComplete) {
-        this.#isSaveWanted = false;
-        await connection.saveNow();
-      }
+      await this.#sendChanges(changes, sync, connection);
     } catch {
       if (connection === this.#connection) this.#connectionLost();
+    }
+  }
 
-      return;
+  // One message at a time. The next update sends what changed in the meantime.
+  async #sendChanges(changes: OutgoingChanges, sync: ElementSync, connection: BoardConnection) {
+    const isSaveWanted = this.#isSaveWanted;
+
+    if (changes.elements.length > 0) {
+      this.#isPushing = true;
+
+      const seq = await connection.pushElements(changes.elements);
+
+      if (connection !== this.#connection) return;
+
+      this.#isPushing = false;
+      this.#ownSeq = Math.max(this.#ownSeq, seq);
+      sync.confirm(changes);
+      this.editorChanged();
+    }
+
+    if (isSaveWanted && changes.isComplete) {
+      this.#isSaveWanted = false;
+      await connection.saveNow();
     }
 
     this.#updateStatus();
