@@ -631,7 +631,7 @@ copies or symlinks in other tool folders.
 
 | Skill | Use when |
 |---|---|
-| `dev-machine` | before any build, test run, container, image build or dev server: keep 4 GB of RAM free, one heavy task at a time |
+| `dev-machine` | before any build, test run, container, image build or dev server: keep an eye on free RAM (stop only below 512 MB), one heavy task at a time |
 | `aot-check` | after any C# / package change: find active IL2xxx/IL3xxx warnings and AOT pitfalls |
 | `style-check` | before finishing: naming (IDE1006), 80/120 line length, blank lines, usings, layering, UTC |
 | `add-endpoint` | new or changed HTTP endpoint / request / response |

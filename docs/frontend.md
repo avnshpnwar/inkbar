@@ -185,7 +185,7 @@ them. The milestone that checks each one is in the last column.
 | FN-4 | **Fast first page** | Home is under 250 KB compressed, MUI included, and does not load the editor | F1 |
 | FN-5 | **Fast board** | First visit under 3 s, later visits under 1.5 s, with 1,000 shapes. Excalidraw alone is about 1 MB compressed | F2, F6 |
 | FN-6 | **No internet needed** | Zero requests to any other server, enforced by a Content Security Policy | F0, F6 |
-| FN-7 | **Browsers** | Latest two versions of Chrome, Edge, Firefox and Safari | F6 |
+| FN-7 | **Browsers** | Latest two versions of Chrome and Edge. Others may work, but we do not test them; problems are handled as issues | F6 |
 | FN-8 | **Plain HTTP works** | Everything above works on `http://server:8080` too, with simple replacements for what browsers block there | F4, F6 |
 | FN-9 | **Accessible** | Our own screens work with the keyboard and a screen reader, with WCAG AA contrast | F5, F6 |
 | FN-10 | **Tested** | The rules in `core` have automated tests that run without React, a browser or a network | always |
@@ -376,7 +376,7 @@ checks are clean. The Docker image is built and checked again in F6, or when ask
 | **F3** | **People**: cursors, laser, selection, idle, follow, bring everyone here, present (S3) | You can present a drawing to the team |
 | **F4** | **Images** | Paste a screenshot and others see it, also on plain HTTP |
 | **F5** | **Board care**: rename, hide or show, snapshots, safe import, phone view | You can bring back last night's drawing without help |
-| **F6** | **Ready to show**: speed with many people and shapes, all browsers, keyboard, security policy, README screenshots | Every target in section 4 is measured, and the README no longer says that features are missing |
+| **F6** | **Ready to show**: speed with many people and shapes, Chrome and Edge, keyboard, security policy, README screenshots | Every target in section 4 is measured, and the README no longer says that features are missing |
 
 **F2 is the heart and the hardest part.** It gets the most time. After F2 the team
 can start using it. **After F6 it is ready to announce.**

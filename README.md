@@ -63,6 +63,11 @@ These are features of the server and its API. See
 
 A few things that may surprise you.
 
+**Browsers**
+
+- **Use Chrome or Edge.** We test only these two. Others may work; if something
+  doesn't, please open an issue.
+
 **Saving**
 
 - **Wait for the save icon before you close the tab.** It is grey when everything
