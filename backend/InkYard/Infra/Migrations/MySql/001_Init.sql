@@ -5,8 +5,10 @@ CREATE TABLE IF NOT EXISTS Boards (
     CreatedAt DATETIME(3) NOT NULL DEFAULT (UTC_TIMESTAMP(3)),
     UpdatedAt DATETIME(3) NOT NULL DEFAULT (UTC_TIMESTAMP(3)),
     LastActivityAt DATETIME(3) NOT NULL DEFAULT (UTC_TIMESTAMP(3)),
+    DeletedAt DATETIME(3) NULL,
     CONSTRAINT pk_boards PRIMARY KEY (Id),
     INDEX idx_boards_lastactivityat (LastActivityAt),
+    INDEX idx_boards_deletedat (DeletedAt),
     FULLTEXT INDEX ft_boards_name (Name)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 
