@@ -150,7 +150,7 @@ something: where a field came from, or what just changed.
 | FE-1 | **Landing page** that explains create, share, draw together, with an animation | |
 | FE-2 | **Create a board** with a name and the choice to hide it from search | FR1 |
 | FE-3 | **Search as you type** from an icon that opens into a field. Hidden boards never appear | FR1b, **S1** |
-| FE-4 | **Recent boards** in their own view: the last 20 opened in this browser, hidden ones included. They stay until the browser's data is cleared. Removing one from the list does not delete it | |
+| FE-4 | **Recent boards** in their own view: the last 20 opened in this browser, hidden ones included. They stay until the browser's data is cleared. A board the server no longer has is removed when it is opened. Removing one from the list does not delete it | |
 | FE-5 | **Enter a name once.** It is remembered on this computer and can be changed on the home page | FR3 |
 | FE-6 | **Open a board by link.** A wrong link, a full board and a busy server each get their own clear message and a way forward | FR2 |
 | FE-7 | **Share from the home page**: right after creating a board, and from each board's menu. If the browser forbids copying, the link is shown selected | |

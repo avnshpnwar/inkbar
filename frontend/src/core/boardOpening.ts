@@ -37,7 +37,12 @@ export class BoardOpening extends Observable<BoardOpeningState> {
       this.#recentBoards.add(board);
       this.set({ status: 'open', board, scene });
     } catch (error) {
-      this.set({ status: 'failed', error: toBoardError(error) });
+      const boardError = toBoardError(error);
+
+      // the server deleted it, so the list on the home page must not offer it again
+      if (boardError.reason === 'notFound') this.#recentBoards.remove(this.#boardId);
+
+      this.set({ status: 'failed', error: boardError });
     }
   }
 }
