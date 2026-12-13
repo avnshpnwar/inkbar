@@ -1,3 +1,4 @@
+import { BoardManager } from '@/core/boardManager';
 import { BoardSearch } from '@/core/boardSearch';
 import { RecentBoards } from '@/core/recentBoards';
 import { UserName } from '@/core/userName';
@@ -10,13 +11,15 @@ export function createServices() {
   const clock = new BrowserClock();
   const store = new BrowserStore();
   const boardApi = new HttpBoardApi();
+  const recentBoards = new RecentBoards(store, clock);
 
   return {
     boardApi,
     boardConnector: new SignalRBoardConnector(),
     clock,
+    boardManager: new BoardManager(boardApi, recentBoards),
     boardSearch: new BoardSearch(boardApi, clock),
-    recentBoards: new RecentBoards(store, clock),
+    recentBoards,
     userName: new UserName(store),
   };
 }

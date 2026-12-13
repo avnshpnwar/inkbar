@@ -132,6 +132,26 @@ describe('drawing together', () => {
   });
 });
 
+describe('the name and the search setting', () => {
+  it('change for everyone on the board', async () => {
+    const ann = await openBoard(server, clock);
+
+    await server.updateBoard(server.board.id, { name: 'Roadmap', isSearchable: false });
+
+    expect(ann.board.getSnapshot().board).toMatchObject({ name: 'Roadmap', isSearchable: false });
+  });
+
+  it('are correct again after reconnecting', async () => {
+    const ann = await openBoard(server, clock);
+
+    ann.board.networkLost();
+    await server.updateBoard(server.board.id, { name: 'Roadmap', isSearchable: false });
+    await clock.advance(FIRST_RECONNECT + MOMENT);
+
+    expect(ann.board.getSnapshot().board).toMatchObject({ name: 'Roadmap', isSearchable: false });
+  });
+});
+
 describe('a lost connection', () => {
   it('sends what was drawn offline after reconnecting', async () => {
     const ann = await openBoard(server, clock);

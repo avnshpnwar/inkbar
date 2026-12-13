@@ -29,6 +29,13 @@ export class RecentBoards extends Observable<readonly RecentBoard[]> {
     this.#save([opened, ...this.#loadWithout(id)].slice(0, MAX_RECENT_BOARDS));
   }
 
+  // The board keeps its place in the list. One that is not in it is not added.
+  update({ id, name, isSearchable }: Board) {
+    const boards = parse(this.#store.get(STORE_KEY));
+
+    this.#save(boards.map((board) => (board.id === id ? { ...board, name, isSearchable } : board)));
+  }
+
   remove(boardId: string) {
     this.#save(this.#loadWithout(boardId));
   }

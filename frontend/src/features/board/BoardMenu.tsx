@@ -1,16 +1,32 @@
 import { MainMenu } from '@excalidraw/excalidraw';
-import { House } from 'lucide-react';
+import { Eye, EyeOff, History, House, Pencil } from 'lucide-react';
 
 interface BoardMenuProps {
+  isSearchable: boolean;
   onHome: () => void;
+  onRename: () => void;
+  onToggleSearch: () => void;
+  onSnapshots: () => void;
 }
 
 // Excalidraw's default menu without its links to GitHub, X and Discord.
-export function BoardMenu({ onHome }: BoardMenuProps) {
+export function BoardMenu(props: BoardMenuProps) {
+  const { isSearchable, onHome, onRename, onToggleSearch, onSnapshots } = props;
+
   return (
     <MainMenu>
       <MainMenu.Item icon={<House />} onSelect={onHome}>
         Home
+      </MainMenu.Item>
+      <MainMenu.Separator />
+      <MainMenu.Item icon={<Pencil />} onSelect={onRename}>
+        Rename board
+      </MainMenu.Item>
+      <MainMenu.Item icon={isSearchable ? <EyeOff /> : <Eye />} onSelect={onToggleSearch}>
+        {isSearchable ? 'Hide from search' : 'Show in search'}
+      </MainMenu.Item>
+      <MainMenu.Item icon={<History />} onSelect={onSnapshots}>
+        Snapshots
       </MainMenu.Item>
       <MainMenu.Separator />
       <MainMenu.DefaultItems.LoadScene />

@@ -1,4 +1,4 @@
-import type { BoardScene, SceneElements } from '../board';
+import type { Board, BoardScene, SceneElements } from '../board';
 import { type BoardError, toBoardError } from '../boardError';
 import { Observable } from '../observable';
 import type {
@@ -22,6 +22,8 @@ const PUSH_INTERVAL_MS = 50;
 export type SaveStatus = 'saved' | 'saving' | 'offline';
 
 export interface LiveBoardState {
+  // the name and the search setting, which anyone can change at any time
+  board: Board;
   // the whole board, including what others drew
   saveStatus: SaveStatus;
   // what was drawn in this browser and is not in the database yet
@@ -80,19 +82,20 @@ export class LiveBoard extends Observable<LiveBoardState> {
   // where the server put the newest change of this browser
   #ownSeq = 0;
 
-  constructor(boardId: string, openedScene: BoardScene, services: LiveBoardServices) {
+  constructor(board: Board, openedScene: BoardScene, services: LiveBoardServices) {
     super({
+      board,
       saveStatus: 'saved',
       hasUnsavedWork: false,
       hasRefusedChanges: false,
       imageError: null,
       error: null,
     });
-    this.#boardId = boardId;
+    this.#boardId = board.id;
     this.#services = services;
     this.#openedScene = openedScene;
     this.people = new BoardPeople(services.clock);
-    this.#files = new BoardFiles(boardId, services.boardApi, services.clock, {
+    this.#files = new BoardFiles(board.id, services.boardApi, services.clock, {
       onChanged: () => this.editorChanged(),
       onRefused: (imageError) => this.#setState({ imageError }),
     });
@@ -211,6 +214,9 @@ export class LiveBoard extends Observable<LiveBoardState> {
       onChangesRefused: () => {
         if (isCurrent()) this.#setState({ hasRefusedChanges: true });
       },
+      onBoardUpdated: (changes) => {
+        if (isCurrent()) this.#setState({ board: { ...this.getSnapshot().board, ...changes } });
+      },
       onClosed: () => {
         if (isCurrent()) this.#connectionLost();
       },
@@ -242,6 +248,8 @@ export class LiveBoard extends Observable<LiveBoardState> {
       this.#ownSeq = 0;
     }
 
+    if (this.#hasJoinedBefore) void this.#refreshBoard(connection);
+
     this.#savedSeq = answer.savedSeq;
     this.#isJoined = true;
     this.#hasJoinedBefore = true;
@@ -256,6 +264,17 @@ export class LiveBoard extends Observable<LiveBoardState> {
     for (const handle of waitingEvents) this.#whenJoined(handle);
 
     void this.#update();
+  }
+
+  // It may have been renamed or hidden while this browser was offline.
+  async #refreshBoard(connection: BoardConnection) {
+    try {
+      const board = await this.#services.boardApi.getBoard(this.#boardId);
+
+      if (connection === this.#connection) this.#setState({ board });
+    } catch {
+      // the drawing matters more, so the old name stays until the next change
+    }
   }
 
   #loadScene(): Promise<BoardScene> {
@@ -443,6 +462,7 @@ export class LiveBoard extends Observable<LiveBoardState> {
 
     // components should not render again for every shape that arrives
     if (
+      next.board !== current.board ||
       next.saveStatus !== current.saveStatus ||
       next.hasUnsavedWork !== current.hasUnsavedWork ||
       next.hasRefusedChanges !== current.hasRefusedChanges ||

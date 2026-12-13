@@ -28,7 +28,7 @@ export async function openBoard(
 
   userName.change(name);
 
-  const board = new LiveBoard(server.board.id, scene, {
+  const board = new LiveBoard(server.board, scene, {
     boardApi: server,
     boardConnector: server,
     userName,

@@ -6,7 +6,6 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import type { SceneElements } from '@/core/board';
 import type { Pointer } from '@/core/people';
 import type { BoardScreen } from '@/core/ports';
-import { BoardMenu } from './BoardMenu';
 import { ExcalidrawEditor } from './excalidrawEditor';
 import { ExcalidrawFiles } from './excalidrawFiles';
 import { restoreShapes } from './excalidrawShapes';
@@ -17,13 +16,13 @@ interface BoardEditorProps {
   elements: SceneElements;
   // shows the drawing, but cannot be used
   isLocked: boolean;
-  onHome: () => void;
   // the editor shows the elements and can be changed from now on
   onReady: (screen: BoardScreen) => void;
   onChange: () => void;
   onPointerChange: (pointer: Pointer) => void;
   // null when the person stopped following
   onFollow: (userId: string | null) => void;
+  menu: ReactNode;
   // next to the help button
   footer: ReactNode;
   // next to the people on the board
@@ -31,8 +30,8 @@ interface BoardEditorProps {
 }
 
 export function BoardEditor(props: BoardEditorProps) {
-  const { elements, isLocked, onHome, onReady, onChange, onPointerChange, onFollow } = props;
-  const { footer, topRight } = props;
+  const { elements, isLocked, onReady, onChange, onPointerChange, onFollow } = props;
+  const { menu, footer, topRight } = props;
   const { colorScheme } = useColorScheme();
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const api = useRef<ExcalidrawImperativeAPI | null>(null);
@@ -92,7 +91,7 @@ export function BoardEditor(props: BoardEditorProps) {
         }
         renderTopRightUI={() => <>{topRight}</>}
       >
-        <BoardMenu onHome={onHome} />
+        {menu}
         <Footer>
           <div style={{ marginInlineStart: 'auto', display: 'flex', gap: 8 }}>{footer}</div>
         </Footer>

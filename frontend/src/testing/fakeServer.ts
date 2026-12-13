@@ -1,4 +1,12 @@
-import type { Board, BoardFile, BoardScene, BoardSearchItem, SceneElements } from '@/core/board';
+import type {
+  Board,
+  BoardChanges,
+  BoardFile,
+  BoardScene,
+  BoardSearchItem,
+  BoardSnapshot,
+  SceneElements,
+} from '@/core/board';
 import { BoardError } from '@/core/boardError';
 import type { Member } from '@/core/people';
 import type {
@@ -22,7 +30,7 @@ interface StoredShape {
 // One board on a server in memory. Several browsers can connect to it, and a test can
 // break it in the ways a real server and network break.
 export class FakeServer implements BoardApi, BoardConnector {
-  readonly board: Board = { id: 'board-1', name: 'Sprint plan', isSearchable: true };
+  board: Board = { id: 'board-1', name: 'Sprint plan', isSearchable: true };
   readonly files = new Map<string, BoardFile>();
   // every message with shapes that arrived
   readonly pushes: SceneElements[] = [];
@@ -36,6 +44,7 @@ export class FakeServer implements BoardApi, BoardConnector {
   joinError: BoardError | null = null;
   uploadError: BoardError | null = null;
   searchItems: BoardSearchItem[] = [];
+  snapshots: BoardSnapshot[] = [];
   uploadCount = 0;
   connectCount = 0;
 
@@ -173,6 +182,29 @@ export class FakeServer implements BoardApi, BoardConnector {
     this.#ensureReachable();
 
     return this.board;
+  }
+
+  async updateBoard(_boardId: string, changes: BoardChanges): Promise<Board> {
+    this.#ensureReachable();
+    this.board = { ...this.board, ...changes };
+
+    for (const { events } of this.#connections) events.onBoardUpdated(this.board);
+
+    return this.board;
+  }
+
+  async getSnapshots(): Promise<BoardSnapshot[]> {
+    this.#ensureReachable();
+
+    return this.snapshots;
+  }
+
+  async restoreSnapshot(_boardId: string, snapshotId: string): Promise<string> {
+    this.#ensureReachable();
+
+    if (!this.snapshots.some(({ id }) => id === snapshotId)) throw new BoardError('notFound');
+
+    return 'restored board';
   }
 
   async getScene(): Promise<BoardScene> {

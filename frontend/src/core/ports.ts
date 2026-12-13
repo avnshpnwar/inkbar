@@ -1,8 +1,10 @@
 import type {
   Board,
+  BoardChanges,
   BoardFile,
   BoardScene,
   BoardSearchItem,
+  BoardSnapshot,
   SceneElement,
   SceneElements,
 } from './board';
@@ -12,6 +14,11 @@ import type { Member, Person, Presence, Viewport } from './people';
 export interface BoardApi {
   createBoard(name: string, isSearchable: boolean): Promise<Board>;
   getBoard(boardId: string): Promise<Board>;
+  updateBoard(boardId: string, changes: BoardChanges): Promise<Board>;
+  // the newest first
+  getSnapshots(boardId: string): Promise<BoardSnapshot[]>;
+  // returns the id of the new board
+  restoreSnapshot(boardId: string, snapshotId: string): Promise<string>;
   getScene(boardId: string): Promise<BoardScene>;
   // sending the same file again does nothing
   uploadFile(boardId: string, file: BoardFile): Promise<void>;
@@ -53,6 +60,8 @@ export interface BoardEvents {
   // every change up to this position is in the database
   onSaved(saved: SavedPosition): void;
   onChangesRefused(): void;
+  // someone renamed the board, for example
+  onBoardUpdated(changes: BoardChanges): void;
   onPeople(event: PeopleEvent): void;
   // not called after close
   onClosed(): void;

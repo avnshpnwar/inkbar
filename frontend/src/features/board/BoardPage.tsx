@@ -1,11 +1,12 @@
 import Box from '@mui/material/Box';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
+import { getBoardPath } from '@/core/board';
+import type { BoardManager } from '@/core/boardManager';
 import { BoardOpening } from '@/core/boardOpening';
 import type { RecentBoards } from '@/core/recentBoards';
 import type { LiveBoardServices } from '@/core/sync/liveBoard';
 import { MAX_USER_NAME_LENGTH } from '@/core/userName';
-import { APP_NAME } from '@/ui/appName';
 import { LoadingPage } from '@/ui/LoadingPage';
 import { NameDialog } from '@/ui/NameDialog';
 import { useObservable } from '@/ui/useObservable';
@@ -14,10 +15,12 @@ import { LiveEditor } from './LiveEditor';
 
 export interface BoardPageProps extends LiveBoardServices {
   boardId: string;
+  boardManager: BoardManager;
   recentBoards: RecentBoards;
 }
 
-export function BoardPage({ boardId, recentBoards, ...services }: BoardPageProps) {
+export function BoardPage(props: BoardPageProps) {
+  const { boardId, boardManager, recentBoards, ...services } = props;
   const { boardApi, userName } = services;
   const navigate = useNavigate();
   const [boardOpening] = useState(() => new BoardOpening(boardId, boardApi, recentBoards));
@@ -46,12 +49,13 @@ export function BoardPage({ boardId, recentBoards, ...services }: BoardPageProps
 
   return (
     <Box component="main" sx={{ height: '100dvh' }}>
-      <title>{`${state.board.name} - ${APP_NAME}`}</title>
       <LiveEditor
-        boardId={boardId}
+        openedBoard={state.board}
         scene={state.scene}
         services={services}
+        boardManager={boardManager}
         onHome={() => navigate('/')}
+        onOpenBoard={(newBoardId) => navigate(getBoardPath(newBoardId))}
       />
     </Box>
   );

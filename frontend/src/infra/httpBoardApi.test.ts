@@ -28,6 +28,27 @@ it('creates a board', async () => {
   });
 });
 
+it('changes only what was asked for', async () => {
+  const fakeFetch = answerWith(Response.json({}));
+
+  await api.updateBoard('board-1', { isSearchable: false });
+
+  expect(fakeFetch).toHaveBeenCalledWith('/api/boards/board-1', {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: '{"isSearchable":false}',
+  });
+});
+
+it('returns the new board when a snapshot is restored', async () => {
+  const fakeFetch = answerWith(Response.json({ id: 'board-2' }));
+
+  expect(await api.restoreSnapshot('board-1', 'snapshot-1')).toBe('board-2');
+  expect(fakeFetch).toHaveBeenCalledWith('/api/boards/board-1/snapshots/snapshot-1/restore', {
+    method: 'POST',
+  });
+});
+
 it('keeps special characters in the search text', async () => {
   const fakeFetch = answerWith(Response.json({ items: [] }));
   const { signal } = new AbortController();

@@ -1,5 +1,5 @@
 import { type HubConnection, HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
-import type { SceneElements } from '@/core/board';
+import type { BoardChanges, SceneElements } from '@/core/board';
 import { BoardError, type BoardErrorReason } from '@/core/boardError';
 import type { Member, Presence, Viewport } from '@/core/people';
 import type {
@@ -60,6 +60,7 @@ class SignalRBoardConnection implements BoardConnection {
 
     hub.on('Elements', (frame: SceneFrame) => events.onFrame(frame));
     hub.on('Saved', (saved: SavedPosition) => events.onSaved(saved));
+    hub.on('BoardUpdated', (changes: BoardChanges) => events.onBoardUpdated(changes));
     hub.on('MemberJoined', (member: Member) => events.onPeople({ type: 'joined', member }));
     hub.on('MemberLeft', ({ userId }: { userId: string }) =>
       events.onPeople({ type: 'left', userId }),

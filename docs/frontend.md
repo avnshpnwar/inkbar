@@ -29,8 +29,8 @@ When two goals conflict, the higher one wins:
 
 1. **Never lose a drawing.** Not on bad Wi-Fi, not on a server restart.
 2. **The canvas comes first.** The board page is Excalidraw as it is, using the
-   whole window. We add two small icons (present, save) and nothing else. Managing
-   a board happens on the home page.
+   whole window. We add two small icons (present, save) and a few items in
+   Excalidraw's own menu, and nothing else. Managing a board happens in that menu.
 3. **Work without internet.** The browser talks to our server and nobody else.
 4. **Be easy to change.** Someone new can find the right file in a minute.
 
@@ -81,12 +81,8 @@ There are two pages. Everything else is a small dialog.
 - **Then the same dialog shows the link**, with **Copy link** and **Open board**.
   This is where sharing happens. Inside a board, people can copy the address from
   the browser.
-- **The `:` menu on a board** holds everything about managing it: copy link, rename,
-  hide or show in search, snapshots, and remove from this list. Boards in the
-  search results get the same menu in F5, without the last item. Until then a click
-  opens the board. A hidden board is not
-  in the results, so it is shown again from the recent list. Opening its link puts
-  it there.
+- **The `:` menu on a recent board** has copy link and remove from this list. The list
+  belongs to this browser, so nothing on the home page changes a board for others.
 
 ### Board (`/board/<id>`)
 
@@ -106,7 +102,15 @@ There are two pages. Everything else is a small dialog.
 |---|---|---|
 | **Present** | Next to `?` | Opens a menu with two choices, below |
 | **Save** | Next to `?` | Shows whether everything is saved. A click saves now |
-| **Home** | One item in Excalidraw's own menu | Goes back to the home page |
+| **Home** | Excalidraw's own menu | Goes back to the home page |
+| **Rename board** | Excalidraw's own menu | Changes the name for everyone |
+| **Hide from search** or **Show in search** | Excalidraw's own menu | Changes it for everyone. A hidden board is shown again here, so the link is always enough |
+| **Snapshots** | Excalidraw's own menu | Lists the nightly copies. Restoring one opens it as a new board, and this board stays as it is |
+
+Snapshots are here and not on the home page, because only someone who sees the drawing
+knows what is missing. The browser's back button returns to the first board.
+
+The browser tab shows the board's name, cut after about 30 characters.
 
 `(A)(B)(C)` are the people on the board, shown by Excalidraw itself. A
 click on one follows that person. While someone follows me, a small eye with their
@@ -162,8 +166,8 @@ something: where a field came from, or what just changed.
 | FE-14 | **Bring everyone here**, once | FR7 |
 | FE-15 | **Present**: lock everyone's view to mine until I stop. People who join later are included. It ends by itself when the presenter leaves, and anyone else can end it after confirming twice | **S3** |
 | FE-16 | **Images**: paste, drop or pick one. Others see a placeholder, then the image. A failed upload says why | FR8 |
-| FE-17 | **Rename** a board, and **hide or show** it in search at any time, from its menu on the home page | FR1a |
-| FE-18 | **Snapshots**, from the same menu: list them and restore one into a new board, which then opens | FR11 |
+| FE-17 | **Rename** a board, and **hide or show** it in search at any time, from the menu on the board page. People on the board see both changes at once | FR1a |
+| FE-18 | **Snapshots**, from the menu on the board page: list them and restore one into a new board, which then opens | FR11 |
 | FE-19 | **Export and import** with Excalidraw's own menu. Importing asks before it replaces everyone's drawing | |
 | FE-20 | **Light and dark theme**, following the computer until the user chooses | |
 | FE-21 | **Phones are view only**, with a short note that says so | |

@@ -1,4 +1,11 @@
-import type { Board, BoardFile, BoardScene, BoardSearchItem } from '@/core/board';
+import type {
+  Board,
+  BoardChanges,
+  BoardFile,
+  BoardScene,
+  BoardSearchItem,
+  BoardSnapshot,
+} from '@/core/board';
 import { BoardError, type BoardErrorReason } from '@/core/boardError';
 import type { BoardApi } from '@/core/ports';
 
@@ -25,6 +32,25 @@ export class HttpBoardApi implements BoardApi {
 
   getBoard(boardId: string): Promise<Board> {
     return send<Board>(`/boards/${encodeURIComponent(boardId)}`);
+  }
+
+  updateBoard(boardId: string, changes: BoardChanges): Promise<Board> {
+    return send<Board>(`/boards/${encodeURIComponent(boardId)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(changes),
+    });
+  }
+
+  getSnapshots(boardId: string): Promise<BoardSnapshot[]> {
+    return send<BoardSnapshot[]>(`/boards/${encodeURIComponent(boardId)}/snapshots`);
+  }
+
+  async restoreSnapshot(boardId: string, snapshotId: string): Promise<string> {
+    const path = `/boards/${encodeURIComponent(boardId)}/snapshots/${encodeURIComponent(snapshotId)}`;
+    const { id } = await send<{ id: string }>(`${path}/restore`, { method: 'POST' });
+
+    return id;
   }
 
   getScene(boardId: string): Promise<BoardScene> {

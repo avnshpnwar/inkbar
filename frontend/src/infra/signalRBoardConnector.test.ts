@@ -48,6 +48,7 @@ const events = {
   onFrame: vi.fn<BoardEvents['onFrame']>(),
   onSaved: vi.fn<BoardEvents['onSaved']>(),
   onChangesRefused: vi.fn<BoardEvents['onChangesRefused']>(),
+  onBoardUpdated: vi.fn<BoardEvents['onBoardUpdated']>(),
   onPeople: vi.fn<BoardEvents['onPeople']>(),
   onClosed: vi.fn<BoardEvents['onClosed']>(),
 };
@@ -160,6 +161,15 @@ describe('events from the server', () => {
 
     expect(events.onFrame).toHaveBeenCalledWith(frame);
     expect(events.onSaved).toHaveBeenCalledWith(saved);
+  });
+
+  it('passes on a new name', async () => {
+    const changes = { name: 'Roadmap', isSearchable: true };
+
+    await connect();
+    hub.sendEvent('BoardUpdated', changes);
+
+    expect(events.onBoardUpdated).toHaveBeenCalledWith(changes);
   });
 
   it('reports a refused change', async () => {

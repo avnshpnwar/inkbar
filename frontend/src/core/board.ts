@@ -1,9 +1,24 @@
 export const MAX_BOARD_NAME_LENGTH = 100;
 
+const MAX_SHORT_NAME_LENGTH = 30;
+
 export interface Board {
   id: string;
   name: string;
   isSearchable: boolean;
+}
+
+// a missing value stays as it is
+export interface BoardChanges {
+  name?: string;
+  isSearchable?: boolean;
+}
+
+// The drawing as it was one night.
+export interface BoardSnapshot {
+  id: string;
+  takenAt: string;
+  elementCount: number;
 }
 
 export interface BoardSearchItem {
@@ -36,6 +51,19 @@ export interface BoardScene {
   epoch: string;
   seq: number;
   elements: SceneElements;
+}
+
+// for the title of the browser tab
+export function shortenBoardName(name: string): string {
+  // whole characters, because an emoji counts as two in a string
+  const characters = [...name];
+
+  if (characters.length <= MAX_SHORT_NAME_LENGTH) return name;
+
+  return `${characters
+    .slice(0, MAX_SHORT_NAME_LENGTH - 3)
+    .join('')
+    .trimEnd()}...`;
 }
 
 export function getBoardPath(boardId: string): string {
