@@ -5,19 +5,21 @@ import { useEffect, useState } from 'react';
 import { type Board, type BoardScene, shortenBoardName } from '@/core/board';
 import { toBoardError } from '@/core/boardError';
 import type { BoardManager } from '@/core/boardManager';
-import type { BoardScreen } from '@/core/ports';
 import { LiveBoard, type LiveBoardServices } from '@/core/sync/liveBoard';
 import { useObservable } from '@/ui/useObservable';
 import { type BoardDialog, BoardDialogs } from './BoardDialogs';
-import { BoardEditor } from './BoardEditor';
+import { BoardEditor, type EditorScreen } from './BoardEditor';
 import { BoardFailure } from './BoardFailure';
 import { BoardMenu } from './BoardMenu';
 import { FollowerCount } from './FollowerCount';
 import { focusEditor } from './focusEditor';
+import { isPhone } from './isPhone';
 import { LeaveGuard } from './LeaveGuard';
+import { OpenFileDialog } from './OpenFileDialog';
 import { PresentationBar } from './PresentationBar';
 import { PresentButton } from './PresentButton';
 import { SaveButton } from './SaveButton';
+import { useFileOpening } from './useFileOpening';
 import { usePageActivity } from './usePageActivity';
 
 const NOTICE_MS = 4_000;
@@ -36,11 +38,13 @@ export function LiveEditor(props: LiveEditorProps) {
   const { openedBoard, scene, services, boardManager, onHome, onOpenBoard } = props;
   const [liveBoard] = useState(() => new LiveBoard(openedBoard, scene, services));
   const { people } = liveBoard;
-  const [screen, setScreen] = useState<BoardScreen | null>(null);
+  const [screen, setScreen] = useState<EditorScreen | null>(null);
   const { board, error, saveStatus, hasRefusedChanges, imageError } = useObservable(liveBoard);
-  const { presenter, summonedBy } = useObservable(people);
+  const { presenter, summonedBy, otherCount } = useObservable(people);
   const [dialog, setDialog] = useState<BoardDialog | null>(null);
   const [notice, setNotice] = useState('');
+  const [isViewOnly] = useState(isPhone);
+  const [isPhoneNoteOpen, setIsPhoneNoteOpen] = useState(isViewOnly);
   const [isNoticeOpen, setIsNoticeOpen] = useState(false);
   const isPresentation = presenter !== null;
   const isLocked = presenter !== null && !presenter.isMe;
@@ -74,6 +78,10 @@ export function LiveEditor(props: LiveEditorProps) {
     setIsNoticeOpen(true);
   };
 
+  const fileOpening = useFileOpening(screen?.editor ?? null, !isLocked && !isViewOnly, () =>
+    showNotice('There is no drawing in this file.'),
+  );
+
   // the menu changes when the server tells everyone
   const toggleSearch = async () => {
     try {
@@ -106,10 +114,11 @@ export function LiveEditor(props: LiveEditorProps) {
           onStop={() => people.stopPresenting(presenter.userId)}
         />
       )}
-      <Box inert={isLocked} sx={{ flex: 1, minHeight: 0 }}>
+      <Box inert={isLocked} onDropCapture={fileOpening.handleDrop} sx={{ flex: 1, minHeight: 0 }}>
         <BoardEditor
           elements={scene.elements}
           isLocked={isLocked}
+          isViewOnly={isViewOnly}
           onReady={setScreen}
           onChange={() => liveBoard.editorChanged()}
           onPointerChange={(pointer) => people.pointerChanged(pointer)}
@@ -117,12 +126,14 @@ export function LiveEditor(props: LiveEditorProps) {
           menu={
             <BoardMenu
               isSearchable={board.isSearchable}
+              canEdit={!isViewOnly}
               onHome={onHome}
               onRename={() => setDialog('rename')}
               onToggleSearch={toggleSearch}
               onCopy={() => setDialog('copy')}
               onSnapshots={() => setDialog('snapshots')}
               onDelete={() => setDialog('delete')}
+              onOpenFile={fileOpening.openFile}
             />
           }
           footer={
@@ -143,6 +154,19 @@ export function LiveEditor(props: LiveEditorProps) {
         onNotice={showNotice}
         onClose={closeDialog}
       />
+      {fileOpening.drawing !== null && (
+        <OpenFileDialog
+          drawing={fileOpening.drawing}
+          otherCount={otherCount}
+          onReplace={fileOpening.replaceWith}
+          onClose={fileOpening.cancel}
+        />
+      )}
+      <Snackbar open={isPhoneNoteOpen} anchorOrigin={{ vertical: 'top', horizontal: 'center' }}>
+        <Alert severity="info" onClose={() => setIsPhoneNoteOpen(false)}>
+          On a phone you can only look at the board. Use a tablet or a computer to draw.
+        </Alert>
+      </Snackbar>
       <Snackbar
         open={isNoticeOpen}
         message={notice}

@@ -3,7 +3,7 @@
 
 import type { AppState } from '@excalidraw/excalidraw/types';
 import { describe, expect, it, vi } from 'vitest';
-import { restoreShapes, ShapeMerger, type Shapes } from './excalidrawShapes';
+import { replaceShapes, restoreShapes, ShapeMerger, type Shapes } from './excalidrawShapes';
 
 // Excalidraw looks at a canvas while it loads, and the imitation has none.
 vi.hoisted(() => {
@@ -145,5 +145,27 @@ describe('opening a saved drawing', () => {
     const back = createRectangle('back', { index: 'a1' as Shapes[number]['index'] });
 
     expect(restoreShapes([...front, ...back]).map(({ id }) => id)).toEqual(['back', 'front']);
+  });
+});
+
+describe('replacing the drawing with a file', () => {
+  it('deletes the old shapes for everyone', () => {
+    const oldShapes = createRectangle('old', { version: 4 });
+    const newShapes = createRectangle('new');
+
+    const [old, added] = replaceShapes(oldShapes, newShapes);
+
+    expect(old).toMatchObject({ id: 'old', isDeleted: true, version: 5 });
+    expect(added).toMatchObject({ id: 'new', isDeleted: false });
+  });
+
+  it('brings a shape back that was changed or deleted after the file was saved', () => {
+    const savedShapes = createRectangle('box', { version: 3, width: 100 });
+    const currentShapes = createRectangle('box', { version: 8, width: 500, isDeleted: true });
+
+    const shapes = replaceShapes(currentShapes, savedShapes);
+
+    expect(shapes).toHaveLength(1);
+    expect(shapes[0]).toMatchObject({ id: 'box', isDeleted: false, width: 100, version: 9 });
   });
 });

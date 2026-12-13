@@ -9,6 +9,7 @@ import TextField from '@mui/material/TextField';
 import { type SubmitEvent, useState } from 'react';
 import { isSameBoardName } from '@/core/board';
 import { toBoardError } from '@/core/boardError';
+import { OtherPeopleAlert } from './OtherPeopleAlert';
 
 interface DeleteBoardDialogProps {
   boardName: string;
@@ -49,13 +50,7 @@ export function DeleteBoardDialog(props: DeleteBoardDialogProps) {
             The link stops working at once, and you cannot undo this. Only the person who runs the
             server can bring the board back, for a limited time.
           </DialogContentText>
-          {otherCount > 0 && (
-            <Alert severity="warning" sx={{ mt: 2 }}>
-              {otherCount === 1
-                ? '1 other person is on this board now.'
-                : `${otherCount} other people are on this board now.`}
-            </Alert>
-          )}
+          <OtherPeopleAlert otherCount={otherCount} />
           <DialogContentText sx={{ mt: 2, mb: 1, overflowWrap: 'anywhere' }}>
             To confirm, type the name of the board: <strong>{boardName}</strong>
           </DialogContentText>

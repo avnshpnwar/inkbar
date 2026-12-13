@@ -108,6 +108,7 @@ There are two pages. Everything else is a small dialog.
 | **Copy board** | Excalidraw's own menu | Asks for a name and whether to hide the copy, like **Create board**, and then shows the link of the copy. People on this board are not told |
 | **Snapshots** | Excalidraw's own menu | Lists the nightly copies. Restoring one opens it as a new board, and this board stays as it is |
 | **Delete board** | Excalidraw's own menu, last | Asks to type the board's name, and says how many other people are on the board. Then it is gone for everyone |
+| **Open** | Excalidraw's own menu, or Ctrl+O, or dropping a file on the board | Replaces the drawing with the one in the file, for everyone. Asks first, unless the board is empty, and says how many other people are on it. Undo brings the old drawing back. A photo is added as an image |
 
 Snapshots are here and not on the home page, because only someone who sees the drawing
 knows what is missing. The browser's back button returns to the first board.
@@ -116,6 +117,10 @@ knows what is missing. The browser's back button returns to the first board.
 drawing, and it leaves their recent boards. Someone who was offline sees it when they are
 back. After that, the link shows "Board not found". There is no undo in the app; whoever
 runs the server can bring the board back for 30 days (architecture.md, D18).
+
+**On a phone**, the board can be moved and zoomed but not changed, and a note says so.
+The menu still works, and the phone follows presentations. A phone is a touch screen
+whose shorter side is under 600 pixels.
 
 The browser tab shows the board's name, cut after about 30 characters.
 
@@ -177,7 +182,7 @@ something: where a field came from, or what just changed.
 | FE-17a | **Copy a board** into a new one with its own link, for example a hidden one for fewer people | FR1c |
 | FE-17b | **Delete a board** for everyone, after typing its name. People on the board are told at once | FR1d |
 | FE-18 | **Snapshots**, from the menu on the board page: list them and restore one into a new board, which then opens | FR11 |
-| FE-19 | **Export and import** with Excalidraw's own menu. Importing asks before it replaces everyone's drawing | |
+| FE-19 | **Export and import** with Excalidraw's own menu. Opening a file asks before it replaces everyone's drawing | |
 | FE-20 | **Light and dark theme**, following the computer until the user chooses | |
 | FE-21 | **Phones are view only**, with a short note that says so | |
 
@@ -317,9 +322,9 @@ flowchart LR
 4. **Reconnecting** waits a random 0–5 s first, then longer each time, so a
    restarted server isn't hit by everyone at once. After joining we send every
    shape that is newer here than on the server.
-5. **Shapes that disappear without being deleted**, for example when someone opens a
-   file, come back from the server. Nothing is ever deleted for everyone unless
-   someone deletes it. Until F5, opening a file therefore adds to the board.
+5. **Shapes that disappear without being deleted** come back from the server. Nothing is
+   ever deleted for everyone unless someone deletes it. Opening a file therefore marks
+   the old shapes as deleted, which can be undone.
 6. **Order.** Two people who add a shape at the same moment get the same place in the
    order, and Excalidraw then moves one. Only the browser that last changed that shape
    sends the move.

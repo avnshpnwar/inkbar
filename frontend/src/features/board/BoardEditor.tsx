@@ -12,12 +12,21 @@ import { restoreShapes } from './excalidrawShapes';
 import { ExcalidrawView } from './excalidrawView';
 import { HelpWithoutLinks } from './HelpWithoutLinks';
 
+// opening a file goes through useFileOpening
+const uiOptions = { canvasActions: { loadScene: false } };
+
+export interface EditorScreen extends BoardScreen {
+  editor: ExcalidrawEditor;
+}
+
 interface BoardEditorProps {
   elements: SceneElements;
   // shows the drawing, but cannot be used
   isLocked: boolean;
+  // can be moved and zoomed, but not changed
+  isViewOnly: boolean;
   // the editor shows the elements and can be changed from now on
-  onReady: (screen: BoardScreen) => void;
+  onReady: (screen: EditorScreen) => void;
   onChange: () => void;
   onPointerChange: (pointer: Pointer) => void;
   // null when the person stopped following
@@ -30,7 +39,7 @@ interface BoardEditorProps {
 }
 
 export function BoardEditor(props: BoardEditorProps) {
-  const { elements, isLocked, onReady, onChange, onPointerChange, onFollow } = props;
+  const { elements, isLocked, isViewOnly, onReady, onChange, onPointerChange, onFollow } = props;
   const { menu, footer, topRight } = props;
   const { colorScheme } = useColorScheme();
   const [isHelpOpen, setIsHelpOpen] = useState(false);
@@ -73,11 +82,12 @@ export function BoardEditor(props: BoardEditorProps) {
         autoFocus
         // Excalidraw's view mode still lets people move around, so LiveEditor also
         // keeps the pointer and the focus out
-        {...(isLocked && { viewModeEnabled: true })}
+        {...((isLocked || isViewOnly) && { viewModeEnabled: true })}
         handleKeyboardGlobally={!isLocked}
         // shows the laser pointer in the toolbar
         isCollaborating
         aiEnabled={false}
+        UIOptions={uiOptions}
         // web pages inside a board need other servers, which nginx.conf blocks
         validateEmbeddable={false}
         // by default "Browse libraries" sends excalidraw.com the link to this board

@@ -3,7 +3,8 @@ import type { OrderedExcalidrawElement } from '@excalidraw/excalidraw/element/ty
 import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types';
 import type { SceneElement, SceneElements } from '@/core/board';
 import type { SceneEditor } from '@/core/ports';
-import { ShapeMerger } from './excalidrawShapes';
+import type { Drawing } from './drawingFile';
+import { replaceShapes, ShapeMerger } from './excalidrawShapes';
 
 export class ExcalidrawEditor implements SceneEditor {
   readonly #api: ExcalidrawImperativeAPI;
@@ -28,6 +29,21 @@ export class ExcalidrawEditor implements SceneEditor {
     if (merged === null) return;
 
     this.#api.updateScene({ elements: merged, captureUpdate: CaptureUpdateAction.NEVER });
+  }
+
+  isEmpty(): boolean {
+    return this.#api.getSceneElements().length === 0;
+  }
+
+  // for everyone, and it can be undone
+  replaceDrawing({ shapes, images }: Drawing) {
+    this.#api.addFiles(Object.values(images));
+    this.#api.updateScene({
+      elements: replaceShapes(this.#api.getSceneElementsIncludingDeleted(), shapes),
+      appState: { selectedElementIds: {} },
+      captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+    });
+    this.#api.scrollToContent(this.#api.getSceneElements(), { fitToContent: true });
   }
 
   isUnfinished(element: SceneElement): boolean {

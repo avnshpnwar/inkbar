@@ -111,6 +111,9 @@ A few things that may surprise you.
 
 **Boards**
 
+- **Opening a file replaces the drawing for everyone.** Inkbar asks first, and you can
+  undo it.
+- **Phones can only look.** Use a tablet or a computer to draw.
 - **Recent boards are kept in your browser,** not on the server. Clearing the
   browser's data empties the list, but the boards still exist. Keep the link of a
   board that is hidden from search: there is no other way to find it.

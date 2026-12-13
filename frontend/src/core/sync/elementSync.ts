@@ -99,8 +99,8 @@ export class ElementSync {
     }
   }
 
-  // True when the editor lost or replaced shapes by itself, for example by opening a
-  // file. Shapes are never deleted for everyone because of that.
+  // True when the editor lost or replaced shapes by itself. Shapes are never deleted for
+  // everyone because of that.
   isBehindServer(): boolean {
     const local = this.#getLocalElements();
 

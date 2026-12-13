@@ -1,4 +1,9 @@
-import { reconcileElements, restoreElements } from '@excalidraw/excalidraw';
+import {
+  bumpVersion,
+  newElementWith,
+  reconcileElements,
+  restoreElements,
+} from '@excalidraw/excalidraw';
 import type { RemoteExcalidrawElement } from '@excalidraw/excalidraw/data/reconcile';
 import type { OrderedExcalidrawElement } from '@excalidraw/excalidraw/element/types';
 import type { AppState } from '@excalidraw/excalidraw/types';
@@ -22,6 +27,28 @@ export function restoreShapes(elements: SceneElements): Shapes {
   }
 
   return restored;
+}
+
+// The old shapes are deleted and not just left out, or they would come back from the
+// server. A file saved from this board has shapes with the same ids, and those must be
+// newer than the ones here.
+export function replaceShapes(oldShapes: Shapes, newShapes: Shapes): Shapes {
+  const oldById = new Map(oldShapes.map((shape) => [shape.id, shape]));
+  const newIds = new Set(newShapes.map((shape) => shape.id));
+
+  const deleted = oldShapes
+    .filter((shape) => !newIds.has(shape.id))
+    .map((shape) => (shape.isDeleted ? shape : newElementWith(shape, { isDeleted: true })));
+
+  const added = newShapes.map((shape) => {
+    const old = oldById.get(shape.id);
+
+    return old === undefined
+      ? shape
+      : bumpVersion({ ...shape }, Math.max(shape.version, old.version));
+  });
+
+  return [...deleted, ...added];
 }
 
 // Two people who add a shape at the same moment get the same place in the order.
