@@ -159,6 +159,22 @@ describe('following', () => {
     expect(view.viewport).toEqual(annsView);
   });
 
+  it('stops following when that person leaves', () => {
+    view.isFollowing = true;
+    people.follow(bob.userId);
+    people.receive({ type: 'left', userId: bob.userId });
+
+    expect(view.isFollowing).toBe(false);
+  });
+
+  it('keeps following when someone else leaves', () => {
+    view.isFollowing = true;
+    people.follow(bob.userId);
+    people.receive({ type: 'left', userId: cleo.userId });
+
+    expect(view.isFollowing).toBe(true);
+  });
+
   it('sends my view only when someone follows me', async () => {
     people.editorChanged();
     await clock.advance(MOMENT);

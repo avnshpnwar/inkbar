@@ -234,6 +234,11 @@ export class BoardPeople extends Observable<BoardPeopleState> {
     this.#members.delete(userId);
     this.#presences.delete(userId);
 
+    if (userId === this.#followedUserId) {
+      this.#followedUserId = null;
+      this.#view?.stopFollowing();
+    }
+
     if (this.getSnapshot().presenter?.userId === userId) this.#setPresenter(null);
 
     this.#showPeople();
