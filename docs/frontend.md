@@ -1,7 +1,7 @@
 # Inkbar: Frontend Plan
 
 Status: **agreed design; all milestones, F0 to F6, are done** (see
-[requirements-status.md](requirements-status.md)). Last updated 2026-12-13.
+[requirements-status.md](requirements-status.md)). Last updated 2026-12-15.
 
 The tables show where each item stands: 🟢 done, 🟡 in progress or not measured
 yet, 🔴 not started or missed its target.
@@ -128,8 +128,9 @@ whose shorter side is under 600 pixels.
 The browser tab shows the board's name, cut after about 30 characters.
 
 `(A)(B)(C)` are the people on the board, shown by Excalidraw itself. A
-click on one follows that person. While someone follows me, a small eye with their
-number appears next to them, and its tooltip has the names.
+click on one follows that person, until I move my view or they leave. While someone
+follows me, a small eye with their number appears next to them, and its tooltip has
+the names.
 
 **The save icon** (Lucide `save`):
 
@@ -177,7 +178,7 @@ something: where a field came from, or what just changed.
 | FE-10 | **Reconnect by itself** after a network drop or server restart, and send what I drew meanwhile | FR4 | 🟢 |
 | FE-11 | **Warn when leaving** while changes are not in the database yet, and save at once (section 7) | **S2** | 🟢 |
 | FE-12 | **See others**: cursor with name, laser pointer, selection, idle state | FR5 | 🟢 |
-| FE-13 | **Follow** someone's view, stop by moving my own, and see who follows me | FR6 | 🟢 |
+| FE-13 | **Follow** someone's view, stop by moving my own, and see who follows me. It also stops when that person leaves | FR6 | 🟢 |
 | FE-14 | **Bring everyone here**, once | FR7 | 🟢 |
 | FE-15 | **Present**: lock everyone's view to mine until I stop. People who join later are included. It ends by itself when the presenter leaves, and anyone else can end it after confirming twice | **S3** | 🟢 |
 | FE-16 | **Images**: paste, drop or pick one. Others see a placeholder, then the image. A failed upload says why | FR8 | 🟢 |

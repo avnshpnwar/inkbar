@@ -1,7 +1,7 @@
 # Inkbar: Backend Architecture and Collaboration Contract
 
 Status: **agreed design; M0 to M6 are done, M7 is in progress** (see
-[requirements-status.md](requirements-status.md)). Last updated 2026-12-13.
+[requirements-status.md](requirements-status.md)). Last updated 2026-12-15.
 
 The tables show where each item stands: 🟢 done, 🟡 in progress or not measured
 yet, 🔴 not started or missed its target.
@@ -126,8 +126,9 @@ A target stays 🟡 until the load test in M7 has measured it.
     busy board with 2–3k elements is 2–5 MB as raw UTF-8.
 - **Database**: autosave is staggered per board. At design load that's about
   5 small transactions per second.
-- **Measured** at design load (2 CPUs, 2 GB, MariaDB 11.4, a quarter of the
-  members active, 2 minutes): p95 edit latency 157 ms, 26,000 frames/s,
+- **An earlier run** at design load, faster than the results that count for
+  NFR4 (README, Performance), used 2 CPUs, 2 GB, MariaDB 11.4, a quarter of the
+  members active, for 2 minutes: p95 edit latency 157 ms, 26,000 frames/s,
   318 MB of memory, no disconnects. CPU was at its limit, so more members need
   more CPU, not more memory. At 500 connections it used 155% of 200%.
 
@@ -213,6 +214,8 @@ BoardSession
   PendingSends    broadcasts that not every client has taken yet
   ResidentBytes   sum of Data lengths + fixed overhead per entry
   LastActivityAt  last edit, join or leave
+  ActivityWrittenAt  Boards.LastActivityAt, as far as this session knows: read
+                  on load, updated after a confirmed write or save
   IsEvicted       set once under the lock; an evicted session is never used
                   again
   IsDeleted       set once when someone deletes the board; nobody can join or
@@ -289,9 +292,10 @@ backend/
 │   │   │                                BoardService, BoardPersistenceService,
 │   │   │                                BoardFileService, CollabService,
 │   │   │                                BoardBroadcastService, SnapshotService,
-│   │   │                                MaintenanceService
+│   │   │                                MaintenanceService, BoardMetrics
 │   │   ├── Exceptions/                  ProblemException
-│   │   └── Utils/                       CoreConstants, TimeIt, ElementReader
+│   │   └── Utils/                       CoreConstants, TimeIt, ElementReader,
+│   │                                    SnapshotCodec
 │   ├── Infra/
 │   │   ├── Repositories/                BoardRepository, BoardFileRepository,
 │   │   │                                BoardSnapshotRepository (shared logic),
@@ -302,8 +306,8 @@ backend/
 │   │   ├── Migrations/{MySql,Sqlite}/NNN_Name.sql
 │   │   ├── Maintenance/                 BroadcastWorker, PersistenceWorker,
 │   │   │                                NightlyMaintenanceWorker (thin timers)
-│   │   ├── Exceptions/
-│   │   └── Utils/Migrators/             DatabaseMigrator, IMigrationDialect,
+│   │   └── Utils/                       DatabaseHealthCheck, BoardMemoryHealthCheck
+│   │       └── Migrators/               DatabaseMigrator, IMigrationDialect,
 │   │                                    MySqlMigrationDialect, SqliteMigrationDialect
 │   ├── Api/
 │   │   ├── Controllers/                 BoardGroup, BoardFileGroup, SnapshotGroup,
@@ -357,7 +361,7 @@ Dependency rules (in addition to `AGENTS.md`):
 | GET | `/boards/search?q=&page=&pageSize=` | `200 { items: [ { id, name, updatedAt } ], page, pageSize }`. `400` if `q` has no words. `page` starts at 1, maximum 1000. `pageSize` defaults to 20, maximum 50. |
 | GET | `/boards/{id}/scene` | `200 { epoch, seq, elements: [ ...raw ] }` (gzip by nginx), `404`, or `503` (busy) |
 | PUT | `/boards/{id}/files/{fileId}` | Raw bytes, `Content-Type` = mime. `201` new, `200` already present (even on a full board), `400` empty body or invalid `fileId`, `404`, `413` too large (file or board total), `415` mime type not allowed |
-| GET | `/boards/{id}/files/{fileId}` | Bytes with `Cache-Control: public, max-age=31536000, immutable`, `ETag`, `404` |
+| GET | `/boards/{id}/files/{fileId}` | Bytes with `Cache-Control: public, max-age=31536000, immutable`, `ETag`; `400` invalid `fileId`, or `404` |
 | GET | `/boards/{id}/snapshots` | `200 [ { id, takenAt, elementCount } ]`, newest first, or `404` |
 | POST | `/boards/{id}/snapshots/{snapshotId}/restore` | `201 { id: newBoardId }`, or `404` |
 | GET | `/version` | Build version |
@@ -444,8 +448,10 @@ A message over `MaxReceiveMessageBytes` closes the connection without an
 | `Error` | `{ code, message }` | Rejected input or failed join |
 
 When a leader leaves, its followers receive `MemberLeft` and the server drops
-their follow. When a presenter leaves, the presentation ends. The server does not
-stop anyone from drawing during a presentation: the frontend locks the view.
+their follow. There is no separate event: a client that followed the leader
+clears its follow on `MemberLeft`, without calling `Unfollow`. When a presenter
+leaves, the presentation ends. The server does not stop anyone from drawing
+during a presentation: the frontend locks the view.
 
 ### 7.3 Join flow
 
@@ -545,7 +551,7 @@ store a `Guid` as a BLOB.
 | IsSearchable | TINYINT(1) | Search filters on it |
 | CreatedAt | DATETIME(3) | Set once at creation. Informational for the API and DBAs; the UUIDv7 encodes the same time, but not readably |
 | UpdatedAt | DATETIME(3) | Last saved **content** change (written in the same transaction as the element upserts). Used for snapshot detection and shown in search results. Kept on the board so the nightly job reads only `Boards`, not millions of element rows |
-| LastActivityAt | DATETIME(3) | Last edit, join or rename. Used **only** for 730-day retention. Indexed. A join writes it only if the stored value is more than 1 hour old, so reconnect storms don't cause write storms |
+| LastActivityAt | DATETIME(3) | Last edit, join or rename. Used **only** for 730-day retention. Indexed. A join writes it only if the stored value is more than 1 hour old. The session remembers that value (5.3), so other joins don't touch the database and don't wait for a running save. It remembers only a confirmed write, so after a failed one the next join writes again |
 | DeletedAt | DATETIME(3) NULL | When someone deleted the board, otherwise `NULL`. Indexed. Setting it back to `NULL` brings the board back (D18) |
 
 **BoardElements**: primary key `(BoardId, ElementId)`, clustered per board, so
@@ -600,7 +606,7 @@ each one matches the start of a word:
 ```sql
 SELECT Id, Name, IsSearchable, CreatedAt, UpdatedAt, LastActivityAt
 FROM Boards
-WHERE IsSearchable = 1 AND MATCH (Name) AGAINST (@query IN BOOLEAN MODE)
+WHERE IsSearchable = 1 AND DeletedAt IS NULL AND MATCH (Name) AGAINST (@query IN BOOLEAN MODE)
 ORDER BY MATCH (Name) AGAINST (@query IN BOOLEAN MODE) DESC, LastActivityAt DESC
 LIMIT @limit OFFSET @offset;
 -- @query = '+revenge* +sith*'
@@ -634,8 +640,10 @@ default `unicode61` tokenizer: no stopwords, case-insensitive. The query
 quotes each word, adds `*` and joins them with `AND`: `"revenge"* AND "sith"*`.
 
 - The repository updates `BoardNameSearch` in the same transaction as
-  `Boards` on create, rename and delete. There are no triggers, because the migrator
-  splits scripts on `;`.
+  `Boards` on create, rename and removal for good. A board that is only marked
+  deleted keeps its row, so it can be found again once it is brought back; search
+  skips it until then. There are no triggers, because the migrator splits scripts
+  on `;`.
 - Results differ slightly from MySQL (no stopwords, no minimum length).
   That's an accepted consequence of using each engine's defaults.
 
@@ -716,7 +724,7 @@ holds the logic, and each database contributes small parts:
 | `I<Thing>Sql` implementations | SQL text only (upserts, batch deletes, paging) |
 | `IDbErrorClassifier` | Which `DbException`s are retryable (deadlock, lock timeout), and which are a duplicate key (an upload of a file the board already has) |
 | `IMigrationDialect` | Migrations table, migration lock (`GET_LOCK` on MySQL, none on SQLite) |
-| `IBoardSearchDialect` | Builds the full-text query string from the words (MySQL `+a* +b*` without unindexed words, or the last word when none is left; FTS5 `"a"* AND "b"*`). Keeps a separate search table in sync on create, rename and delete (SQLite) |
+| `IBoardSearchDialect` | Builds the full-text query string from the words (MySQL `+a* +b*` without unindexed words, or the last word when none is left; FTS5 `"a"* AND "b"*`). Keeps a separate search table in sync on create, rename and removal for good (SQLite) |
 | `Infra/Migrations/<Db>/` | Migration scripts. The migrator fails fast if folders differ. |
 
 `Extensions/DatabaseExtension.cs` holds the **only** provider `switch`. The
@@ -827,10 +835,15 @@ Edge cases that **must** have tests:
 - A deleted board cannot be joined, also when it was being loaded at that
   moment. Its last changes are still saved.
 
+**Activity**
+- Joins within the hour don't write the activity time again, and a failed write
+  is tried again by the next join.
+
 **Follow / summon / present**
 - Viewport goes only to followers. Following yourself, or a user on another
   board, is rejected.
-- When a leader leaves, its followers are cleared.
+- When a leader leaves, its followers are cleared, on the server and in their
+  own client.
 - Only one member presents at a time. Everyone else gets the viewport, and so
   does a member who joins later. It ends when the presenter leaves, and a late
   stop does not end the next presentation.
@@ -873,7 +886,7 @@ Edge cases that **must** have tests:
 - Two SignalR clients: A pushes and B receives a frame. The join, reconnect
   and delta flows work end to end.
 
-Not tested: `Program.cs`, log formatters, Swagger, plain DTOs. Native AOT is
+Not tested: `Program.cs`, log output, Swagger, plain DTOs. Native AOT is
 covered by the `aot-check` skill and a real AOT publish in CI.
 
 **Load test** (`Inkbar.LoadTest`): N boards × M bots. A share of them
@@ -920,7 +933,7 @@ throwaway database, because the boards it creates stay there.
   - A Content Security Policy on the pages: the browser may only talk to this
     server. Web pages cannot be embedded in a board.
   - gzip for static assets, and long-term caching for hashed asset files.
-  - `client_max_body_size` matches `Files:MaxFileBytes`.
+  - `client_max_body_size` is 6 MB: `Files:MaxFileBytes` (5 MB) with headroom.
 - **Self-hosted Excalidraw assets**: the frontend must bundle Excalidraw's
   fonts and assets and set `EXCALIDRAW_ASSET_PATH`. By default the package
   loads them from a public CDN, which the organization's network blocks.

@@ -26,8 +26,10 @@ How to run Inkbar for your team and keep it healthy. To just try it, use the
 | Database | SQLite (built in), MariaDB 11.4+ or MySQL 8.4+ |
 
 **How big?** CPU is the limit, not memory. In our
-[load test](../README.md#performance), 2 CPUs ran 500 people comfortably and
-1,000 people at the limit. If drawing feels slow with many people, add CPU.
+[load test](../README.md#performance), 2 CPUs were at their limit with both 500
+and 1,000 people, and at 1,000 edits arrived later than our target. If drawing
+feels slow with many people, add CPU. If the container has less than 4 GB, also
+lower `Residency__MaxResidentBytes` (see [Settings](#settings)).
 
 **Run exactly one copy.** An open board lives in the memory of one server. With
 two copies, people on the same board would not see each other.
@@ -74,8 +76,8 @@ load test used MariaDB.
    and `$` have a special meaning here.
 
    ```ini
-   DB_PASSWORD=change-me
-   DB_ROOT_PASSWORD=change-me-too
+   DB_PASSWORD=changeMe
+   DB_ROOT_PASSWORD=changeMeToo
    ```
 
 2. Create `compose.mariadb.yml`:
@@ -210,21 +212,29 @@ This works while people are drawing:
 
 ```bash
 docker compose -f compose.mariadb.yml exec -T db \
-    sh -c 'mariadb-dump --single-transaction --hex-blob -uroot -p"$MARIADB_ROOT_PASSWORD" inkbar' \
+    sh -c 'mariadb-dump --max-allowed-packet=1G --single-transaction --hex-blob -uroot -p"$MARIADB_ROOT_PASSWORD" inkbar' \
     > inkbar-backup.sql
 ```
 
 Check that the last line of the file says `Dump completed`.
+
+**Never restore a file without that line.** It is incomplete, and restoring it
+can empty tables without showing an error.
 
 To restore, which **replaces all current boards**:
 
 ```bash
 docker compose -f compose.mariadb.yml stop inkbar
 docker compose -f compose.mariadb.yml exec -T db \
-    sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" inkbar' \
+    sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" -e "SET GLOBAL max_allowed_packet = 1073741824" &&
+           mariadb --max-allowed-packet=1G -uroot -p"$MARIADB_ROOT_PASSWORD" inkbar' \
     < inkbar-backup.sql
 docker compose -f compose.mariadb.yml start inkbar
 ```
+
+The 1 GB packet limit is needed because a large snapshot takes twice its size in
+the backup file. The server goes back to its own limit when the database
+restarts.
 
 **On Windows**, run the backup and restore commands in WSL or Git Bash, not in
 PowerShell, which can damage the files. In Git Bash, run
@@ -288,19 +298,21 @@ curl -X POST http://localhost:8080/api/boards/BOARD_ID/snapshots/SNAPSHOT_ID/res
 
    With MariaDB, use `-f compose.mariadb.yml` instead.
 
-The server saves all boards before it stops. Connections drop for a few seconds.
+The server saves unsaved changes before it stops. Connections drop for a few seconds.
 
 **Always give the container 30 seconds to stop.** The compose files do this with
 `stop_grace_period`. With plain Docker, use `--stop-timeout 30`. Docker's default
-of 10 seconds can cut off the last save.
+of 10 seconds can cut off the last save. On MariaDB and MySQL, tens of thousands
+of unsaved shapes can take longer than 30 seconds to save. Docker then stops the
+server before it has saved them all, so update when few people are drawing.
 
 ## Monitoring
 
 | Address | Meaning |
 |---|---|
 | `/health/live` | The process is running |
-| `/health/ready` | The database answers. The text is `Degraded` while saves are failing or open boards use too much memory |
-| `/api/version` | The version that is running |
+| `/health/ready` | The database answers; if it doesn't, the status is `503`. The text is `Degraded`, still with `200`, while saves are failing or open boards use too much memory |
+| `/api/version` | The version that is running. It is empty for an image you built with the commands in this guide; `git rev-parse --short HEAD` in the folder you built from shows it then |
 
 ```bash
 docker compose -f dev-compose-sqlite.yml logs -f inkbar
@@ -310,6 +322,11 @@ Inkbar logs one plain-text line per entry: the time in UTC, the level, the
 category, then the message and any exception. Two things look different: nginx's
 warnings and errors, and a crash at startup, which prints its stack trace over
 several lines. Logs hold ids and counts, never drawings.
+
+**Keep logs private.** Request lines contain board ids, and a board's id is the
+key to it: anyone who can read the logs can open those boards. nginx's warnings
+also contain people's IP addresses.
+
 If you watch only one thing, watch for `Saving board ... failed`: the
 changes are still in memory and will be retried, but they are not safe yet.
 
@@ -452,4 +469,5 @@ run `OPTIMIZE TABLE Boards;`, and restart Inkbar. SQLite has no such limit.
 
 Still stuck? Open an
 [issue](https://github.com/avnshpnwar/inkbar/issues) with
-your version, your database and the log lines. Remove passwords first.
+your version, your database and the log lines. Remove passwords, board ids and
+IP addresses first.

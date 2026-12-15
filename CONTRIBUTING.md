@@ -42,7 +42,7 @@ terms as any other change, as long as they follow
 |---|---|
 | **Try it and tell us** what was confusing, on a board or in the [hosting guide](docs/operations.md) | Everyone |
 | **The frontend**: React + `@excalidraw/excalidraw`. Start with the [plan](docs/frontend.md) and [liveBoard.test.ts](frontend/src/core/sync/liveBoard.test.ts) | React developers |
-| **Runtime metrics**: boards in memory, people, save failures (FR13a) | .NET developers |
+| **The 6,000-person load test** (NFR3), which our laptop was too small to run | People with bigger machines |
 | **Less CPU per person**: CPU is the limit today, not memory | People who enjoy profiling |
 
 [requirements-status.md](docs/requirements-status.md) lists everything that is

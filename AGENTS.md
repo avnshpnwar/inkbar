@@ -159,13 +159,15 @@ backend/Inkbar/
 │   │                      (IBoardRepository, IBoardBroadcaster, ...)
 │   ├── Services/          use-case services (BoardService, BoardRegistry, ...)
 │   ├── Exceptions/        ProblemException (carries HttpStatusCode)
-│   └── Utils/             CoreConstants (ExceptionDataKey), TimeIt
+│   └── Utils/             CoreConstants (ExceptionDataKey), TimeIt,
+│                          ElementReader, SnapshotCodec
 ├── Infra/                 <- outer ring: adapters implementing Core/Plugins
 │   ├── Repositories/      shared repositories, I<Thing>Sql, IDbErrorClassifier,
 │   │                      IBoardSearchDialect, *Row.cs, MySql/ and Sqlite/ parts
 │   ├── Migrations/{MySql,Sqlite}/NNN_Name.sql
 │   ├── Maintenance/       BackgroundService workers (timers only; logic in Core)
-│   └── Utils/Migrators/   DatabaseMigrator, IMigrationDialect, <Db>MigrationDialect
+│   └── Utils/             health checks
+│       └── Migrators/     DatabaseMigrator, IMigrationDialect, <Db>MigrationDialect
 ├── Api/                   <- outer ring: HTTP and SignalR adapters
 │   ├── Controllers/       *Group.cs: route groups + *ApiHandler static handlers
 │   ├── Hubs/              BoardHub, BoardBroadcaster (implements IBoardBroadcaster)
@@ -585,7 +587,7 @@ internal static class BoardApiHandler
   tracking, eviction, limits, seq/delta joins, follow and summon, SQL
   behaviour, search, validation, provider selection. docs/architecture.md
   section 12 lists the required edge cases. Do not chase a coverage number,
-  and do not test `Program.cs`, log formatters, Swagger or plain DTOs.
+  and do not test `Program.cs`, log output, Swagger or plain DTOs.
 - A bug fix comes with a test that fails without the fix.
 - Folders mirror the app (`Core/Services/BoardSessionTests.cs`). The
   formatting and naming rules of this file apply, and usings go in the test

@@ -16,6 +16,7 @@ and everything stays on your own network.
 [![Native AOT](https://img.shields.io/badge/Native-AOT-success.svg)](docs/architecture.md)
 [![React 19](https://img.shields.io/badge/React-19-61DAFB.svg)](docs/frontend.md)
 
+[Features](#features) ·
 [Quick start](#quick-start) ·
 [How it works](#how-it-works) ·
 [Documentation](#documentation) ·
@@ -55,20 +56,88 @@ and everything stays on your own network.
 
 ## Features
 
-| | |
-|---|---|
-| **Draw together** | Everyone's changes merge with Excalidraw's own rule, so all screens end up the same. Your undo never undoes someone else's work |
-| **The whole editor** | Everything in Excalidraw's editor, including sticky notes, lasso selection, bucket fill and a minimap |
-| **See each other** | Cursors with names, laser pointers, selections, and who is idle |
-| **Follow and present** | Follow someone's view, bring everyone to yours once, or present until you stop |
-| **Bad Wi-Fi is fine** | Keep drawing while offline. Your changes are sent when you are back, and a reconnect fetches only what you missed |
-| **Save status** | One icon shows whether everything is saved. A click saves at once |
-| **Images** | Paste, drop or pick an image. Stored with the board, with size and type limits |
-| **Find boards** | Search names as you type, or hide a board so only people with the link can open it. Your recent boards are one click away |
-| **Board care** | Rename, copy to a new link, or delete a board. Restore a nightly snapshot into a new board |
-| **Light and dark** | Follows your computer until you choose |
-| **Phones** | View boards and follow presentations. Drawing needs a tablet or a computer |
-| **Cleanup** | Old unused data and boards are removed on a schedule you control |
+<table>
+<tr>
+<th colspan="3">✨&nbsp; Create</th>
+</tr>
+<tr>
+<td width="33%" align="center" valign="top">
+<h3>🎨</h3>
+<b>Draw together</b><br>
+Everyone's changes merge with Excalidraw's own rule, so all screens end up the same. Your undo never undoes someone else's work.
+</td>
+<td width="33%" align="center" valign="top">
+<h3>🧰</h3>
+<b>The whole editor</b><br>
+Everything in Excalidraw's editor, including sticky notes, lasso selection, bucket fill and a minimap.
+</td>
+<td width="33%" align="center" valign="top">
+<h3>🖼️</h3>
+<b>Images</b><br>
+Paste, drop or pick an image. It is stored with the board, with size and type limits.
+</td>
+</tr>
+<tr>
+<th colspan="3">🤝&nbsp; Collaborate</th>
+</tr>
+<tr>
+<td width="33%" align="center" valign="top">
+<h3>👀</h3>
+<b>See each other</b><br>
+Cursors with names, laser pointers, selections, and who is idle.
+</td>
+<td width="33%" align="center" valign="top">
+<h3>🎤</h3>
+<b>Follow and present</b><br>
+Follow someone's view until you move or they leave, bring everyone to yours once, or present until you stop.
+</td>
+<td width="33%" align="center" valign="top">
+<h3>📶</h3>
+<b>Bad Wi-Fi is fine</b><br>
+Keep drawing while offline. Your changes are sent when you are back, and a reconnect fetches only what you missed.
+</td>
+</tr>
+<tr>
+<th colspan="3">🛟&nbsp; Look after your work</th>
+</tr>
+<tr>
+<td width="33%" align="center" valign="top">
+<h3>💾</h3>
+<b>Save status</b><br>
+One icon shows whether everything is saved. A click saves at once.
+</td>
+<td width="33%" align="center" valign="top">
+<h3>🗂️</h3>
+<b>Board care</b><br>
+Rename, copy to a new link, or delete a board. Restore a nightly snapshot into a new board.
+</td>
+<td width="33%" align="center" valign="top">
+<h3>🧹</h3>
+<b>Cleanup</b><br>
+Old unused data and boards are removed on a schedule you control.
+</td>
+</tr>
+<tr>
+<th colspan="3">🧭&nbsp; Find and view</th>
+</tr>
+<tr>
+<td width="33%" align="center" valign="top">
+<h3>🔎</h3>
+<b>Find boards</b><br>
+Search names as you type, or hide a board so only people with the link can open it. Your recent boards are one click away.
+</td>
+<td width="33%" align="center" valign="top">
+<h3>🌗</h3>
+<b>Light and dark</b><br>
+Follows your computer until you choose.
+</td>
+<td width="33%" align="center" valign="top">
+<h3>📱</h3>
+<b>Phones</b><br>
+View boards and follow presentations. Drawing needs a tablet or a computer.
+</td>
+</tr>
+</table>
 
 ## Quick start
 
@@ -153,6 +222,7 @@ time.
 
 The runs were short (30 to 60 seconds). You can
 [run the load test yourself](CONTRIBUTING.md#load-test).
+
 ## Documentation
 
 | Document | For |
