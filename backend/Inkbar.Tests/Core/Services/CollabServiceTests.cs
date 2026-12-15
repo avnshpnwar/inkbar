@@ -193,6 +193,68 @@ public sealed class CollabServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task JoinSkipsTheWriteWhileTheStoredActivityIsRecentAsync()
+    {
+        var boardId = repository.AddBoard();
+
+        await JoinAsync(boardId, "c1", "Ann");
+
+        Assert.Equal(0, repository.TouchCount);
+    }
+
+    [Fact]
+    public async Task FailedWriteDoesNotLoseTheActivityOfASimultaneousJoinAsync()
+    {
+        var boardId = repository.AddBoard();
+
+        timeProvider.Advance(TimeSpan.FromHours(2));
+
+        repository.TouchGate = new TaskCompletionSource();
+
+        repository.FailingTouches = 1;
+
+        var first = JoinAsync(boardId, "c1", "Ann");
+
+        var second = JoinAsync(boardId, "c2", "Bob");
+
+        repository.TouchGate.SetResult();
+
+        await Task.WhenAll(first, second);
+
+        Assert.Equal(
+            T0.AddHours(2),
+            (await repository.GetBoardAsync(boardId, CancellationToken.None))!.LastActivityAt);
+
+        await JoinAsync(boardId, "c3", "Cleo");
+
+        Assert.Equal(2, repository.TouchCount);
+
+        timeProvider.Advance(TimeSpan.FromMinutes(61));
+
+        await JoinAsync(boardId, "c4", "Dan");
+
+        Assert.Equal(3, repository.TouchCount);
+    }
+
+    [Fact]
+    public async Task JoinAfterASaveSkipsTheWriteAsync()
+    {
+        var joined = await JoinAsync(repository.AddBoard(), "c1", "Ann");
+
+        timeProvider.Advance(TimeSpan.FromHours(2));
+
+        Push(joined.Connection, """{"id":"a","version":1,"versionNonce":1}""");
+
+        var session = joined.Connection.Session;
+
+        session.MarkSaved(session.TakeUnsaved()!);
+
+        await JoinAsync(session.BoardId, "c2", "Bob");
+
+        Assert.Equal(0, repository.TouchCount);
+    }
+
+    [Fact]
     public async Task TickCombinesChangesIntoOneFrameAndIdleTicksSendNothingAsync()
     {
         var joined = await JoinAsync(repository.AddBoard(), "c1", "Ann");

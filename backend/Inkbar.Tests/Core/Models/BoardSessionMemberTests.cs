@@ -5,6 +5,7 @@ public sealed class BoardSessionMemberTests
     private readonly BoardSession session = new(
         Guid.CreateVersion7(),
         [],
+        T0,
         new CollabOptions(),
         new FakeTimeProvider(T0));
 

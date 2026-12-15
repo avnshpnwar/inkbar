@@ -430,7 +430,7 @@ public sealed class BoardSessionTests
 
     private BoardSession NewSession(CollabOptions collabOptions, params ElementEntry[] storedElements)
     {
-        return new BoardSession(Guid.CreateVersion7(), storedElements, collabOptions, timeProvider);
+        return new BoardSession(Guid.CreateVersion7(), storedElements, T0, collabOptions, timeProvider);
     }
 
     private BoardSession ApplyOneByOne(ElementEntry[] updates)

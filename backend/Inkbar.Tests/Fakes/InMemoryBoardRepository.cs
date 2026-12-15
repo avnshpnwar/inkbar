@@ -16,12 +16,19 @@ public sealed class InMemoryBoardRepository : IBoardRepository
 
     private int saveAttempts;
 
+    private int touchCount;
+
     // when set, element loads wait until the test completes it
     public TaskCompletionSource? LoadGate { get; set; }
+
+    // when set, activity writes wait until the test completes it
+    public TaskCompletionSource? TouchGate { get; set; }
 
     public int FailingLoads { get; set; }
 
     public int FailingSaves { get; set; }
+
+    public int FailingTouches { get; set; }
 
     // runs inside a save, after the batch was handed over and before it is stored
     public Action? DuringSave { get; set; }
@@ -29,6 +36,8 @@ public sealed class InMemoryBoardRepository : IBoardRepository
     public int LoadCount => Volatile.Read(ref loadCount);
 
     public int SaveAttempts => Volatile.Read(ref saveAttempts);
+
+    public int TouchCount => Volatile.Read(ref touchCount);
 
     public IReadOnlyList<IReadOnlyList<ElementEntry>> SavedBatches
     {
@@ -106,20 +115,34 @@ public sealed class InMemoryBoardRepository : IBoardRepository
         }
     }
 
-    public Task<bool> TouchActivityAsync(
+    public async Task<bool> TouchActivityAsync(
         Guid boardId,
         DateTimeOffset now,
         DateTimeOffset staleBefore,
         CancellationToken cancellationToken)
     {
+        Interlocked.Increment(ref touchCount);
+
+        if (TouchGate != null)
+        {
+            await TouchGate.Task;
+        }
+
         lock (sync)
         {
+            if (FailingTouches > 0)
+            {
+                FailingTouches--;
+
+                throw new InvalidOperationException("Touch failed.");
+            }
+
             if (!boards.TryGetValue(boardId, out var board) || board.LastActivityAt >= staleBefore)
-                return Task.FromResult(false);
+                return false;
 
             board.LastActivityAt = now;
 
-            return Task.FromResult(true);
+            return true;
         }
     }
 

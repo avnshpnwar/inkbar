@@ -165,23 +165,30 @@ public sealed class CollabService(
             boardBroadcaster.SendCurrentPresence(member.ConnectionId, presence);
         }
 
-        await TouchActivityAsync(boardSession.BoardId);
+        await TouchActivityAsync(boardSession);
 
         return Rejoin(connection, epoch, lastSeq);
     }
 
-    private async Task TouchActivityAsync(Guid boardId)
+    private async Task TouchActivityAsync(BoardSession boardSession)
     {
+        var now = timeProvider.GetUtcNow();
+
+        var staleBefore = now - activityWriteInterval;
+
+        if (!boardSession.IsActivityWriteDue(staleBefore))
+            return;
+
         try
         {
-            var now = timeProvider.GetUtcNow();
+            await repository.TouchActivityAsync(boardSession.BoardId, now, staleBefore, CancellationToken.None);
 
-            await repository.TouchActivityAsync(boardId, now, now - activityWriteInterval, CancellationToken.None);
+            boardSession.MarkActivityWritten(now);
         }
         catch (Exception ex)
         {
             // only retention (years) uses this time, so the join goes on
-            logger.LogWarning(ex, "Recording the activity of board {BoardId} failed", boardId);
+            logger.LogWarning(ex, "Recording the activity of board {BoardId} failed", boardSession.BoardId);
         }
     }
 }

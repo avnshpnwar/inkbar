@@ -192,7 +192,7 @@ public sealed class BoardRegistry(
 
             var elements = await repository.GetElementsAsync(boardId, CancellationToken.None);
 
-            BoardSession boardSession = new(boardId, elements, collabOptions.Value, timeProvider);
+            BoardSession boardSession = new(boardId, elements, board.LastActivityAt, collabOptions.Value, timeProvider);
 
             if (!TryMakeRoom(boardSession.ResidentBytes))
             {

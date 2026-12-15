@@ -5,6 +5,7 @@ namespace Inkbar.Core.Models;
 public sealed class BoardSession(
     Guid boardId,
     IReadOnlyList<ElementEntry> storedElements,
+    DateTimeOffset storedActivityAt,
     CollabOptions collabOptions,
     TimeProvider timeProvider)
 {
@@ -49,6 +50,9 @@ public sealed class BoardSession(
     private DateTimeOffset? oldestUnsavedAt;
 
     private DateTimeOffset lastActivityAt = timeProvider.GetUtcNow();
+
+    // the activity time in the database, as far as this session knows
+    private DateTimeOffset activityWrittenAt = storedActivityAt;
 
     public Guid BoardId => boardId;
 
@@ -177,6 +181,25 @@ public sealed class BoardSession(
             lastActivityAt = timeProvider.GetUtcNow();
 
             return MemberAdmission.Added;
+        }
+    }
+
+    // a join that has nothing to write does not wait for the lock of a save
+    public bool IsActivityWriteDue(DateTimeOffset staleBefore)
+    {
+        lock (sync)
+        {
+            return activityWrittenAt < staleBefore;
+        }
+    }
+
+    // only after the database confirmed it, so a failed write or a crash never
+    // makes another join skip its own write
+    public void MarkActivityWritten(DateTimeOffset writtenAt)
+    {
+        lock (sync)
+        {
+            activityWrittenAt = writtenAt;
         }
     }
 
@@ -548,6 +571,9 @@ public sealed class BoardSession(
     {
         lock (sync)
         {
+            // a save writes the activity time as well
+            activityWrittenAt = timeProvider.GetUtcNow();
+
             foreach (var saved in saveBatch.Elements)
             {
                 var current = elements[saved.ElementId].Entry;
