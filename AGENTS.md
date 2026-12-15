@@ -358,9 +358,8 @@ Naming vocabulary in this repo:
   after the namespace line in endpoint group files.
 - One primary public type per file, named like the file. Small closely related
   types may share a file: row DTOs in `<Entity>Row.cs`, `AppVersion` next to
-  `VersionGroup`, the Dozzle formatters in `LoggingExtension.cs`. `Options.cs`
-  holds only options classes. Enums and other types used by options get their
-  own file (`DatabaseProvider.cs`).
+  `VersionGroup`. `Options.cs` holds only options classes. Enums and other
+  types used by options get their own file (`DatabaseProvider.cs`).
 - A method or property that does not use instance state is `static` (CA1822).
   This covers private helpers, parsers and pure functions. **Exception:**
   members that implement an interface member (`I<Thing>Sql`,
@@ -562,8 +561,11 @@ internal static class BoardApiHandler
   interpolation inside log calls.
 - Time repository and external calls with `TimeIt`:
   `using TimeIt timeIt = new("BoardRepository:SaveElements", logger);`
-- Log lines are emitted by the Dozzle formatters in `LoggingExtension.cs`, in
-  UTC. Do not add other logging providers.
+- Logging is the default Microsoft console logger that `CreateSlimBuilder`
+  registers. Do not add custom formatters or other logging providers.
+- Log entries are one line with a UTC timestamp, set only through
+  `Logging__Console__FormatterOptions__*` in `Dockerfile` and
+  `launchSettings.json`. Change both together.
 - Never log element payloads, presence payloads or file contents. Log ids and
   counts.
 

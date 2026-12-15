@@ -9,6 +9,9 @@
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development",
         "AllowedHosts": "*",
+        "Logging__Console__FormatterOptions__SingleLine": "true",
+        "Logging__Console__FormatterOptions__TimestampFormat": "yyyy-MM-ddTHH:mm:ssZ ",
+        "Logging__Console__FormatterOptions__UseUtcTimestamp": "true",
         "Logging__LogLevel__Default": "Information",
         "Logging__LogLevel__System": "Warning",
         "Logging__LogLevel__Microsoft": "Warning",

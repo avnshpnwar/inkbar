@@ -7,8 +7,6 @@ if (builder.Environment.IsDevelopment())
 
 builder.Services.AddSingleton(TimeProvider.System);
 
-builder.Services.AddAppLogging(builder);
-
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
     options.SerializerOptions.TypeInfoResolver = AppJsonContext.Default;

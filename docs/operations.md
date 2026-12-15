@@ -306,8 +306,11 @@ of 10 seconds can cut off the last save.
 docker compose -f dev-compose-sqlite.yml logs -f inkbar
 ```
 
-Logs are one JSON object per line, in UTC. They hold ids and counts, never
-drawings. If you watch only one thing, watch for `Saving board ... failed`: the
+Inkbar logs one plain-text line per entry: the time in UTC, the level, the
+category, then the message and any exception. Two things look different: nginx's
+warnings and errors, and a crash at startup, which prints its stack trace over
+several lines. Logs hold ids and counts, never drawings.
+If you watch only one thing, watch for `Saving board ... failed`: the
 changes are still in memory and will be retried, but they are not safe yet.
 
 **Metrics.** The server counts boards in memory and their memory, people, frames

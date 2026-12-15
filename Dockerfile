@@ -54,11 +54,15 @@ ARG APP_VERSION
 # Kestrel listens on loopback only; nginx (8080) is the single public port.
 # GCHeapHardLimitPercent is hexadecimal: 0x4B = 75% of the container memory.
 # Log levels: ASP.NET's own per-request lines duplicate RequestSummaryMiddleware.
+# Log format: one line per entry, UTC time first. The space ending TimestampFormat separates it from the level.
 ENV GIT_COMMIT=$GIT_COMMIT \
     APP_VERSION=$APP_VERSION \
     ASPNETCORE_HTTP_PORTS= \
     ASPNETCORE_URLS=http://127.0.0.1:5000 \
     DOTNET_GCHeapHardLimitPercent=4B \
+    Logging__Console__FormatterOptions__SingleLine=true \
+    Logging__Console__FormatterOptions__TimestampFormat="yyyy-MM-ddTHH:mm:ssZ " \
+    Logging__Console__FormatterOptions__UseUtcTimestamp=true \
     Logging__LogLevel__Default=Information \
     Logging__LogLevel__Microsoft.AspNetCore=Warning \
     Logging__LogLevel__Microsoft.Hosting.Lifetime=Information
